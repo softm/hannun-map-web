@@ -23,7 +23,7 @@
 | F19 | 전용 목록↔지도 | 회귀 대상: 양방향 전환; 모든 빠른 전환 미검증 |
 | F20 | 모바일 햄버거/배경 탭 | 부분: 메뉴·tap 단위/스크린샷; 실제 pinch/long press 미검증 |
 | F21 | 시트 drag/tap/keyboard | 회귀 대상: 드래그/keyboard snap; cancel 단위 테스트 |
-| F22 | 상세 확장/축소 | 부분: expand 기존 UI 테스트 |
+| F22 | 상세 확장/축소 | 자동: release.py 12개 화면에서 확장/축소 및 하단 action dock 가시성 |
 | F23 | 지도/목록/상세 공유 | 신규: session.test + sample 공유 mock; 실제 외부 공유 앱 미검증 |
 | F24 | 저장 workspace | 신규: workspace 전환 및 host 검색 복원; 브라우저 회귀 대상 |
 | F25 | 회전/창 크기/키보드 | 자동/부분: release.py 3회 회전, 실제 지도 타일 resize, 모의 키보드; 실제 IME 미검증. |
@@ -58,7 +58,7 @@
 | A23 | PWA 및 Android WebView, keyboard popup, safe-area | 부분: PWA offline, Android형 UA/브라우저 주입 keyboard/safe area; 실제 System WebView·IME·컷아웃 미검증. |
 | A24 | destroy→remount 10회, 2개 인스턴스 | 자동: release.py enhanced template 10회 destroy/remount + 2개 인스턴스 선택 격리 및 구독/DOM 정리. heap 측정 아님. |
 | A25 | PC/mobile screenshot compare(동일 fixture·동일 viewport·모드) | 부분: 돌봄 참조 화면 및 CI 스크린샷; 동일 fixture/viewport 비교 아님 |
-| A26 | 휴양림 Draft PR #2 GitHub Actions | 실지도: PR #2 2303dbb Actions 51387417348 성공; 신규 검수 후보 src 바이트 동일, 소비 측 신규 pin 후 CI 필수. |
+| A26 | 휴양림 Draft PR #2 GitHub Actions | 실지도: PR #2 2303dbb Actions 51387417348 성공; 신규 후보 CSS의 짧은 화면 상세 높이 보정은 격리 복사본에서 mock/반응형 통과, 소비 측 신규 pin 후 실지도 CI 필수. |
 
 ## 추가 검수 (모바일 지도 오버레이, F26/F31)
 - F26: 독립 목록 scroll expanded/search/reading, 위로 스크롤·검색 focus 시 복원. 실제 브라우저 wheel 및 anchor 검사; 터치 물리 기기 별도.
@@ -67,6 +67,6 @@
 - A02/A25: focus 상단 오버레이/저작권 30px 여유의 실제 지도 및 반응형 스크린샷을 CI에서 검수한다. 최종 SHA의 실행 결과를 확인한다.
 
 ## 0.4.2 릴리스 후보 증빙 연결
-- [휴양림 PR #2 실제 지도 검수](https://github.com/softm/huyanghannun/actions/runs/51387417348), [26장 실지도 캡처](https://github.com/softm/huyanghannun/actions/runs/51387417348/artifacts/17687065059), [공통 WebView 모의 검수](https://github.com/softm/hannun-map-web/actions/runs/51387098954). 기존 runtime 고정 SHA와 후보 src의 바이트 비교로 유지. 새 후보를 소비 서비스가 채택하면 별도 pin/CI 확인.
+- [휴양림 PR #2 실제 지도 검수](https://github.com/softm/huyanghannun/actions/runs/51387417348), [26장 실지도 캡처](https://github.com/softm/huyanghannun/actions/runs/51387417348/artifacts/17687065059), [공통 WebView 모의 검수](https://github.com/softm/hannun-map-web/actions/runs/51387098954). 기존 20개 src 중 19개 바이트 동일. 후보 CSS에 568×320 비모달 상세 action dock 잘림 및 모바일 전체 상세 높이 보정; 신규 후보는 mock/반응형 검증. 새 후보를 소비 서비스가 채택하면 별도 pin/CI 확인.
 - 신규 release.py, check-compat.mjs 및 release-check.mjs는 후보 Actions에서 실행. 코드·모의·서비스 실지도·실기기 검수는 서로 다른 증거로 유지한다.
 - 전체 항목은 [릴리스 승인 기준](RELEASE-0.4.2.md)과 [실기기 체크리스트](ANDROID-WEBVIEW.md)에 연결한다. 부분 항목을 완료 처리하거나 인증·실제 계정 및 기존 서비스 배포를 추정하지 않는다.

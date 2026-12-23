@@ -32,6 +32,17 @@ with sync_playwright() as p:
         expect(rows.first).to_have_attribute('aria-current','true')
         page.screenshot(path=f'.screenshots/release-{w}x{h}-detail.png')
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        # Check the actual action dock, not just the presence of a dialog.
+        def dock_visible():
+            foot=page.locator('.hn-detail .hn-foot').bounding_box()
+            assert foot and foot['y']>=0 and foot['y']+foot['height']<=page.viewport_size['height']+1,foot
+        dock_visible()
+        page.get_by_role('button',name='전체 보기').click()
+        dock_visible()
+        if w<=1000:
+            assert page.locator('.hn-detail').bounding_box()['width']>=w-1
+        page.get_by_role('button',name='축소',exact=True).click()
+        dock_visible()
         if w==1440:
             listing=page.locator('.hn-list')
             listing.hover()
@@ -46,8 +57,10 @@ with sync_playwright() as p:
             for i in range(3):
                 page.set_viewport_size({'width':844,'height':390})
                 expect(page.locator('.hn-detail')).to_be_visible()
+                dock_visible()
                 page.set_viewport_size({'width':390,'height':844})
                 assert page.locator('.hn-bar strong').inner_text()==title
+                dock_visible()
         page.get_by_role('button',name='상세 닫기').click()
         expect(page.locator('.hn-detail')).to_be_hidden()
         assert not errors,errors

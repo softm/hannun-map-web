@@ -141,9 +141,9 @@
       "gitBlob": "0da8302dfba18fa491b0b0beac9a16b954b62fc8"
     },
     "src/ui.css": {
-      "bytes": 22635,
-      "sha256": "e907a3d4f54fc9cdc706988a064fdae8f6ae23850d3126726f639086eb95e70a",
-      "gitBlob": "df2eb5142708bf7c618236fe72ddc3a4450f2c98"
+      "bytes": 23653,
+      "sha256": "477f23937c6a8547d9a2a55034b341bf2857d3d3b75e32e6296eb0ed9df11365",
+      "gitBlob": "7a909c236b5cf74abce3dbc864ba1b53c92f96c3"
     },
     "src/ui.mjs": {
       "bytes": 34263,
