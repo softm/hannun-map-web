@@ -65,8 +65,8 @@ async function connect(publicClientId) {
 
 ## 0.4.2 릴리스 후보
 
-- [릴리스 검수 및 버전·롤백](docs/RELEASE-0.4.2.md) · [Android WebView 호스트 연동](docs/ANDROID-WEBVIEW.md) · [서비스별 적용 템플릿](templates/README.md) · [31+26 검수 추적](docs/INTERACTION-AUDIT-042.md)
+- [릴리스 검수 및 버전·롤백](docs/RELEASE-0.4.2.md) · [Android WebView 호스트 연동](docs/ANDROID-WEBVIEW.md) · [서비스별 적용 템플릿](templates/README.md) · [31+26 검수 추적](docs/INTERACTION-AUDIT-042.md) · [최종 변경 내역·실지도 증빙](docs/RELEASE-EVIDENCE-0.4.2.md)
 - `npm run check:release`: 공개 API/런타임 무결성 및 private package dry-run.
 - `npm run check:compat -- /path/to/041 --browser`: 0.4.1 고정 원본 테스트/샘플을 후보 소스로 실행. 0.4.1 snapshot v1 왕복 검증.
 - `examples/ui.html?profile=hannun`에서 신규 지도·목록·상세 흐름을 확인한다. 생략 시 기존 UI 유지.
-- 후보는 아직 main 병합, tag/release, npm publish 및 운영 배포되지 않았다.
+- 휴양림한눈 Draft PR #2 7e08520에서 검증된 runtime pin은 822fcf2이다. 검토 문서 후속 커밋과 구분한다. 후보는 아직 main 병합, tag/release, npm publish 및 운영 배포되지 않았다.
