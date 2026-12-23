@@ -1,0 +1,84 @@
+"""Release gate: exact viewport targets, repeated transitions, independent mounts and template."""
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+from pathlib import Path
+from shutil import which
+from playwright.sync_api import sync_playwright, expect
+server=ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler)
+Thread(target=server.serve_forever,daemon=True).start()
+url=f'http://127.0.0.1:{server.server_port}/examples/ui.html?profile=hannun'
+Path('.screenshots').mkdir(exist_ok=True)
+sizes=[(1680,843),(1440,900),(1280,720),(1024,768),(390,844),(375,667),(320,568),(412,915),(768,1024),(844,390),(667,375),(568,320)]
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=which('google-chrome') or which('chromium'))
+    for w,h in sizes:
+        page=browser.new_page(viewport={'width':w,'height':h},has_touch=w<=1000,is_mobile=w<=1000)
+        errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        page.goto(url+'&mode=list&listView=compact')
+        page.wait_for_function('window.sampleUI')
+        root=page.locator('[data-profile=hannun]');rows=page.locator('.hn-row')
+        expect(root).to_have_attribute('data-mode','list')
+        expect(root).to_have_attribute('data-view','compact')
+        expect(rows).to_have_count(60)
+        page.screenshot(path=f'.screenshots/release-{w}x{h}-list.png')
+        page.get_by_role('button',name='지도 모드').click()
+        expect(root).to_have_attribute('data-mode','map')
+        page.screenshot(path=f'.screenshots/release-{w}x{h}-map.png')
+        # Open a visible card then verify nonmodal detail and selected row on each size.
+        if w<=1000:page.get_by_role('button',name='목록 열기').click()
+        rows.first.click()
+        expect(page.locator('.hn-detail')).to_be_visible()
+        assert not page.locator('.hn-detail').evaluate("e=>e.matches(':modal')")
+        expect(rows.first).to_have_attribute('aria-current','true')
+        page.screenshot(path=f'.screenshots/release-{w}x{h}-detail.png')
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        if w==1440:
+            listing=page.locator('.hn-list')
+            listing.hover()
+            for step in range(10):
+                before=page.locator('.hn-row[aria-current=true]').get_attribute('data-id')
+                page.mouse.wheel(0,170)
+                page.wait_for_function("id=>document.querySelector('.hn-row[aria-current=true]')?.dataset.id!==id",arg=before)
+                expect(page.locator('.hn-bar strong')).to_have_text(page.locator('.hn-row[aria-current=true] strong').inner_text())
+            page.screenshot(path='.screenshots/release-pc-scroll-detail.png')
+        if w==390:
+            title=page.locator('.hn-bar strong').inner_text()
+            for i in range(3):
+                page.set_viewport_size({'width':844,'height':390})
+                expect(page.locator('.hn-detail')).to_be_visible()
+                page.set_viewport_size({'width':390,'height':844})
+                assert page.locator('.hn-bar strong').inner_text()==title
+        page.get_by_role('button',name='상세 닫기').click()
+        expect(page.locator('.hn-detail')).to_be_hidden()
+        assert not errors,errors
+        print('Release viewport PASS',w,h,flush=True)
+        page.close()
+    page=browser.new_page(viewport={'width':1440,'height':900})
+    page.goto(url)
+    page.wait_for_function('window.sampleUI')
+    result=page.evaluate("""async()=>{
+      const {mountServiceMap}=await import('../templates/service.mjs')
+      let active=0,disposed=0
+      const build=()=>({view:()=>({width:320,height:500,center:{lat:37,lng:127},zoom:14,bounds:{west:126,south:36,east:128,north:38}}),
+        patch(){},on(){active++;return ()=>active--},destroy(){disposed++},project:()=>({x:40,y:40}),setView(){}})
+      const host=()=>{let el=document.createElement('div');el.style.cssText='width:300px;height:500px';document.body.append(el);return el}
+      const options=(service)=>({service,createMap:build,queryRows:()=>({rows:[{id:'001',name:'one'},{id:'002',name:'two'}]}),adapt:x=>x})
+      const first=host(),second=host()
+      const a=mountServiceMap(first,options('huyanghannun')),b=mountServiceMap(second,options('auctionhannun'))
+      await Promise.all([a.start(),b.start()])
+      a.ui.controller.select('001');b.ui.controller.select('002')
+      if(a.ui.snapshot().detailId!=='001'||b.ui.snapshot().detailId!=='002')throw Error('cross-instance selection')
+      a.destroy();b.destroy();first.remove();second.remove()
+      for(let i=0;i<10;i++){
+        const el=host(),app=mountServiceMap(el,options('dolbomhannun'))
+        await app.start()
+        app.destroy();app.destroy()
+        if(el.childElementCount)throw Error('DOM remained')
+        el.remove()
+      }
+      return {active,disposed}
+    }""")
+    assert result=={'active':0,'disposed':12},result
+    browser.close()
+server.shutdown()
+print('Release matrix, repeated rotation, template mount and two-instance isolation PASS')

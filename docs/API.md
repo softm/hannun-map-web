@@ -214,3 +214,6 @@ The sample CI installs Korean fonts and captures details as well as maps/menus.
 - edge-to-edge WebView에서는 viewport-fit=cover를 지정하고 외곽 host에 safe-area-inset-* 또는 호스트가 주입한 dp→CSS px 값을 적용한다. 예제는 `--hn-inset-top/right/bottom/left`를 지원한다. host가 처리했다면 `--hn-safe-bottom:0px`를 지정하여 상세/하단 메뉴에 중복 적용하지 않는다. native에서 이미 여백을 적용한 WebView에는 추가 여백을 주입하지 않는다.
 - 지도 SDK가 자체 핀치/패닝을 소유한다. 목록 및 상세는 축에 따른 touch-action을 사용하며 두 번째 손가락/취소 시 상세 좌우 이동을 무효화한다. 접근성 페이지 확대는 차단하지 않는다.
 - CI `tests/webview.py`: Android형 UA/터치 화면, randomUUID 미지원, 동기 back callback, 뒤로가기 경합, 상세 회전, 두 번째 포인터 무효화, 문서 이동 후 저장 목록/선택/보기/줌 복원 및 토큰 재사용 차단, 키보드/안전 여백 값 주입. 이는 Chromium 모의 검증이며 System WebView, 실제 IME, 시스템 뒤로가기, 물리 디스플레이 컷아웃, OAuth SDK는 별도 실기기 검증 대상이다.
+
+## 릴리스 호환성
+42개 공개 함수와 패키지 엔트리는 release/0.4.2.json에 고정한다. 0.4.1 API 34개 및 snapshot v1 양방향 호환, 기존 기본 profile은 별도 compatibility CI에서 검사한다. render state에 scope가 추가되며 기존 enabled 콜백에는 추가 reason 인수가 전달될 수 있으므로 정확한 객체 키/인수 개수에 의존하지 않는다. 서비스 filter, share 및 계정 권한은 host 책임이다. [릴리스 기준](RELEASE-0.4.2.md) · [Android 호스트](ANDROID-WEBVIEW.md) · [서비스 템플릿](../templates/README.md).
