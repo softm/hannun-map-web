@@ -334,10 +334,14 @@ export function mountMapUI(host, {
   })
   on(content,'pointerdown',e=>{touch=e.isPrimary&&(!enhanced||e.pointerType==='touch'&&!e.target.closest('input,textarea,select,button,a,[data-hn-swipe-ignore],img,video'))?e:null})
   // A second finger anywhere in the surface invalidates the detail swipe.
-  on(doc,'pointerdown',e=>{if(touch&&e.pointerType==='touch'&&e.pointerId!==touch.pointerId)touch=null},{capture:true})
+  on(doc,'pointerdown',e=>{
+    if(e.pointerType!=='touch')return
+    if(touch&&e.pointerId!==touch.pointerId)touch=null
+    if(pointerTap&&e.pointerId!==pointerTap.id)pointerTap.multi=true
+  },{capture:true})
   on(content,'pointercancel',()=>{touch=null})
   on(content,'lostpointercapture',()=>{touch=null})
-  on(win,'blur',()=>{touch=null;pointerTap=null;pull=null})
+  on(win,'blur',()=>{touch=null;pointerTap=null;pull=null;if(!refreshing){get('pull').hidden=true;root.dataset.pull='idle'}})
   on(content,'pointermove',e=>{if(touch&&(!e.isPrimary||Math.abs(e.clientY-touch.clientY)>Math.abs(e.clientX-touch.clientX)*.75&&Math.abs(e.clientY-touch.clientY)>12))touch=null})
   on(content,'pointerup',e=>{
     if(touch?.pointerId!==e.pointerId)return
@@ -359,6 +363,7 @@ export function mountMapUI(host, {
   // The host must call this before WebView.goBack()/activity exit, not both.
   function handleBack(){
     if(dead)return false
+    if(historyClosing)return true // consume repeated native Back until popstate settles
     if(options.onBack?.()===true)return true
     if(confirmBox.open){confirmBox.close('0');return true}
     if(doc.activeElement?.matches('input,textarea,[contenteditable=true]')&&root.contains(doc.activeElement)){doc.activeElement.blur();return true}

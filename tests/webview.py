@@ -50,7 +50,7 @@ with sync_playwright() as p:
     page.screenshot(path='.screenshots/webview-landscape-detail.png')
     page.set_viewport_size({'width':390,'height':844})
     assert page.locator('.hn-bar strong').inner_text()==title
-    assert back() is True
+    assert page.evaluate("()=>sampleUI.handleBack()&&sampleUI.handleBack()") is True
     expect(page.locator('.hn-detail')).to_be_hidden()
     page.wait_for_function("!Object.keys(history.state||{}).some(k=>k.startsWith('hn-'))")
     # Open the next item before the asynchronous browser Back event arrives.
