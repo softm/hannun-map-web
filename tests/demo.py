@@ -38,6 +38,24 @@ def check(browser, width, height, url):
     page.context.set_geolocation({"latitude": 37, "longitude": 127})
     page.click("#locate")
     page.wait_for_selector("#status:has-text('37.00000')")
+    page.click('#places [data-id="001"]')
+    assert page.locator('#viewport [aria-pressed=true]').count() == 1
+    page.click('#viewport [aria-pressed=true]')
+    assert page.locator('#places [aria-pressed=true]').get_attribute('data-id') == '000'
+    page.click('#save')
+    page.click('#east')
+    page.wait_for_selector('#total:has-text("2건")')
+    page.click('#restore')
+    page.wait_for_selector('#total:has-text("선택 000")')
+    page.click('#many')
+    page.wait_for_selector('#timing:has-text("ms")')
+    assert page.inner_text('#total').startswith('20000건')
+    assert 0 < page.locator('#viewport button').count() < 500
+    assert page.locator('#places button').count() == 20
+    page.click('#next')
+    assert page.locator('#places button').first.get_attribute('data-id') == 'P20'
+    print(width, height, page.inner_text('#timing'), page.inner_text('#total'))
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not errors, errors
     print(width, height, status)
     page.close()

@@ -46,3 +46,47 @@ src/index.mjs에서 이름으로 가져온다. 화면은 동일한 기준점의 
 ### 원본 및 검증 범위
 
 돌봄한눈 2999fb4의 care-location.js, care-navigation-link.js, care-data.js, naver-geocoder.js에서 5개 구간을 tests/phase2.txt로 고정했다. SDK 로딩은 index.html의 준비 단계를 참고해 문서별로 재구성했다. 키는 테스트 파일에 포함하지 않는다. 자동화는 대체 SDK와 가상 위치, 가상 응답을 사용한다. 실제 인증, 요금, 네트워크와 설치 앱 전환은 소비 서비스별로 검증한다.
+
+## 0.3.0 지도 컨트롤러
+
+```js
+import {loadNaverSdk, createNaverAdapter, createMapController, gridCluster} from './src/index.mjs'
+
+async function start(host, key, rows, renderList) {
+  const maps = await loadNaverSdk({key, geocoder:false})
+  const map = createNaverAdapter({maps, host, center:{lat:37.5,lng:127}, zoom:13})
+  const controller = createMapController({
+    map, cluster:gridCluster(72,17),
+    source:async ({view,query,signal})=>({items:rows,partial:false}),
+    render:state=>renderList(state.items,state.selectedId,id=>controller.select(id))
+  })
+  await controller.search({})
+  return controller
+}
+```
+
+지도 호스트는 표시 상태에서 크기를 확보한다. 네이버 SDK가 준비된 뒤 생성한다. 사용 중인 SDK가 첫 idle 이후에만 투영을 제공한다면 첫 검색을 idle까지 지연한다. 반환한 컨트롤러는 화면 종료 시 destroy()한다.
+
+### 데이터와 요청
+
+- source({view,query,signal})은 {items,partial} 또는 그 Promise를 반환한다. fetch에 signal을 전달해야 네트워크까지 중단된다. 중단을 지원하지 않는 소스도 이전 결과를 반영하지 않는다. 쿼리는 복제 가능한 데이터여야 한다.
+- 항목은 {id,name,point} 형식이다. 비어 있지 않은 고유 문자열 id가 필수다. 좌표는 {lat,lng}다. viewportItems(items,bounds)는 경계 포함, 날짜 변경선을 넘지 않는 영역을 사용한다. 좌표가 없으면 선택적 regionBox와 neighborhoodBox로 걸러 목록에만 유지한다. box 순서는 서·남·동·북이다.
+- search(query)는 새 검색을 시작하고 선택을 초기화한다. 검색 실패 시 기존 결과를 유지하고 예외를 반환한다. cancel()은 대기 중 재검색과 현재 요청을 중단한다. 취소한 요청은 {cancelled:true}로 끝난다. research()는 현재 조건으로 수동 영역 검색을 하며 목록 모드와 enabled()가 false일 때 동작하지 않는다. 재검색 오류는 onError로 전달한다.
+- select(id)는 해당 항목을 선택하고 select(null)은 해제한다. 없는 ID는 false를 반환한다. 같은 좌표는 핀 하나에 묶이고 클릭할 때마다 구성 ID가 순환한다. render(state)에서 items, selectedId, reason, groups, partial, count, labels, budget, dense, compact 및 patch를 읽는다. render가 받은 값은 읽기 전용으로 다룬다. 목록 스크롤과 카드 DOM 처리는 호스트가 담당한다.
+- setListState({mode,listView,scrollTop})은 map/list, cards/rows/compact, 0 이상 스크롤을 기록한다. snapshot()은 버전 1의 화면·검색·선택 상태를 복제한다. restore(snapshot)는 화면 복원 후 데이터를 다시 조회하고 여전히 존재하는 선택만 복원한다. 저장 매체는 호스트가 선택한다. 토큰·개인정보를 쿼리에 넣지 않는다.
+
+### 마커와 지도 연결
+
+| 공개 함수 | 동작 |
+|---|---|
+| createNaverAdapter({maps,host,center,zoom,options,icon}) | 기본 zoom 12. instance로 네이버 지도를 노출한다. 기본 라벨은 textContent로 처리한다. 서비스별 icon(group)은 SDK 아이콘을 반환한다. |
+| createMapController({map,source,cluster,measure,obstacles,clock,render,onError,enabled}) | 인스턴스별 요청과 선택을 관리한다. redraw()로 현재 결과를 재배치한다. destroy()는 구독과 마커를 정리하고 어댑터를 종료한다. |
+| gridCluster(size=64,untilZoom=17) | CSS px 격자. 지정 줌 이상은 같은 좌표만 묶는다. 별도 전략은 cluster({x,y},view)에서 셀 키 또는 null을 반환한다. 핀 위치는 첫 항목 또는 선택 항목이다. |
+| markerDensityLimit(width,height) | 표시 좌표 수가 화면 면적 기준 12~80을 넘으면 compact. 500 초과는 dense |
+| markerScale(zoom) | 13·16·18을 경계로 dot, pin, name, detail 반환 |
+| labelBudget(zoom,width,height) | 화면 면적·배율에 맞춰 최대 40개. 선택 → 기존 라벨 → 키 순으로 fit을 적용한다. measure(group,pin)은 라벨 후보 Rect 배열, obstacles()는 장애물 Rect 배열을 반환한다. |
+| createZoomResearch({enabled,prepare,search},clock) | gesture 후 2초 내 zoom만 자동 조회한다. idle에서 650ms 지연을 재설정하며 drag는 대기 조회를 취소한다. 수동 research, pending, cancel을 지원한다. |
+
+다른 지도는 view() → {center,zoom,bounds,width,height}, setView(view), project(point) → {x,y}, patch({add,update,remove}), on(type,handler) → 구독 해제 함수로 연결한다. 화면 크기와 투영은 지도 내부 CSS px이다. setView는 변경 적용 후 완료되는 Promise도 허용한다. 이벤트는 gesture, zoom, drag, idle, marker(그룹 키)다. add/update는 그룹 배열이고 remove는 키 배열이다. 그룹은 key, ids, point, name, selected, scale, label, clustered, compact, dense를 포함한다. 개별 핀은 ID, 격자는 셀 키로 갱신한다. 동일 좌표의 첫 ID가 바뀌면 핀이 교체될 수 있다. 사용자 위치 이동이나 목록 선택 후 이동 정책은 호스트에서 결정한다.
+
+비교 기준은 돌봄한눈 2999fb4이며 tests/phase3.txt에 고정했다. 원본 밀도, 배율, 라벨 수·우선순위, 경계와 확대 재검색 동작을 대조한다. 네이버 객체는 테스트 대역으로 검증한다. 실지도 인증과 실제 핀 렌더링 속도는 이 측정 범위에 포함되지 않는다.

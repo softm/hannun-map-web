@@ -1,0 +1,45 @@
+// index.html L991-991
+function careMarkerDensityLimit(){const host=$('naverMap');return Math.max(12,Math.min(80,Math.floor((host.clientWidth||1000)*(host.clientHeight||720)/9000)))} // SOFTM-LABEL-SPACE 날짜:20260930 : 배율 대신 실제 지도 면적으로 모바일·전체화면의 점수 핀 밀도를 판단
+// map-marker-labels.js L6-7
+    const detailLevel = zoom => zoom >= 18 ? 2 : zoom >= 16 ? 1 : 0;
+    const markerScale = zoom => zoom < 13 ? 'dot' : zoom < 16 ? 'pin' : zoom < 18 ? 'name' : 'detail'; // SOFTM-MARKER-SCALE 날짜:20261005 : 위치점·핀의 크기 단계와 상세 현황 단계를 구분하며 이름은 모든 배율에서 배치
+// map-marker-labels.js L19-25
+    function labelBudget(zoom, width, height) {
+        const area = Math.max(0, width) * Math.max(0, height);
+        if (!area) return 0;
+        const spacing = zoom < 12 ? 50000 : zoom < 14 ? 35000 : zoom < 16 ? 24000 : 16000;
+        const limit = zoom < 12 ? 6 : zoom < 14 ? 12 : zoom < 16 ? 24 : 40;
+        return Math.max(1, Math.min(limit, Math.floor(area / spacing)));
+    }
+// map-marker-labels.js L40-42
+    function compareLabels(a,b,retained) {
+        return Number(b.selected)-Number(a.selected) || Number(retained.has(b.key))-Number(retained.has(a.key)) || a.key.localeCompare(b.key);
+    }
+// map-experience.js L80-94
+    function createZoomResearch({ enabled, prepare, search }, clock = root) {
+        let userUntil = 0, pending = false, timer;
+        const clear = () => { clock.clearTimeout(timer); timer = null; };
+        const run = (reason = 'manual') => { clear(); pending = false; userUntil = 0; if (!enabled()) return; prepare(reason); return search(reason); };
+        const schedule = () => { clear(); timer = clock.setTimeout(() => run('zoom'), 650); };
+        return {
+            gesture() { userUntil = Date.now() + 2000; },
+            zoom() { if (!enabled() || Date.now() > userUntil) return; prepare('zoom'); pending = true; schedule(); },
+            idle() { if (pending) schedule(); },
+            drag() { clear(); pending = false; },
+            research: run,
+            pending: () => pending,
+            cancel() { clear(); pending = false; userUntil = 0; }
+        };
+    }
+// viewport-regions.js L60-70
+    function intersects(box, bounds, margin = boundaryMargin) {
+        if (!box) return true;
+        const sw = bounds.getSW(), ne = bounds.getNE();
+        return box[0] - margin <= ne.lng() && box[2] + margin >= sw.lng()
+            && box[1] - margin <= ne.lat() && box[3] + margin >= sw.lat();
+    }
+
+    function contains(bounds, point) {
+        const sw = bounds.getSW(), ne = bounds.getNE();
+        return point.lng >= sw.lng() && point.lng <= ne.lng() && point.lat >= sw.lat() && point.lat <= ne.lat();
+    }
