@@ -125,7 +125,7 @@ export function mountMapUI(host, {
     if(row && anchor.scroll>0){
       const rect=row.getBoundingClientRect()
       const offset=anchor.offset<=-rect.height+24?0:anchor.offset
-      list.scrollTop+=rect.top-list.getBoundingClientRect().top-offset
+      list.scrollTop+=Math.ceil(rect.top-list.getBoundingClientRect().top-offset)
     }
   }
   function layout(){

@@ -83,7 +83,7 @@ def check(browser, width, height, url):
     expect(row).to_have_count(60)
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     assert not errors, errors
-    print("UI passed", width, height)
+    print("UI passed", width, height, flush=True)
     page.close()
 
 
@@ -92,6 +92,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server:
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=which("google-chrome") or which("chromium"))
         for w,h in [(1440,900),(390,844),(844,390),(1000,850),(1001,850)]:
+            print("Checking UI",w,h,flush=True)
             check(browser,w,h,f"http://127.0.0.1:{server.server_port}/examples/ui.html")
         browser.close()
     server.shutdown()
