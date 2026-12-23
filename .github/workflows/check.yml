@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [demo, ui, interaction]
+        suite: [demo, ui, interaction, webview]
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:

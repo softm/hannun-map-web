@@ -204,3 +204,13 @@ The sample CI installs Korean fonts and captures details as well as maps/menus.
 - 모바일 focus의 상단 도구는 지도 위 오버레이이며, 하단 플로팅 메뉴는 저작권을 위해 30px 간격을 둔다. 충분한 세로 화면의 focus 상세는 하단 비모달 패널, 가로·짧은 화면과 독립 목록은 기존 전체 상세 전환을 사용한다.
 
 - `map.releaseFocus()`: 상세가 닫힐 때 자동 보정 직후의 중심/줌이 그대로인 경우에만 보정 이전 중심으로 복원한다. 사용자가 직접 변경한 지도 위치는 덮어쓰지 않는다.
+
+### Android WebView 호스트 연동 (0.4.2 보강)
+
+- `ui.handleBack(): boolean`: 동기 호출. 서비스 `onBack()`이 true를 반환하면 자체 비교창 등의 닫기를 우선한다. 이어서 확인창 취소, 입력 포커스 해제, 메뉴 닫기, 검색 오버레이 닫기, 상세 닫기, 모바일 분할 시트 → 전체 지도, 독립 목록 → 지도 순으로 한 단계 처리한다. 처리되지 않거나 destroy 이후에는 false. WebView 호스트는 true이면 **추가 goBack 호출 금지**, false일 때만 WebView 탐색 기록 또는 종료 확인 처리를 수행한다. Android IME가 먼저 소비하는 뒤로가기는 호스트 정책에 따른다. 웹의 브라우저 history는 상세 진입/닫기/앞으로 이동에 한해 관리한다.
+- `history:true`와 `returnKey`를 조합하면 동일 서비스의 history 키가 문서 재진입에도 유지된다. 서비스별 고유 키 및 단일 마운트를 사용한다. 닫기 직후 새 선택이 들어오는 비동기 history 경합을 보정한다.
+- `onRestoreWorkspace(workspace, snapshot)`: 선택적 동기/비동기 callback. 데이터 조회를 다시 하기 전에 서비스 자체의 필터 및 저장 목록 scope를 복원한다. 계정 인증이 아니라 탐색 상태 복원 계약이다. 서버/호스트의 인증 완료 이후에만 `restoreReturn(token)`을 호출한다. 같은 origin 및 세션 저장소를 유지해야 하며 토큰을 로그인 URL/외부 사이트에 노출하지 않는다. 일회용/10분 TTL은 유지된다.
+- `visualViewport` 지원 엔진에서 입력 중 비확대 상태(scale 약 1)이고 보이는 높이가 100 CSS px 이상 감소하는 경우에만 키보드용 최대 높이를 적용한다. 확대 상태에서는 지도/목록 레이아웃을 임의로 재조정하지 않는다. 호스트의 adjustResize, CSS vh/dvh 폴백을 함께 사용한다.
+- edge-to-edge WebView에서는 viewport-fit=cover를 지정하고 외곽 host에 safe-area-inset-* 또는 호스트가 주입한 dp→CSS px 값을 적용한다. 예제는 `--hn-inset-top/right/bottom/left`를 지원한다. host가 처리했다면 `--hn-safe-bottom:0px`를 지정하여 상세/하단 메뉴에 중복 적용하지 않는다. native에서 이미 여백을 적용한 WebView에는 추가 여백을 주입하지 않는다.
+- 지도 SDK가 자체 핀치/패닝을 소유한다. 목록 및 상세는 축에 따른 touch-action을 사용하며 두 번째 손가락/취소 시 상세 좌우 이동을 무효화한다. 접근성 페이지 확대는 차단하지 않는다.
+- CI `tests/webview.py`: Android형 UA/터치 화면, randomUUID 미지원, 동기 back callback, 뒤로가기 경합, 상세 회전, 두 번째 포인터 무효화, 문서 이동 후 저장 목록/선택/보기/줌 복원 및 토큰 재사용 차단, 키보드/안전 여백 값 주입. 이는 Chromium 모의 검증이며 System WebView, 실제 IME, 시스템 뒤로가기, 물리 디스플레이 컷아웃, OAuth SDK는 별도 실기기 검증 대상이다.

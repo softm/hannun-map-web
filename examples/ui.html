@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>한눈 숲길 · 지도 화면 예제</title>
 <link rel="stylesheet" href="../src/ui.css">
 <style>
-body{margin:0}main{height:100dvh}
+body{margin:0}main{height:100vh;height:100dvh;box-sizing:border-box;padding:var(--hn-inset-top,env(safe-area-inset-top,0px)) var(--hn-inset-right,env(safe-area-inset-right,0px)) var(--hn-inset-bottom,env(safe-area-inset-bottom,0px)) var(--hn-inset-left,env(safe-area-inset-left,0px));--hn-safe-bottom:0px}
 .forest{background:radial-gradient(ellipse at 83% 80%,#c5dfc1 0 16%,transparent 16.5%),linear-gradient(28deg,transparent 41%,#b6deeb 41% 49%,transparent 49%),repeating-linear-gradient(112deg,#ffffffbd 0 6px,transparent 6px 98px),repeating-linear-gradient(22deg,#fff 0 6px,#e9eee6 6px 76px)}
 .forest button{position:absolute;transform:translate(-50%,-50%);cursor:pointer;font-weight:bold;border:2px solid white;border-radius:50%;height:32px;width:32px;background:var(--hn-primary);color:#fff;box-shadow:0 2px 7px #14293d44}
 .forest button[aria-pressed=true]{background:var(--hn-accent);z-index:2}

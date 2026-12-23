@@ -54,19 +54,19 @@
 [data-hannun-map] .hn-bar strong {flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-hannun-map] .hn-content {padding:24px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;overflow-wrap:anywhere}
 [data-hannun-map] .hn-content>* {display:block;margin:0 0 12px}
-[data-hannun-map] .hn-foot {margin-top:auto;border-top:1px solid var(--hn-line);border-bottom:none;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+[data-hannun-map] .hn-foot {margin-top:auto;border-top:1px solid var(--hn-line);border-bottom:none;padding-bottom:max(12px,var(--hn-safe-bottom,env(safe-area-inset-bottom,0px)))}
 [data-hannun-map] .hn-confirm {width:340px}
 [data-hannun-map] .hn-confirm p {margin:24px}
 [data-hannun-map] .hn-confirm button:last-child {background:var(--hn-primary);color:white}
 [data-hannun-map] :is(.hn-toast,.hn-feedback) {position:absolute;z-index:5;left:50%;transform:translateX(-50%);padding:12px 18px;border-radius:12px;background:var(--hn-text);color:var(--hn-surface);width:max-content;max-width:90%}
-[data-hannun-map] .hn-toast {bottom:max(20px,env(safe-area-inset-bottom))}
+[data-hannun-map] .hn-toast {bottom:max(20px,var(--hn-safe-bottom,env(safe-area-inset-bottom,0px)))}
 [data-hannun-map] .hn-feedback {top:15%}
 [data-hannun-map] .hn-feedback button {color:var(--hn-text);margin-left:8px}
 @media(max-width:1000px){
   [data-hannun-map] .hn-canvas {inset:0}
   [data-hannun-map] .hn-header {padding:8px;gap:6px;flex-wrap:wrap}
   [data-hannun-map] .hn-menu {top:54px}
-  [data-hannun-map] .hn-panel {top:auto;bottom:0;width:100%;height:48%;max-height:100%;border-radius:20px 20px 0 0;overflow:hidden;box-shadow:0 -5px 24px #132e4821;padding-bottom:env(safe-area-inset-bottom)}
+  [data-hannun-map] .hn-panel {top:auto;bottom:0;width:100%;height:48%;max-height:100%;border-radius:20px 20px 0 0;overflow:hidden;box-shadow:0 -5px 24px #132e4821;padding-bottom:var(--hn-safe-bottom,env(safe-area-inset-bottom,0px))}
   [data-hannun-map][data-sheet=focus] .hn-panel {height:38px}
   [data-hannun-map][data-sheet=map] .hn-panel {height:96px}
   [data-hannun-map][data-sheet=list] .hn-panel {height:88%}
@@ -145,7 +145,7 @@
 [data-profile=hannun] .hn-research{top:auto;bottom:18px;right:max(16px,calc((100% - min(46%,var(--hn-sidebar)))/2 - 75px))}
 [data-profile=hannun] .hn-float{position:absolute;z-index:3;bottom:10px;left:50%;transform:translateX(-50%);padding:4px;background:var(--hn-surface);border:1px solid var(--hn-line);border-radius:30px;white-space:nowrap}
 [data-profile=hannun] .hn-float button{border:0;border-radius:24px}
-[data-profile=hannun] .hn-bottomnav{justify-content:space-around;padding:4px 4px max(4px,env(safe-area-inset-bottom));border-top:1px solid var(--hn-line)}
+[data-profile=hannun] .hn-bottomnav{justify-content:space-around;padding:4px 4px max(4px,var(--hn-safe-bottom,env(safe-area-inset-bottom,0px)));border-top:1px solid var(--hn-line)}
 [data-profile=hannun] .hn-bottomnav button{flex:1;flex-direction:column;border:0;font-size:12px}
 [data-profile=hannun][data-mode=list] :is(.hn-hud,.hn-filterrow,.hn-float){display:none}
 [data-profile=hannun] .hn-detail[open]:not(:modal){position:absolute;z-index:5;inset:78px 12px 12px auto;margin:0;width:min(53%,760px);max-height:none}
@@ -276,4 +276,15 @@
  [data-profile=hannun][data-mode=map][data-sheet=focus] .hn-filterrow{top:120px}
  [data-profile=hannun][data-mode=map][data-sheet=focus][data-menu=true] .hn-menu{top:170px;max-height:calc(100% - 180px)}
  [data-profile=hannun][data-mode=map][data-sheet=focus] .hn-research{bottom:92px}
+}
+
+/* Host may consume native/cutout insets once, using --hn-safe-bottom:0px.
+   Keyboard size is independent of pinch zoom; old engines keep normal height. */
+[data-hannun-map][data-keyboard=true]{max-height:var(--hn-keyboard-height)}
+@media(max-width:1000px){
+ [data-hannun-map][data-keyboard=true] .hn-detail[open]:not(:modal){position:absolute;inset:4px;height:auto;max-height:calc(100% - 8px)}
+ [data-profile=hannun] .hn-list{touch-action:pan-y pinch-zoom}
+}
+@media(max-width:1000px) and (orientation:portrait){
+ [data-profile=hannun][data-mode=map][data-sheet=split][data-view=cards] .hn-list{touch-action:pan-x pinch-zoom}
 }

@@ -30,7 +30,7 @@ export function readMapShareUrl(href,options){
     return s?.v===1?publicMapState(s,options):null
   }catch{return null}
 }
-export function createReturnStore({storage,key,now=Date.now,nonce=()=>globalThis.crypto.randomUUID(),ttl=10*60*1000}){
+export function createReturnStore({storage,key,now=Date.now,nonce=()=>globalThis.crypto.randomUUID?.()??Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''),ttl=10*60*1000}){
   if(!key||!storage)throw Error('Return storage and service key required')
   const slot='hannun:return:'+key
   return {

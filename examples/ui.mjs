@@ -65,7 +65,7 @@ const ui=mountMapUI(document.querySelector('main'),{
   controls:{locate:app=>app.setLocation(rows[0].point),fit:app=>app.search(),saved:app=>app.toast('담은 장소 예제'),filter:app=>app.root.querySelector('.hn-search input').focus()},
   bottomNav:[{icon:'search',label:'장소 찾기',run:app=>app.setMode('map')},{icon:'saved',label:'담은 장소',run:app=>app.toast('담은 장소 예제')}],
   title:'한눈 숲길',createMap,cluster:gridCluster(54),history:true,
-  returnKey:'sample',onWorkspace(next,app){workspace=next;app.search({}, {scope:next==='saved'?'saved':'query'})},
+  returnKey:'sample',onRestoreWorkspace(next){workspace=next},onWorkspace(next,app){workspace=next;app.search({}, {scope:next==='saved'?'saved':'query'})},
   storage:sessionStorage,storageKey:'sample:forest:view:v1',theme:{primary:'#076759'},
   menu:[
     {label:'파란 테마',run:app=>app.setTheme({primary:'#165caa'})},

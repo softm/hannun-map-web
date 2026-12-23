@@ -70,7 +70,10 @@ export function mountMapUI(host, {
   }
   const mobile=win.matchMedia('(max-width: 1000px)')
   const landscape=win.matchMedia('(max-width: 1000px) and (max-height: 600px) and (orientation: landscape)')
-  const historyKey='hn-'+win.crypto.randomUUID()
+  // A service-scoped key survives same-tab account navigation; no crypto.randomUUID
+  // dependency for ordinary history on older WebViews or non-secure previews.
+  const historyKey='hn-'+(options.returnKey??win.crypto?.randomUUID?.()??Math.random().toString(36).slice(2))
+  let historyClosing=false
   let saved
   try { if(storageKey) saved=storage?.getItem(storageKey) } catch {}
   let view=resolveListView(href,saved), mode='map'
@@ -294,10 +297,10 @@ export function mountMapUI(host, {
       trigger=origin==='list'?buttons.get(id):doc.activeElement
       position=capture()
       expand(false)
-      if(history&&!win.history.state?.[historyKey])win.history.pushState({...win.history.state,[historyKey]:enhanced?id:true},'')
+      if(history&&!historyClosing&&!win.history.state?.[historyKey])win.history.pushState({...win.history.state,[historyKey]:enhanced?id:true},'')
       if(enhanced){dialog.show();get('close').focus({preventScroll:true})}else dialog.showModal()
     }
-    if(history&&enhanced&&win.history.state?.[historyKey]!==id)win.history.replaceState({...win.history.state,[historyKey]:id},'')
+    if(history&&enhanced&&!historyClosing&&win.history.state?.[historyKey]!==id)win.history.replaceState({...win.history.state,[historyKey]:id},'')
     get('bar').firstElementChild.textContent=rows[index].name
     fill(content,rows[index],detail)
     content.scrollTop=0
@@ -309,7 +312,7 @@ export function mountMapUI(host, {
     if(!dialog.open)return
     dialog.close()
     if(enhanced)map.releaseFocus?.()
-    if(history && !back && win.history.state?.[historyKey])win.history.back()
+    if(history && !back && win.history.state?.[historyKey]&&!historyClosing){historyClosing=true;win.history.back()}
     if(clear)controller.select(null)
     if(position&&!enhanced)list.scrollTop=position.scroll
     if(trigger?.isConnected)trigger.focus({preventScroll:true})
@@ -330,7 +333,11 @@ export function mountMapUI(host, {
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDetail()
   })
   on(content,'pointerdown',e=>{touch=e.isPrimary&&(!enhanced||e.pointerType==='touch'&&!e.target.closest('input,textarea,select,button,a,[data-hn-swipe-ignore],img,video'))?e:null})
+  // A second finger anywhere in the surface invalidates the detail swipe.
+  on(doc,'pointerdown',e=>{if(touch&&e.pointerType==='touch'&&e.pointerId!==touch.pointerId)touch=null},{capture:true})
   on(content,'pointercancel',()=>{touch=null})
+  on(content,'lostpointercapture',()=>{touch=null})
+  on(win,'blur',()=>{touch=null;pointerTap=null;pull=null})
   on(content,'pointermove',e=>{if(touch&&(!e.isPrimary||Math.abs(e.clientY-touch.clientY)>Math.abs(e.clientX-touch.clientX)*.75&&Math.abs(e.clientY-touch.clientY)>12))touch=null})
   on(content,'pointerup',e=>{
     if(touch?.pointerId!==e.pointerId)return
@@ -338,7 +345,49 @@ export function mountMapUI(host, {
     touch=null
     if(step)move(step==='next'?1:-1)
   })
-  if(history)on(win,'popstate',()=>{const id=win.history.state?.[historyKey];if(!id)closeDetail(true);else if(enhanced&&typeof id==='string')controller.select(id,'detail')})
+  if(history)on(win,'popstate',()=>{
+    if(historyClosing){
+      historyClosing=false
+      // A new selection may have arrived while the previous history.back was pending.
+      if(dialog.open&&selected&&enhanced&&!win.history.state?.[historyKey])win.history.pushState({...win.history.state,[historyKey]:selected},'')
+      return
+    }
+    const id=win.history.state?.[historyKey]
+    if(!id)closeDetail(true)
+    else if(enhanced&&typeof id==='string')controller.select(id,'detail')
+  })
+  // The host must call this before WebView.goBack()/activity exit, not both.
+  function handleBack(){
+    if(dead)return false
+    if(options.onBack?.()===true)return true
+    if(confirmBox.open){confirmBox.close('0');return true}
+    if(doc.activeElement?.matches('input,textarea,[contenteditable=true]')&&root.contains(doc.activeElement)){doc.activeElement.blur();return true}
+    if(!nav.hidden){showMenu(false);return true}
+    if(root.dataset.search==='true'){root.dataset.search='false';return true}
+    if(dialog.open){closeDetail();return true}
+    if(enhanced&&mobile.matches&&mode==='map'&&sheet.state()!=='focus'){setSheet('focus');return true}
+    if(enhanced&&mode==='list'){setMode('map');return true}
+    return false
+  }
+  // Only shrink layout for an unzoomed visual viewport while editing. A pinch
+  // must never resize the map or change the application sheet.
+  function syncVisualViewport(){
+    const vv=win.visualViewport,active=doc.activeElement
+    const editing=active?.matches('input,textarea,[contenteditable=true]')&&root.contains(active)
+    const keyboard=!!(vv&&editing&&Math.abs(vv.scale-1)<.02&&win.innerHeight-vv.height>100)
+    if(keyboard){
+      const available=Math.max(0,vv.height+vv.offsetTop-root.getBoundingClientRect().top)
+      root.style.setProperty('--hn-keyboard-height',available+'px')
+      root.dataset.keyboard='true'
+    }else{root.style.removeProperty('--hn-keyboard-height');delete root.dataset.keyboard}
+  }
+  if(win.visualViewport){
+    on(win.visualViewport,'resize',syncVisualViewport)
+    on(win.visualViewport,'scroll',syncVisualViewport)
+    on(root,'focusin',syncVisualViewport)
+    on(root,'focusout',()=>win.requestAnimationFrame(()=>{if(!dead)syncVisualViewport()}))
+    on(win,'resize',syncVisualViewport)
+  }
   on(list,'click',e=>{
     const b=e.target.closest('.hn-row')
     if(b&&!refreshing&&(!enhanced||!e.target.closest('a,input,[data-hn-action]'))){scrollIntent=false;controller.select(b.dataset.id)}
@@ -527,6 +576,9 @@ export function mountMapUI(host, {
     layout()
     restoring=true
     try {
+      // Host filters/workspace must be restored before fetching the snapshot.
+      if(enhanced)await options.onRestoreWorkspace?.(workspace,data)
+      if(dead||token!==version)return {cancelled:true}
       const result=await controller.restore(data.controller)
       if(!result.cancelled && token===version){rebase(data.anchor);if(enhanced&&data.detailId)controller.select(data.detailId,'detail')}
       return result
@@ -542,7 +594,7 @@ export function mountMapUI(host, {
     if(dead)return
     dead=true
     version++
-    if(dialog.open)closeDetail(false,false)
+    if(dialog.open)closeDetail(true,false)
     pull=null
     resolveConfirm?.(false)
     observer.disconnect()
@@ -552,6 +604,6 @@ export function mountMapUI(host, {
     controller.destroy()
     root.remove()
   }
-  const api={root,controller,ready,setLocation:point=>!dead&&(map.setLocation?.(point)??false),search,setMode,setView,setSheet,setSurface,setWorkspace,share,saveReturn:()=>returnStore?.save(snapshot())??null,restoreReturn:async token=>{const data=returnStore?.consume(token);return data?restore(data):null},setScope:controller.setScope,setTheme,toast,confirm,closeDetail,snapshot,restore,destroy}
+  const api={root,controller,ready,handleBack,setLocation:point=>!dead&&(map.setLocation?.(point)??false),search,setMode,setView,setSheet,setSurface,setWorkspace,share,saveReturn:()=>returnStore?.save(snapshot())??null,restoreReturn:async token=>{const data=returnStore?.consume(token);return data?restore(data):null},setScope:controller.setScope,setTheme,toast,confirm,closeDetail,snapshot,restore,destroy}
   return api
 }
