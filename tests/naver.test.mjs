@@ -85,3 +85,11 @@ test('popup avoidance restores only an untouched programmatic center',()=>{
   assert.equal(map.view().center.lng,128)
   map.destroy()
 })
+
+test('stale inverse projection cannot move the camera outside the selected area',()=>{
+ const f=fixture(),map=createNaverAdapter({maps:f.maps,host:f.host,center:{lat:37,lng:127}})
+ const m=map.instance;m.setCenter=p=>{m.center=p}
+ m.getProjection=()=>({fromCoordToOffset:()=>({x:195,y:200}),fromOffsetToCoord:()=>new f.maps.LatLng(0,0)})
+ assert.equal(map.focusPoint({lat:37.1,lng:127.1},{left:30,right:130,top:50,bottom:350,width:100,height:300}),false)
+ assert.deepEqual(map.view().center,{lat:37.1,lng:127.1});map.destroy()
+})

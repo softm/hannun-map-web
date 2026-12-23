@@ -124,11 +124,21 @@ export function createNaverAdapter({maps,host,center,zoom=12,options={},icon,til
       if(!rect){this.setView({center:point,zoom:instance.getZoom()});return true}
       if(rect.width<48||rect.height<48||typeof instance.getProjection!=='function')return false
       const at=project(point)
+      if(!Number.isFinite(at.x)||!Number.isFinite(at.y))return false
       if(at.x>=rect.left&&at.x<=rect.right&&at.y>=rect.top&&at.y<=rect.bottom)return false
       const before=this.view(),center=instance.getCenter(),projection=instance.getProjection(),origin=project({lat:center.lat(),lng:center.lng()})
       const dx=at.x-(rect.left+rect.right)/2,dy=at.y-(rect.top+rect.bottom)/2
       if(projection.fromOffsetToCoord){
-        instance.setCenter(projection.fromOffsetToCoord(new maps.Point(origin.x+dx,origin.y+dy)))
+        // During a zoom/center transition the SDK offset origin can be stale.
+        // Never send an invalid or far-away inverse projection to the map.
+        const candidate=projection.fromOffsetToCoord(new maps.Point(origin.x+dx,origin.y+dy))
+        const lat=candidate?.lat(),lng=candidate?.lng(),b=before.bounds
+        const spanLat=Math.max(.00001,b.north-b.south),spanLng=Math.max(.00001,b.east-b.west)
+        const lngDistance=Math.abs(((lng-point.lng+540)%360)-180)
+        if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>85||Math.abs(lng)>180||Math.abs(lat-point.lat)>spanLat||lngDistance>spanLng){
+          instance.setCenter(position(point));return false
+        }
+        instance.setCenter(candidate)
       }else{
         const v=this.view(),b=v.bounds
         instance.setCenter(position({lat:center.lat()-dy*(b.north-b.south)/Math.max(1,v.height),lng:center.lng()+dx*(b.east-b.west)/Math.max(1,v.width)}))

@@ -66,6 +66,18 @@ with sync_playwright() as p:
         assert not errors,errors
         print('Release viewport PASS',w,h,flush=True)
         page.close()
+    workspace_page=browser.new_page(viewport={'width':2048,'height':1071})
+    workspace_page.goto(url+'&workspace=1')
+    workspace_page.wait_for_function('window.sampleUI')
+    expect(workspace_page.locator('.hn-panel .hn-search')).to_be_visible()
+    workspace_page.locator('.hn-row').first.click()
+    assert workspace_page.locator('.hn-detail').bounding_box()['width']<=560
+    workspace_page.screenshot(path='.screenshots/workspace-2048x1071-detail.png')
+    workspace_page.set_viewport_size({'width':390,'height':844})
+    expect(workspace_page.locator('.hn-header .hn-search')).to_have_count(1)
+    workspace_page.set_viewport_size({'width':2048,'height':1071})
+    expect(workspace_page.locator('.hn-panel .hn-search')).to_have_count(1)
+    workspace_page.close()
     page=browser.new_page(viewport={'width':1440,'height':900})
     page.goto(url)
     page.wait_for_function('window.sampleUI')

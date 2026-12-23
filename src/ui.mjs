@@ -22,7 +22,7 @@ export function mountMapUI(host, {
   history=false, href=host.ownerDocument.location.href, ...options
 }) {
   if (host.querySelector(':scope > [data-hannun-map]')) throw Error('Already mounted')
-  const enhanced=options.interactionProfile==='hannun', policy=options.policy??{}, controls=options.controls??{}
+  const enhanced=options.interactionProfile==='hannun', workspaceLayout=enhanced&&options.workspaceLayout, policy=options.policy??{}, controls=options.controls??{}
   const doc=host.ownerDocument, win=doc.defaultView
   const life=new win.AbortController()
   const on=(node,type,fn,opts={})=>node.addEventListener(type,fn,{...opts,signal:life.signal})
@@ -82,7 +82,7 @@ export function mountMapUI(host, {
   let rows=[], buttons=new Map(), selected=null, trigger, position, touch, drag
   let dead=false, version=0, toastTimer, resolveConfirm, restoring=false, lastState
   function setTheme(values) {
-    for(const key of ['primary','accent','surface','text','radius','sidebar','font']) {
+    for(const key of ['primary','accent','surface','text','radius','sidebar','font','detail-width']) {
       if(Object.hasOwn(values,key))root.style.setProperty('--hn-'+key,values[key])
     }
   }
@@ -106,6 +106,34 @@ export function mountMapUI(host, {
     bottom=doc.createElement('nav');bottom.className='hn-bottomnav';bottom.setAttribute('aria-label','주요 메뉴');root.append(bottom)
     for(const action of options.bottomNav??[])bottom.append(iconButton(action.icon??'more',action.label,()=>action.run(api),action.label))
     bottom.hidden=!bottom.children.length
+  }
+  // Optional full-width desktop workspace. Move the original nodes (not clones)
+  // so service listeners, form state, keyboard focus and mobile layout survive.
+  if(workspaceLayout){
+    root.dataset.layout='workspace'
+    const slots=workspaceLayout
+    const sidebar=doc.createElement('div');sidebar.className='hn-sidebar-controls';panel.insertBefore(sidebar,get('tools'))
+    const header=get('header'), searchForm=get('search')
+    const moves=[]
+    function relocate(node,dest,before=null){
+      if(!node)return
+      const anchor=doc.createComment('hn-workspace-slot');node.before(anchor)
+      moves.push({node,anchor,dest,before})
+    }
+    relocate(slots.header,header,segment)
+    relocate(slots.sidebarTop,sidebar)
+    relocate(searchForm,sidebar)
+    relocate(slots.sidebarExtra,sidebar)
+    function refreshWorkspace(){
+      for(const {node,anchor,dest,before} of moves){
+        if(mobile.matches){if(node.parentNode!==anchor.parentNode)anchor.after(node)}
+        else if(node.parentNode!==dest)dest.insertBefore(node,before)
+      }
+    }
+    refreshWorkspace();on(mobile,'change',refreshWorkspace)
+    life.signal.addEventListener('abort',()=>{for(const {node,anchor} of moves){anchor.after(node);anchor.remove()}},{once:true})
+    if(slots.mapInfo){const info=doc.createElement('div');info.className='hn-map-info';info.append(slots.mapInfo);get('stage').append(info)}
+    if(slots.detailActions){const actions=doc.createElement('div');actions.className='hn-detail-actions';get('foot').before(actions);actions.append(slots.detailActions)}
   }
   function button(text) {
     const b=doc.createElement('button')

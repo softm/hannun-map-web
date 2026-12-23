@@ -70,3 +70,7 @@ async function connect(publicClientId) {
 - `npm run check:compat -- /path/to/041 --browser`: 0.4.1 고정 원본 테스트/샘플을 후보 소스로 실행. 0.4.1 snapshot v1 왕복 검증.
 - `examples/ui.html?profile=hannun`에서 신규 지도·목록·상세 흐름을 확인한다. 생략 시 기존 UI 유지.
 - 휴양림한눈 Draft PR #2 7e08520에서 검증된 runtime pin은 822fcf2이다. 검토 문서 후속 커밋과 구분한다. 후보는 아직 main 병합, tag/release, npm publish 및 운영 배포되지 않았다.
+
+### 0.4.3 workspace candidate
+
+Opt-in desktop header/sidebar composition, slim non-modal detail, map status overlay, persistent service action dock, metric cards, and defensive projection bounds checks. Existing 0.4.2 consumers retain their default layout. See `docs/API.md`. No release tag or deployment until review.

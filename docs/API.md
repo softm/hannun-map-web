@@ -217,3 +217,7 @@ The sample CI installs Korean fonts and captures details as well as maps/menus.
 
 ## 릴리스 호환성
 42개 공개 함수와 패키지 엔트리는 release/0.4.2.json에 고정한다. 0.4.1 API 34개 및 snapshot v1 양방향 호환, 기존 기본 profile은 별도 compatibility CI에서 검사한다. render state에 scope가 추가되며 기존 enabled 콜백에는 추가 reason 인수가 전달될 수 있으므로 정확한 객체 키/인수 개수에 의존하지 않는다. 서비스 filter, share 및 계정 권한은 host 책임이다. [릴리스 기준](RELEASE-0.4.2.md) · [Android 호스트](ANDROID-WEBVIEW.md) · [서비스 템플릿](../templates/README.md).
+
+### 0.4.3: desktop workspace composition (opt-in)
+
+Pass `workspaceLayout: {header, sidebarTop, sidebarExtra, mapInfo, detailActions}` with `interactionProfile: 'hannun'`. Each supplied value is a service-owned DOM node. The first three nodes and the original search form move into desktop header/sidebar slots on widths above 1000px; the original nodes return on mobile or destroy, preserving listeners. `mapInfo` and `detailActions` occupy dedicated map and detail slots (map info hidden on mobile). The host must fill its available viewport, with no outer max-width or fixed minimum height. `theme['detail-width']` optionally overrides the responsive detail width. Default 0.4.2 layout remains unchanged when omitted. Metric cards use `.hn-card-metrics`, `.hn-metric`; card content is service-owned and must not contain nested buttons. The non-modal detail remains independently scrollable. The SDK adapter rejects non-finite or implausibly distant inverse-projection results during camera transitions; this is a defensive correction, not a guarantee against network tile outages.
