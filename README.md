@@ -1,6 +1,6 @@
 # hannun-map-web
 
-한눈 지도 서비스에서 함께 사용하는 ES 모듈 모음입니다. 0.3.0은 지도 영역 검색·마커 차분 갱신·선택 동기화와 위치·주소·길찾기·데이터 전송을 지원합니다. 기본 기능은 화면 좌표 계산, 라벨 배치, 제스처, 시트 상태, 목록 선택, 거리 및 경계 판정입니다. 브라우저 전역, 지도 SDK, 외부 패키지 없이 동작합니다.
+한눈 지도 서비스에서 함께 사용하는 ES 모듈 모음입니다. 0.4.0은 반응형 화면, 지도 영역 검색·마커 차분 갱신·선택 동기화와 위치·주소·길찾기·데이터 전송을 지원합니다. 기본 기능은 화면 좌표 계산, 라벨 배치, 제스처, 시트 상태, 목록 선택, 거리 및 경계 판정입니다. 브라우저 전역, 지도 SDK, 외부 패키지 없이 동작합니다.
 
 ## 실행
 
@@ -45,3 +45,11 @@ async function connect(publicClientId) {
 - `npm run bench`는 0, 1, 500, 501, 10000, 20000건을 각각 5회 실행하고 중앙값(ms)을 출력한다. 네트워크와 DOM은 제외한다.
 - `node scripts/verify-origin.mjs ../dolbomhannun --phase3`으로 원본 6개 구간을 대조한다.
 - [컨트롤러 API](docs/API.md) · [브라우저 예제](examples/viewport.mjs) · [성능 측정 코드](scripts/benchmark.mjs)
+
+## 0.4.0 반응형 지도 화면
+
+`npm run demo` 실행 후 [지도와 목록 예제](http://127.0.0.1:8080/examples/ui.html)를 연다. 외부 키 없이 가상 산책로 60건을 탐색할 수 있다. 작은 화면에서는 손잡이를 위아래로 끌고, 메뉴에서 테마를 변경하거나 화면을 저장·복원한다. 검색어 ‘오류’는 재시도 화면을 한 번 보여준다.
+
+- [실행 예제](examples/ui.mjs) · [공통 스타일](src/ui.css) · [API](docs/API.md)
+- 원본 대조는 `node scripts/verify-origin.mjs ../dolbomhannun --phase4`로 실행한다.
+- UI 회귀 검사는 Python Playwright 1.56.0과 Chrome 환경에서 `python3 tests/ui.py`로 실행한다.

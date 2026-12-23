@@ -59,6 +59,7 @@ export function createNaverAdapter({maps,host,center,zoom=12,options={},icon}) {
   }
   return {
     instance,project,patch,
+    resize(){if(maps.Size)instance.setSize?.(new maps.Size(host.clientWidth,host.clientHeight))},
     view(){
       const b=instance.getBounds(),sw=b.getSW(),ne=b.getNE(),p=instance.getCenter()
       return {center:{lat:p.lat(),lng:p.lng()},zoom:instance.getZoom(),width:host.clientWidth,height:host.clientHeight,

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한눈 숲길 · 지도 화면 예제</title>
+<link rel="stylesheet" href="../src/ui.css">
+<style>
+body{margin:0}main{height:100dvh}
+.forest{background:radial-gradient(ellipse at 83% 80%,#c5dfc1 0 16%,transparent 16.5%),linear-gradient(28deg,transparent 41%,#b6deeb 41% 49%,transparent 49%),repeating-linear-gradient(112deg,#ffffffbd 0 6px,transparent 6px 98px),repeating-linear-gradient(22deg,#fff 0 6px,#e9eee6 6px 76px)}
+.forest button{position:absolute;transform:translate(-50%,-50%);cursor:pointer;font-weight:bold;border:2px solid white;border-radius:50%;height:32px;width:32px;background:var(--hn-primary);color:#fff;box-shadow:0 2px 7px #14293d44}
+.forest button[aria-pressed=true]{background:var(--hn-accent);z-index:2}
+.forest button span{pointer-events:none;position:absolute;color:var(--hn-text);background:white;line-height:24px;width:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:6px}
+</style>
+<main></main><script type="module" src="./ui.mjs"></script></html>

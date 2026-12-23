@@ -90,3 +90,38 @@ async function start(host, key, rows, renderList) {
 다른 지도는 view() → {center,zoom,bounds,width,height}, setView(view), project(point) → {x,y}, patch({add,update,remove}), on(type,handler) → 구독 해제 함수로 연결한다. 화면 크기와 투영은 지도 내부 CSS px이다. setView는 변경 적용 후 완료되는 Promise도 허용한다. 이벤트는 gesture, zoom, drag, idle, marker(그룹 키)다. add/update는 그룹 배열이고 remove는 키 배열이다. 그룹은 key, ids, point, name, selected, scale, label, clustered, compact, dense를 포함한다. 개별 핀은 ID, 격자는 셀 키로 갱신한다. 동일 좌표의 첫 ID가 바뀌면 핀이 교체될 수 있다. 사용자 위치 이동이나 목록 선택 후 이동 정책은 호스트에서 결정한다.
 
 비교 기준은 돌봄한눈 2999fb4이며 tests/phase3.txt에 고정했다. 원본 밀도, 배율, 라벨 수·우선순위, 경계와 확대 재검색 동작을 대조한다. 네이버 객체는 테스트 대역으로 검증한다. 실지도 인증과 실제 핀 렌더링 속도는 이 측정 범위에 포함되지 않는다.
+
+## 0.4.0 공통 지도 화면
+
+정적 페이지는 src/ui.css를 link로 연결하고, 번들러는 패키지의 ./ui.css 경로를 import한다. 호스트에는 명시적인 높이(예: 100dvh)가 필요하다. import 시 DOM을 변경하지 않는다.
+
+```js
+import {mountMapUI, loadNaverSdk, createNaverAdapter, gridCluster} from './src/index.mjs'
+
+async function mount(host, key, source) {
+  const maps = await loadNaverSdk({key, geocoder:false})
+  const ui = mountMapUI(host, {
+    title:'주변 장소', source, cluster:gridCluster(72),
+    createMap:canvas=>createNaverAdapter({maps,host:canvas,center:{lat:37.5,lng:127}}),
+    storage:sessionStorage, storageKey:'places:view:v1',
+    theme:{primary:'#076759',sidebar:'400px'}
+  })
+  await ui.search()
+  return ui
+}
+```
+
+| 설정 | 동작 |
+|---|---|
+| createMap(canvas), source | 0.3 어댑터와 검색 함수. 검색창 입력은 query.text. SDK와 인증은 서비스 소유. 모드 전환 후 resize가 필요하면 어댑터에 resize()를 구현한다. |
+| card(item,doc), detail(item,doc) | DOM 노드 또는 텍스트 반환. 카드 버튼 내부에는 중첩 버튼을 넣지 않는다. 기본 카드의 name, address, summary를 순서대로 축약한다. 외부 문자는 textContent로 표시한다. |
+| menu | {label,run(ui)} 배열. 생략 시 지도와 목록 전환 메뉴. 배경 터치·Escape로 닫는다. |
+| history | 기본 false. true면 상세를 열 때 히스토리를 한 번 추가한다. 뒤로가기로 닫는다. 라우터가 직접 처리하면 기본값을 유지한다. |
+| href, storage, storageKey | resolveListView(href,saved)는 mode=list의 유효한 listView, 저장된 값, cards 순으로 결정한다. 저장소와 서비스 전용 키를 함께 제공해야 보기 설정이 저장된다. |
+| theme | primary, accent, surface, text, radius, sidebar, font. 신뢰할 수 있는 CSS 값 사용. 색상 대비를 확인한다. 스타일은 data-hannun-map 아래로 제한한다. |
+
+- 1000px 이하는 하단 시트, 1001px 이상은 좌측 패널이다. 시트는 focus/map/split/list 순이며 45px 드래그, 탭 또는 방향키를 지원한다. 별도 목록 모드에서는 지도를 숨기고 현재 결과를 전체 폭에 표시한다.
+- ui.search({text})는 조회 상태와 결과 또는 {error}를 반환한다. ui.setMode('map'|'list'), ui.setView('cards'|'rows'|'compact')로 전환한다. ui.controller.select(id)와 핀 선택은 상세를 연다. 좌우 스와이프와 이전·다음으로 이동하고 ui.closeDetail()은 선택을 해제하며 기존 초점과 스크롤을 복원한다.
+- ui.snapshot()과 await ui.restore(snapshot)는 검색어, 지도 상태, 목록 모드, 보기 방식, 시트, 기준 항목 ID와 오프셋을 다룬다. 열린 팝업과 사용자 계정은 자동 복원하지 않는다. 민감한 검색어를 영구 저장하지 않는다.
+- ui.setTheme(values), ui.toast(message,ms), await ui.confirm(message), ui.destroy()를 제공한다. 종료하면 어댑터와 DOM 구독·타이머·관찰자를 정리한다. 재장착 전 종료한다.
+- [가상 지도 예제](../examples/ui.mjs)는 동작 확인용이다. 실제 네이버 인증, WebView, 소비 서비스별 카드와 운영 데이터는 별도 검증한다.

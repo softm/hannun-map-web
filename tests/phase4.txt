@@ -1,0 +1,11 @@
+// care-list-view.js L5-6
+    const views = ['cards', 'rows', 'compact'];
+    const resolveView = value => views.includes(value) ? value : 'cards';
+// care-list-view.js L15-21
+    function sharedView(href) {
+        try {
+            const params = new URL(href).searchParams;
+            const chosen = params.get('listView');
+            return params.get('mode') === 'list' && views.includes(chosen) ? chosen : null;
+        } catch { return null; }
+    }

@@ -4,7 +4,7 @@
 - 네이버 SDK와 DOM 측정은 호출자가 담당한다. 공통 계산에는 일반 객체를 전달한다. 지도별 상태는 팩토리로 격리한다.
 - 서비스별 업무 규칙, 회원·상담·공유 권한, 광고, 운영 키와 데이터는 포함하지 않는다. 문자열 ID와 선행 0을 보존한다.
 - 새 공개 함수는 src/index.mjs와 docs/API.md에 추가한다. 단위, 경계 포함 여부, 실패 반환값과 호환성 영향을 명시한다.
-- 원본 비교는 tests/original.txt, tests/phase2.txt, tests/phase3.txt를 기준으로 한다. 원본 커밋과 추출 범위는 scripts/verify-origin.mjs에서 확인한다. 테스트 통과 목적으로 원본을 편집하지 않는다.
+- 원본 비교는 tests/original.txt, tests/phase2.txt, tests/phase3.txt, tests/phase4.txt를 기준으로 한다. 원본 커밋과 추출 범위는 scripts/verify-origin.mjs에서 확인한다. 테스트 통과 목적으로 원본을 편집하지 않는다.
 - 기준 변경 시 별도 검토에서 커밋과 범위를 기록하고 --print로 생성한 코드의 차이와 SHA-256을 확인한다. 테스트용 코드를 배포 모듈에서 참조하지 않는다.
-- npm test와 샘플 구문 검사를 실행한다. UI 변경 시 tests/demo.py로 세 화면 크기에서 라벨, 드래그, 복귀를 확인한다. 실패 원인과 미검증 범위를 기록한다.
+- npm test와 샘플 구문 검사를 실행한다. UI 변경 시 tests/demo.py와 tests/ui.py로 세 화면 크기에서 라벨, 드래그, 복귀를 확인한다. 실패 원인과 미검증 범위를 기록한다.
 - 서비스별 적용은 독립 PR과 고정 버전으로 진행한다. 공통 저장소 작업 중 기존 서비스와 배포 설정을 변경하지 않는다.

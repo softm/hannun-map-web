@@ -1,10 +1,10 @@
 {
   "name": "@softm/hannun-map-web",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
-  "sideEffects": false,
-  "exports": "./src/index.mjs",
+  "sideEffects": ["**/*.css"],
+  "exports": {".": "./src/index.mjs", "./ui.css": "./src/ui.css"},
   "files": ["src"],
   "engines": {"node": ">=22"},
   "scripts": {

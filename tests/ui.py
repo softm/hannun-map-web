@@ -1,0 +1,97 @@
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from shutil import which
+from threading import Thread
+from playwright.sync_api import sync_playwright, expect
+
+
+def check(browser, width, height, url):
+    page = browser.new_page(viewport={"width": width, "height": height})
+    page.set_default_timeout(5000)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    root = page.locator("[data-hannun-map]")
+    row = page.locator(".hn-row")
+    panel = page.locator(".hn-panel")
+    grip = page.locator(".hn-grip")
+    dialog = page.locator(".hn-detail")
+    listing = page.locator(".hn-list")
+    expect(row).to_have_count(60)
+    if width <= 1000:
+        expect(grip).to_be_visible()
+        pos = grip.bounding_box()
+        page.mouse.move(pos["x"]+100, pos["y"]+15)
+        page.mouse.down()
+        page.mouse.move(pos["x"]+100, pos["y"]-55, steps=4)
+        page.mouse.up()
+        expect(root).to_have_attribute("data-sheet", "list")
+        grip.press("ArrowDown")
+        expect(root).to_have_attribute("data-sheet", "split")
+    else:
+        expect(grip).to_be_hidden()
+        assert panel.bounding_box()["width"] <= page.locator(".hn-canvas").bounding_box()["x"]
+    page.click(".hn-toggle")
+    page.keyboard.press("Escape")
+    expect(page.locator(".hn-menu")).to_be_hidden()
+    page.click(".hn-toggle")
+    page.get_by_text("파란 테마").click()
+    assert root.evaluate("el=>el.style.getPropertyValue('--hn-primary')") == "#165caa"
+    page.click(".hn-canvas button:first-child")
+    expect(dialog).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+    page.wait_for_function("!Object.keys(history.state||{}).some(k=>k.startsWith('hn-'))")
+    page.click(".hn-mode")
+    expect(grip).to_be_hidden()
+    expect(root).to_have_attribute("data-mode","list")
+    anchor = """el=>[...el.children].find(r=>r.getBoundingClientRect().bottom>el.getBoundingClientRect().top).dataset.id"""
+    listing.evaluate("el=>el.scrollTop=740")
+    current = listing.evaluate(anchor)
+    for style in ["rows","compact","cards"]:
+        page.click(f'.hn-views [data-view="{style}"]')
+        assert listing.evaluate(anchor) == current, (width,style,current,listing.evaluate(anchor))
+    target = page.locator(f'.hn-row[data-id="{current}"]')
+    target.evaluate("el=>el.scrollIntoView({block:'start'})")
+    before = listing.evaluate("el=>el.scrollTop")
+    target.click()
+    expect(dialog).to_be_visible()
+    page.click(".hn-expand")
+    assert dialog.bounding_box()["width"] >= width-1
+    page.click(".hn-next")
+    page.go_back()
+    expect(dialog).to_be_hidden()
+    assert abs(listing.evaluate("el=>el.scrollTop")-before) <= 1
+    assert target.evaluate("el=>document.activeElement===el")
+    expect(page.locator(".hn-row[aria-current=true]")).to_have_count(0)
+    page.click(".hn-toggle")
+    page.get_by_text("화면 저장").click()
+    listing.evaluate("el=>el.scrollTop=0")
+    page.click(".hn-toggle")
+    page.get_by_text("화면 복원").click()
+    page.wait_for_function("v=>Math.abs(document.querySelector('.hn-list').scrollTop-v)<=1",arg=before)
+    page.click(".hn-toggle")
+    page.get_by_text("예제 안내").click()
+    page.click(".hn-confirm button:first-child")
+    expect(page.locator(".hn-confirm")).to_be_hidden()
+    q = page.locator(".hn-search input")
+    q.fill("검색결과없음")
+    q.press("Enter")
+    expect(row).to_have_count(0)
+    q.fill("오류")
+    q.press("Enter")
+    page.click(".hn-feedback button")
+    expect(row).to_have_count(60)
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert not errors, errors
+    print("UI passed", width, height)
+    page.close()
+
+
+with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server:
+    Thread(target=server.serve_forever, daemon=True).start()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=which("google-chrome") or which("chromium"))
+        for w,h in [(1440,900),(390,844),(844,390),(1000,850),(1001,850)]:
+            check(browser,w,h,f"http://127.0.0.1:{server.server_port}/examples/ui.html")
+        browser.close()
+    server.shutdown()
