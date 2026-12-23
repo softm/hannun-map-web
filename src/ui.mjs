@@ -1,7 +1,8 @@
 import { mapIcon } from './icons.mjs'
 import { createMapController } from './controller.mjs'
 import { createSheetState } from './sheet.mjs'
-import { swipeStep } from './interaction.mjs'
+import { pickSearchScrollRow } from './scroll.mjs'
+import { swipeStep, isTap } from './interaction.mjs'
 
 const views = ['cards','rows','compact']
 const modes = ['focus','map','split','list']
@@ -57,7 +58,7 @@ export function mountMapUI(host, {
   const nav=get('menu'), toggle=get('toggle'), confirmBox=get('confirm')
   const sheet=createSheetState()
   if(enhanced)sheet.set(policy.initialSheet??'focus')
-  let scrollFrame=0, suppressUntil=0, scrollIntent=false
+  let scrollFrame=0, suppressUntil=0, scrollIntent=false, rememberedAnchor, surface='split', pointerTap
   const horizontal=()=>enhanced&&mobile.matches&&!landscape.matches&&mode==='map'&&sheet.state()==='split'&&view==='cards'
   let hud,segment,float,filterRow,bottom
   function iconButton(icon,label,fn,text=''){
@@ -116,8 +117,14 @@ export function mountMapUI(host, {
     nav.append(b)
   }
   on(toggle,'click',()=>showMenu(nav.hidden))
-  on(doc,'pointerdown',e=>{if(!nav.hidden && !nav.contains(e.target) && !toggle.contains(e.target) && !filterRow?.contains(e.target) && !float?.contains(e.target))showMenu(false)})
-  on(root,'keydown',e=>{if(e.key==='Escape' && !nav.hidden){showMenu(false);toggle.focus()}})
+  on(doc,'pointerdown',e=>{if(enhanced&&canvas.contains(e.target))return;if(!nav.hidden && !nav.contains(e.target) && !toggle.contains(e.target) && !filterRow?.contains(e.target) && !float?.contains(e.target))showMenu(false)})
+  on(root,'keydown',e=>{if(e.key==='Escape'){if(!nav.hidden){showMenu(false);toggle.focus()}else if(enhanced&&dialog.open)closeDetail();else if(enhanced)root.dataset.search='false'}})
+  if(enhanced){
+    on(canvas,'pointerdown',e=>{if(!e.isPrimary){if(pointerTap)pointerTap.multi=true;return}pointerTap={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp}})
+    on(canvas,'pointermove',e=>{if(pointerTap&&Math.hypot(e.clientX-pointerTap.x,e.clientY-pointerTap.y)>10)pointerTap.moved=true})
+    on(canvas,'pointercancel',()=>{pointerTap=null})
+    on(canvas,'pointerup',e=>{if(isTap(pointerTap,{id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,inside:canvas.contains(e.target)})&&!e.target.closest('button')){showMenu(false);root.dataset.search='false'}pointerTap=null})
+  }
   function toast(message,ms=2400) {
     const node=get('toast')
     win.clearTimeout(toastTimer)
@@ -142,15 +149,19 @@ export function mountMapUI(host, {
     list.setAttribute('aria-busy',String(!!text&&!retry))
   }
   function capture() {
+    if(enhanced&&list.inert&&rememberedAnchor)return rememberedAnchor
     const axis=horizontal()?'left':'top', end=axis==='left'?'right':'bottom', start=list.getBoundingClientRect()[axis]
     const children=list.children
     let lo=0,hi=children.length
     while(lo<hi){const mid=(lo+hi)>>1;if(children[mid].getBoundingClientRect()[end]<=start)lo=mid+1;else hi=mid}
     const row=children[lo]
-    return {scroll:axis==='left'?list.scrollLeft:list.scrollTop,id:row?.dataset.id,offset:row?row.getBoundingClientRect()[axis]-start:0,axis}
+    const anchor={scroll:axis==='left'?list.scrollLeft:list.scrollTop,id:row?.dataset.id,offset:row?row.getBoundingClientRect()[axis]-start:0,axis}
+    if(enhanced&&!list.inert&&anchor.id)rememberedAnchor=anchor
+    return anchor
   }
   function rebase(anchor) {
     if(!anchor)return
+    if(enhanced){rememberedAnchor=anchor;if(list.inert)return}
     suppressUntil=win.performance.now()+180;scrollIntent=false
     const axis=horizontal()?'left':'top', prop=axis==='left'?'scrollLeft':'scrollTop'
     list[prop]=anchor.axis===undefined||anchor.axis===axis?anchor.scroll:0
@@ -163,12 +174,13 @@ export function mountMapUI(host, {
   }
   function layout(){
     root.dataset.mode=mode
+    if(enhanced)root.dataset.surface=surface
     root.dataset.sheet=sheet.state()
     root.dataset.view=view
     if(enhanced){for(const b of segment.children)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));float.hidden=!mobile.matches||mode==='list';float.firstElementChild.lastChild.textContent='목록 '+rows.length;root.dataset.menu=String(!nav.hidden)}
     get('mode').textContent=mode==='map'?'목록':'지도'
     const collapsed=mobile.matches && mode==="map"
-    list.inert=collapsed && ["map","focus"].includes(sheet.state())
+    list.inert=enhanced&&surface==='focus'&&mode==='map'&&!mobile.matches||collapsed && ["map","focus"].includes(sheet.state())
     get("tools").inert=collapsed && sheet.state()==="focus"
     grip.setAttribute('aria-expanded',String(sheet.state()==='list'))
     for(const b of get('views').children)b.setAttribute('aria-pressed',String(b.dataset.view===view))
@@ -176,6 +188,7 @@ export function mountMapUI(host, {
   on(landscape,"change",()=>{if(enhanced){const a=capture();layout();rebase(a)}})
   on(mobile,"change",()=>{const a=capture();layout();if(enhanced)rebase(a)})
   function setSheet(next){const a=capture();sheet.set(next);layout();if(enhanced)rebase(a)}
+  function setSurface(next){if(!['split','focus'].includes(next))return;const a=capture();surface=next;layout();rebase(a)}
   function setMode(next){
     if(!['map','list'].includes(next))return
     const anchor=capture()
@@ -223,7 +236,7 @@ export function mountMapUI(host, {
   for(const event of ['pointerup','pointercancel','lostpointercapture'])on(grip,event,finishDrag)
   on(grip,'click',e=>{if(e.detail===0){sheet.toggle();layout()}})
   on(grip,'keydown',e=>{
-    if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();sheet.drag(e.key==='ArrowUp'?-45:45);layout()}
+    if(['ArrowUp','ArrowDown'].includes(e.key)){const a=capture();e.preventDefault();sheet.drag(e.key==='ArrowUp'?-45:45);layout();if(enhanced)rebase(a)}
   })
   function fill(node,item,slot) {
     node.replaceChildren()
@@ -300,7 +313,14 @@ export function mountMapUI(host, {
       if(!scrollIntent||win.performance.now()<suppressUntil||scrollFrame)return
       scrollFrame=win.requestAnimationFrame(()=>{
         scrollFrame=0
-        const id=capture().id
+        const anchor=capture(),index=rows.findIndex(r=>r.id===anchor.id)
+        const bounds=list.getBoundingClientRect(),rects=[]
+        for(let i=Math.max(0,index);i<rows.length;i++){
+          const node=buttons.get(rows[i].id),r=node.getBoundingClientRect()
+          if(horizontal()?r.left>=bounds.right:r.top>=bounds.bottom)break
+          rects.push({id:rows[i].id,top:r.top,bottom:r.bottom,left:r.left,right:r.right})
+        }
+        const id=pickSearchScrollRow(rects,bounds,list,horizontal())?.id??anchor.id
         if(id&&id!==selected)controller.select(id,dialog.open?'scroll':'scroll-active')
       })
     })
@@ -349,7 +369,8 @@ export function mountMapUI(host, {
     action(hud,'locate','locate','현재 위치',null)
     action(hud,'plus','plus','지도 확대',map.zoomBy?()=>map.zoomBy(1):null)
     action(hud,'minus','minus','지도 축소',map.zoomBy?()=>map.zoomBy(-1):null)
-    action(hud,'fit','fit','전체 위치',null)
+    action(hud,'fit','fit','전체 위치',map.fitBounds?()=>map.fitBounds(rows.map(r=>r.point).filter(Boolean)):null)
+    action(hud,'surface','map','전체 지도',()=>mobile.matches?setSheet(sheet.state()==='focus'?'split':'focus'):setSurface(surface==='focus'?'split':'focus'))
     action(hud,'share','share','지도 공유',null)
     action(filterRow,'filter','filter','필터',null,'필터')
     action(filterRow,'search','search','검색',()=>{root.dataset.search='true';input.focus()},'검색')
@@ -392,7 +413,7 @@ export function mountMapUI(host, {
   on(get('feedback').lastElementChild,'click',()=>search())
   on(get('research'),'click',()=>controls.research?controls.research(api):controller.research())
   function snapshot(){
-    return {controller:controller.snapshot(),anchor:capture(),sheet:sheet.state(),text:input.value}
+    return {controller:controller.snapshot(),anchor:capture(),sheet:sheet.state(),text:input.value,...(enhanced?{surface,mapType:map.getMapType?.()}: {})}
   }
   async function restore(data){
     if(!data?.controller || data.controller.version!==1)throw Error('Invalid UI state')
@@ -402,6 +423,7 @@ export function mountMapUI(host, {
     mode=data.controller.mode
     view=resolveListView('',data.controller.listView)
     sheet.set(data.sheet)
+    if(enhanced){surface=data.surface==='focus'?'focus':'split';if(data.mapType)map.setMapType?.(data.mapType)}
     input.value=data.text??''
     layout()
     restoring=true
@@ -431,6 +453,6 @@ export function mountMapUI(host, {
     controller.destroy()
     root.remove()
   }
-  const api={root,controller,ready,setLocation:point=>!dead&&(map.setLocation?.(point)??false),search,setMode,setView,setSheet,setScope:controller.setScope,setTheme,toast,confirm,closeDetail,snapshot,restore,destroy}
+  const api={root,controller,ready,setLocation:point=>!dead&&(map.setLocation?.(point)??false),search,setMode,setView,setSheet,setSurface,setScope:controller.setScope,setTheme,toast,confirm,closeDetail,snapshot,restore,destroy}
   return api
 }

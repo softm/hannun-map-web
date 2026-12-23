@@ -10,12 +10,14 @@ const rows=Array.from({length:60},(_,i)=>({
 function createMap(host){
   host.classList.add('forest')
   const events=new Map(), pins=new Map()
-  let location
+  let location,zoom=14,type="normal"
   const project=p=>({x:(p.lng-127)*host.clientWidth,y:(38-p.lat)*host.clientHeight})
   return {
-    view:()=>({width:host.clientWidth,height:host.clientHeight,zoom:14,
+    view:()=>({width:host.clientWidth,height:host.clientHeight,zoom,
       bounds:{west:127,east:128,south:37,north:38},center:{lat:37.5,lng:127.5}}),
-    setView(){},project,
+    setView(v){zoom=v.zoom??zoom},project,
+    zoomBy(delta){zoom=Math.max(5,Math.min(20,zoom+delta));events.get("gesture")?.();events.get("zoom")?.();events.get("idle")?.()},
+    getMapType:()=>type,setMapType(next){type=next;host.dataset.mapType=next;return true},
     setLocation(point){
       location?.remove();location=null
       if(point){

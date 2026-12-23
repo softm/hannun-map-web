@@ -21,6 +21,7 @@ with sync_playwright() as p:
             expect(root).to_have_attribute('data-sheet','split')
         rows.first.click()
         expect(page.locator('.hn-detail')).to_be_visible()
+        page.screenshot(path=f'.screenshots/042-{w}x{h}-detail.png')
         assert not page.locator('.hn-detail').evaluate("e=>e.matches(':modal')")
         page.get_by_role('button',name='다음',exact=True).click()
         expect(rows.nth(1)).to_have_attribute('aria-current','true')
@@ -34,6 +35,9 @@ with sync_playwright() as p:
             title=page.locator('.hn-bar strong').inner_text()
             assert title!=rows.nth(1).locator('strong').inner_text()
             previous=scroll.evaluate('e=>e.scrollTop')
+            page.wait_for_timeout(2000)
+            assert page.locator('.hn-bar strong').inner_text()==title
+            assert abs(scroll.evaluate('e=>e.scrollTop')-previous)<3
             page.get_by_role('button',name='상세 닫기').click()
             assert abs(scroll.evaluate('e=>e.scrollTop')-previous)<3
         else:

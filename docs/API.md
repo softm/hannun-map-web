@@ -180,3 +180,9 @@ after user intent; closing the non-modal detail does not restore the opening
 scroll position. Native dialog and legacy history behavior remain supported.
 Preview: `examples/ui.html?profile=hannun`. Native SDK and service-specific
 action callbacks require integration verification before deployment.
+
+The profile additionally exposes `setSurface('split'|'focus')` for desktop map
+focus without changing map/list mode. Snapshot carries surface and adapter map
+type; a collapsed sheet retains its last visible anchor. Keyboard Escape and
+a genuine map tap collapse search/menu overlays; movement and multi-touch do not.
+The sample CI installs Korean fonts and captures details as well as maps/menus.
