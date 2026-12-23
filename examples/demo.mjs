@@ -27,7 +27,7 @@ function draw() {
   if(result) place(label,result.rect.left,result.rect.top)
   for(const button of modes) button.setAttribute('aria-pressed',button.dataset.mode===sheet.state())
   const side={top:'위',right:'오른쪽',bottom:'아래',left:'왼쪽'}[result?.side]
-  document.querySelector('output').textContent='라벨 '+(side||'숨김')+' · 표시 영역 '+Math.round(area.width)+' × '+Math.round(area.height)+' px'
+  document.querySelector('#layout-status').textContent='라벨 '+(side||'숨김')+' · 표시 영역 '+Math.round(area.width)+' × '+Math.round(area.height)+' px'
 }
 map.onclick=e=>{
   if(e.target!==map)return

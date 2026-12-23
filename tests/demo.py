@@ -12,7 +12,7 @@ def check(browser, width, height, url):
     page.goto(url)
     page.wait_for_selector('[data-mode=split][aria-pressed=true]')
     page.locator("#map").click(position={"x": 150, "y": 26})
-    status = page.locator("output").inner_text()
+    status = page.locator("#layout-status").inner_text()
     assert "아래" in status or "오른쪽" in status, status
     panel = page.locator("#panel")
     area = panel.bounding_box()
