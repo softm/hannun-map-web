@@ -37,5 +37,6 @@ jobs:
         with:
           name: ui-responsive-screenshots
           path: .screenshots/
-          if-no-files-found: warn
+          include-hidden-files: true
+          if-no-files-found: error
           retention-days: 14

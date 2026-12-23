@@ -53,6 +53,13 @@ def check(browser, width, height, url):
         expect(grip).to_be_hidden()
         assert panel.bounding_box()["width"] <= page.locator(".hn-canvas").bounding_box()["x"]
     page.click(".hn-toggle")
+    page.get_by_text("예제 위치 표시").click()
+    expect(page.locator(".sample-location")).to_have_count(1)
+    page.screenshot(path=f".screenshots/ui-{width}x{height}-location.png")
+    page.click(".hn-toggle")
+    page.get_by_text("위치 해제").click()
+    expect(page.locator(".sample-location")).to_have_count(0)
+    page.click(".hn-toggle")
     page.keyboard.press("Escape")
     expect(page.locator(".hn-menu")).to_be_hidden()
     page.click(".hn-toggle")
