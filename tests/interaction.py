@@ -9,7 +9,7 @@ Path('.screenshots').mkdir(exist_ok=True)
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=which('chromium') or which('google-chrome'),args=['--no-sandbox'])
     for w,h in [(1360,900),(390,844),(320,568),(844,390)]:
-        page=browser.new_page(viewport={'width':w,'height':h})
+        page=browser.new_page(viewport={'width':w,'height':h},has_touch=w<=1000,is_mobile=w<=1000)
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto(f'http://127.0.0.1:{server.server_port}/examples/ui.html?profile=hannun')
         root=page.locator('[data-profile=hannun]');rows=page.locator('.hn-row')
@@ -17,6 +17,10 @@ with sync_playwright() as p:
         page.screenshot(path=f'.screenshots/042-{w}x{h}-map.png')
         if w<=1000:
             expect(root).to_have_attribute('data-sheet','focus')
+            assert page.evaluate('''() => {
+              const map=document.querySelector('.hn-canvas').getBoundingClientRect(),header=document.querySelector('.hn-header').getBoundingClientRect(),floating=document.querySelector('.hn-float').getBoundingClientRect();
+              return header.top>=map.top && header.bottom<map.bottom && map.bottom-floating.bottom>=28
+            }''')
             page.get_by_role('button',name='목록 열기').click()
             expect(root).to_have_attribute('data-sheet','split')
         rows.first.click()
@@ -44,6 +48,28 @@ with sync_playwright() as p:
             page.get_by_role('button',name='상세 닫기').click()
         page.get_by_role('button',name='목록 모드').click()
         expect(root).to_have_attribute('data-mode','list')
+        scroll=page.locator('.hn-list')
+        scroll.hover()
+        page.mouse.wheel(0,450)
+        expect(root).to_have_attribute('data-reading','reading')
+        page.screenshot(path=f'.screenshots/042-{w}x{h}-reading.png')
+        page.mouse.wheel(0,-900)
+        expect(root).to_have_attribute('data-reading','expanded')
+        if w<=1000:
+            cdp=page.context.new_cdp_session(page)
+            box=scroll.bounding_box()
+            x=box['x']+box['width']/2;y=box['y']+25
+            def gesture(dx,dy):
+                cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
+                for step in range(1,6):
+                    cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x+dx*step/5,'y':y+dy*step/5}]})
+                cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+            gesture(95,10)
+            assert page.evaluate('window.refreshCount||0')==0
+            gesture(0,110)
+            page.wait_for_function('window.refreshCount===1')
+            expect(root).to_have_attribute('data-pull','idle')
+            expect(rows).to_have_count(60)
         page.get_by_role('button',name='지도 모드').click()
         page.get_by_role('button',name='메뉴',exact=True).click()
         page.screenshot(path=f'.screenshots/042-{w}x{h}-menu.png')

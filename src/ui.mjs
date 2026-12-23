@@ -3,7 +3,8 @@ import { mapIcon } from './icons.mjs'
 import { createMapController } from './controller.mjs'
 import { createSheetState } from './sheet.mjs'
 import { pickSearchScrollRow } from './scroll.mjs'
-import { swipeStep, isTap } from './interaction.mjs'
+import { visibleRect } from './popup.mjs'
+import { swipeStep, isTap, pullDistance, readingStage } from './interaction.mjs'
 
 const views = ['cards','rows','compact']
 const modes = ['focus','map','split','list']
@@ -24,7 +25,7 @@ export function mountMapUI(host, {
   const enhanced=options.interactionProfile==='hannun', policy=options.policy??{}, controls=options.controls??{}
   const doc=host.ownerDocument, win=doc.defaultView
   const life=new win.AbortController()
-  const on=(node,type,fn)=>node.addEventListener(type,fn,{signal:life.signal})
+  const on=(node,type,fn,opts={})=>node.addEventListener(type,fn,{...opts,signal:life.signal})
   const root=doc.createElement('div')
   root.setAttribute('data-hannun-map','')
   root.innerHTML=`
@@ -41,6 +42,7 @@ export function mountMapUI(host, {
       <section class="hn-panel" aria-label="검색 결과">
         <button class="hn-grip" aria-label="목록 높이 조절"><span></span></button>
         <div class="hn-tools"><strong class="hn-count"></strong><div class="hn-views" role="group" aria-label="목록 보기"></div></div>
+        <div class="hn-pull" role="status" hidden></div>
         <div class="hn-list" tabindex="0" aria-label="장소 목록"></div>
       </section>
       <div class="hn-feedback" role="status" hidden><span></span><button hidden>다시 시도</button></div>
@@ -73,6 +75,7 @@ export function mountMapUI(host, {
   try { if(storageKey) saved=storage?.getItem(storageKey) } catch {}
   let view=resolveListView(href,saved), mode='map'
   try { if(new URL(href).searchParams.get('mode')==='list')mode='list' } catch {}
+  let reading='expanded',lastReadTop=0,pull=null,refreshing=false,readSuppressed=0,upDistance=0
   let rows=[], buttons=new Map(), selected=null, trigger, position, touch, drag
   let dead=false, version=0, toastTimer, resolveConfirm, restoring=false, lastState
   function setTheme(values) {
@@ -175,8 +178,25 @@ export function mountMapUI(host, {
       list[prop]+=Math.ceil(rect[axis]-list.getBoundingClientRect()[axis]-offset)
     }
   }
+  function setReading(next){
+    if(reading===next)return
+    reading=next;root.dataset.reading=next
+  }
+  function safeMarkerRect(){
+    if(mode!=='map'||!dialog.open)return null
+    const bounds=canvas.getBoundingClientRect()
+    const r=visibleRect(bounds,dialog.getBoundingClientRect(),{top:mobile.matches&&sheet.state()==='focus'?110:24,left:24,right:24,bottom:32,gap:12})
+    return {left:r.left-bounds.left,top:r.top-bounds.top,right:r.right-bounds.left,bottom:r.bottom-bounds.top,width:r.width,height:r.height}
+  }
+  function reposition(){
+    if(!enhanced||!dialog.open||!selected||mode!=='map')return
+    const rect=safeMarkerRect(),row=rows.find(r=>r.id===selected)
+    if(row?.point&&map.focusPoint)map.focusPoint(row.point,rect)
+    options.reposition?.(row,rect)
+  }
   function layout(){
     root.dataset.mode=mode
+    root.dataset.reading=mode==='list'?reading:'expanded'
     if(enhanced){root.dataset.surface=surface;root.dataset.workspace=workspace;float.children[1].setAttribute('aria-pressed',String(workspace==='saved'));float.children[1].lastChild.textContent=workspace==='saved'?'검색 결과':'담은 장소'}
     root.dataset.sheet=sheet.state()
     root.dataset.view=view
@@ -207,6 +227,7 @@ export function mountMapUI(host, {
     const anchor=capture()
     if(enhanced&&dialog.open)closeDetail()
     mode=next
+    setReading('expanded');lastReadTop=list.scrollTop;upDistance=0
     layout()
     controller.setListState({mode})
     rebase(anchor)
@@ -299,7 +320,7 @@ export function mountMapUI(host, {
   }
   on(get('prev'),'click',()=>move(-1))
   on(get('next'),'click',()=>move(1))
-  on(get('expand'),'click',()=>expand(!dialog.classList.contains('hn-full')))
+  on(get('expand'),'click',()=>{expand(!dialog.classList.contains('hn-full'));reposition()})
   on(get('close'),'click',()=>closeDetail())
   on(dialog,'cancel',e=>{e.preventDefault();closeDetail()})
   on(dialog,'click',e=>{
@@ -307,8 +328,9 @@ export function mountMapUI(host, {
     const r=dialog.getBoundingClientRect()
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDetail()
   })
-  on(content,'pointerdown',e=>{touch=e.isPrimary&&(!enhanced||e.pointerType==='touch'&&!e.target.closest('input,textarea,select,button,a,[data-hn-swipe-ignore]'))?e:null})
+  on(content,'pointerdown',e=>{touch=e.isPrimary&&(!enhanced||e.pointerType==='touch'&&!e.target.closest('input,textarea,select,button,a,[data-hn-swipe-ignore],img,video'))?e:null})
   on(content,'pointercancel',()=>{touch=null})
+  on(content,'pointermove',e=>{if(touch&&(!e.isPrimary||Math.abs(e.clientY-touch.clientY)>Math.abs(e.clientX-touch.clientX)*.75&&Math.abs(e.clientY-touch.clientY)>12))touch=null})
   on(content,'pointerup',e=>{
     if(touch?.pointerId!==e.pointerId)return
     const step=swipeStep(e.clientX-touch.clientX,e.clientY-touch.clientY,e.timeStamp-touch.timeStamp)
@@ -318,12 +340,53 @@ export function mountMapUI(host, {
   if(history)on(win,'popstate',()=>{const id=win.history.state?.[historyKey];if(!id)closeDetail(true);else if(enhanced&&typeof id==='string')controller.select(id,'detail')})
   on(list,'click',e=>{
     const b=e.target.closest('.hn-row')
-    if(b&&(!enhanced||!e.target.closest('a,input,[data-hn-action]'))){scrollIntent=false;controller.select(b.dataset.id)}
+    if(b&&!refreshing&&(!enhanced||!e.target.closest('a,input,[data-hn-action]'))){scrollIntent=false;controller.select(b.dataset.id)}
   })
   if(enhanced){
+    on(get('search'),'focusin',()=>{if(mode==='list'){setReading('expanded');readSuppressed=win.performance.now()+250}})
+    function resetPull(){pull=null;if(!refreshing){get('pull').hidden=true;root.dataset.pull='idle'}}
+    async function refresh(){
+      if(refreshing||dead)return
+      refreshing=true;root.dataset.pull='refreshing';get('pull').hidden=false;get('pull').textContent='새로고침 중…'
+      const before=controller.snapshot()
+      try{
+        if(options.onRefresh)await options.onRefresh(api)
+        else await search(before.query,{scope:before.scope,preserveSelection:true})
+        if(!dead)toast('목록을 새로고침했습니다.')
+      }catch(error){if(!dead){toast('새로고침 실패 · 기존 결과를 유지합니다.');options.onError?.(error)}}
+      finally{refreshing=false;resetPull()}
+    }
+    if(policy.pullRefresh){
+      on(list,'touchstart',e=>{
+        if(e.touches.length!==1||mode!=='list'||list.scrollTop>1||dialog.open||!nav.hidden||confirmBox.open||refreshing||e.target.closest('a,input,textarea,select,[data-hn-action],[data-hn-swipe-ignore]')){resetPull();return}
+        const t=e.touches[0];pull={id:t.identifier,x:t.clientX,y:t.clientY,armed:false}
+      })
+      on(list,'touchmove',e=>{
+        if(!pull)return
+        const t=e.touches[0]
+        if(e.touches.length!==1||t.identifier!==pull.id||dialog.open||mode!=='list'){resetPull();return}
+        const dx=t.clientX-pull.x,dy=t.clientY-pull.y
+        if(dy<-8||Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*.65){resetPull();return}
+        const p=pullDistance(dx,dy)
+        if(!p.distance)return
+        if(e.cancelable)e.preventDefault()
+        pull.armed=p.armed;root.dataset.pull=p.armed?'armed':'pulling'
+        get('pull').hidden=false;get('pull').textContent=p.armed?'놓으면 새로고침':'당겨서 새로고침'
+      },{passive:false})
+      on(list,'touchcancel',resetPull)
+      on(list,'touchend',e=>{if(!pull)return;const armed=pull.armed;resetPull();if(armed&&e.touches.length===0){e.preventDefault();refresh()}})
+    }
     for(const event of ['wheel','touchstart','pointerdown','keydown'])on(list,event,()=>{scrollIntent=true;suppressUntil=0})
     on(list,'scroll',()=>{
       controller.setListState({scrollTop:list.scrollTop})
+      if(mode==='list'&&policy.stickyReading!==false&&scrollIntent&&!dialog.open&&!get('search').contains(doc.activeElement)&&(win.performance.now()>=readSuppressed||list.scrollTop<=4)){
+        const top=list.scrollTop;upDistance=top<lastReadTop?upDistance+lastReadTop-top:0
+        const next=readingStage(lastReadTop,top,reading)
+        if(next!==reading||upDistance>=24){
+          const a=capture();setReading(upDistance>=24?'expanded':next);upDistance=0;readSuppressed=win.performance.now()+180;rebase(a)
+        }
+        lastReadTop=list.scrollTop
+      }
       if(!scrollIntent||win.performance.now()<suppressUntil||scrollFrame)return
       scrollFrame=win.requestAnimationFrame(()=>{
         scrollFrame=0
@@ -370,8 +433,8 @@ export function mountMapUI(host, {
       if((state.reason==='marker'||enhanced&&state.reason==='detail')&&(!mobile.matches||enhanced)){scrollIntent=false;suppressUntil=win.performance.now()+180;buttons.get(selected)?.scrollIntoView({block:'nearest',inline:'nearest'})}
       openDetail(selected,state.reason)
     }else if(!selected && dialog.open)closeDetail(false,false)
-    if(enhanced){layout();if(['list','detail','scroll','scroll-active'].includes(state.reason)&&selected){const row=rows.find(r=>r.id===selected);if(row?.point&&map.focusPoint)map.focusPoint(row.point)}}
-    options.render?.(state)
+    if(enhanced){layout();if(['list','detail','scroll','scroll-active'].includes(state.reason)&&selected){const row=rows.find(r=>r.id===selected);if(row?.point&&map.focusPoint&&mode==='map')map.focusPoint(row.point,dialog.open?safeMarkerRect():undefined)}}
+    options.render?.(state,{markerRect:safeMarkerRect()})
   }
   layout()
   const map=createMap(canvas)
@@ -444,6 +507,7 @@ export function mountMapUI(host, {
     const token=++version
     feedback()
     mode=data.controller.mode
+    setReading('expanded');lastReadTop=0;upDistance=0
     view=resolveListView('',data.controller.listView)
     sheet.set(data.sheet)
     if(enhanced){surface=data.surface==='focus'?'focus':'split';if(data.mapType)map.setMapType?.(data.mapType);syncMapType();workspace=data.workspace==='saved'?'saved':'search'}
@@ -458,7 +522,7 @@ export function mountMapUI(host, {
   }
   const observer=new win.ResizeObserver(()=>{
     if(dead||restoring)return
-    if(map.resize?.()!==false)controller.redraw()
+    if(map.resize?.()!==false){controller.redraw();reposition()}
   })
   observer.observe(canvas)
   observer.observe(panel)
@@ -467,6 +531,7 @@ export function mountMapUI(host, {
     dead=true
     version++
     if(dialog.open)closeDetail(false,false)
+    pull=null
     resolveConfirm?.(false)
     observer.disconnect()
     if(scrollFrame)win.cancelAnimationFrame(scrollFrame)

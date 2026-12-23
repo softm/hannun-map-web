@@ -118,7 +118,22 @@ export function createNaverAdapter({maps,host,center,zoom=12,options={},icon,til
     instance,ready,project,patch,resize,setLocation,
     zoomBy(delta){if(disposed)return false;emit('gesture');instance.setZoom(Math.max(1,Math.min(21,instance.getZoom()+delta)),false);return true},
     getMapType:()=>maps.MapTypeId&&instance.getMapTypeId?.()===maps.MapTypeId.HYBRID?'hybrid':'normal',
-    focusPoint(point){return this.setView({center:point,zoom:instance.getZoom()})},
+    focusPoint(point,rect){
+      if(disposed)return false
+      if(!rect){this.setView({center:point,zoom:instance.getZoom()});return true}
+      if(rect.width<48||rect.height<48)return false
+      const at=project(point)
+      if(at.x>=rect.left&&at.x<=rect.right&&at.y>=rect.top&&at.y<=rect.bottom)return false
+      const center=instance.getCenter(),projection=instance.getProjection(),origin=project({lat:center.lat(),lng:center.lng()})
+      const dx=at.x-(rect.left+rect.right)/2,dy=at.y-(rect.top+rect.bottom)/2
+      if(projection.fromOffsetToCoord){
+        instance.setCenter(projection.fromOffsetToCoord(new maps.Point(origin.x+dx,origin.y+dy)))
+      }else{
+        const v=this.view(),b=v.bounds
+        instance.setCenter(position({lat:center.lat()-dy*(b.north-b.south)/Math.max(1,v.height),lng:center.lng()+dx*(b.east-b.west)/Math.max(1,v.width)}))
+      }
+      return true
+    },
     setMapType(type){if(disposed||!instance.setMapTypeId||!maps.MapTypeId||!['normal','hybrid'].includes(type))return false;instance.setMapTypeId(type==='hybrid'?maps.MapTypeId.HYBRID:maps.MapTypeId.NORMAL);return true},
     fitBounds(points){if(disposed||!points.length||!maps.LatLngBounds||!instance.fitBounds)return false;const bounds=new maps.LatLngBounds(position(points[0]),position(points[0]));for(const point of points)bounds.extend(position(point));instance.fitBounds(bounds);return true},
     view(){

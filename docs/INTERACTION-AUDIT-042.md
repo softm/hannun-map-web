@@ -59,3 +59,9 @@
 | A24 | destroy→remount 10회, 2개 인스턴스 | 부분: adapter 10회 단위; 전체 UI 누수 측정 아님 |
 | A25 | PC/mobile screenshot compare(동일 fixture·동일 viewport·모드) | 부분: 돌봄 참조 화면 및 CI 스크린샷; 동일 fixture/viewport 비교 아님 |
 | A26 | 휴양림 Draft PR #2 GitHub Actions | CI 대상: 최종 SHA의 workflow 결과 확인 필요 |
+
+## 추가 검수 (모바일 지도 오버레이, F26/F31)
+- F26: 독립 목록 scroll expanded/search/reading, 위로 스크롤·검색 focus 시 복원. 실제 브라우저 wheel 및 anchor 검사; 터치 물리 기기 별도.
+- F31: opt-in, 76px/140px, 단일 터치, 상단·독립 목록 제한. CDP 터치 입력으로 수평 무시와 수직 새로고침 1회 검증. 실제 Android WebView 별도.
+- F13–17: 상세 패널 제외 안전 좌표 전달, 실제 마커 DOM hit-test 및 타일 49점 검사. 완전히 가리는 상세 상태에서는 강제 이동하지 않는다.
+- A02/A25: focus 상단 오버레이/저작권 30px 여유의 실제 지도 및 반응형 스크린샷을 CI에서 검수한다. 최종 SHA의 실행 결과를 확인한다.

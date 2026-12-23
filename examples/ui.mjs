@@ -61,6 +61,7 @@ function createMap(host){
 let saved,failed=false,workspace="search"
 const ui=mountMapUI(document.querySelector('main'),{
   interactionProfile:new URL(location.href).searchParams.get('profile')==='hannun'?'hannun':undefined,
+  policy:{pullRefresh:true},onRefresh:async app=>{window.refreshCount=(window.refreshCount||0)+1;await app.search(app.controller.snapshot().query,{scope:app.controller.snapshot().scope,preserveSelection:true})},
   controls:{locate:app=>app.setLocation(rows[0].point),fit:app=>app.search(),saved:app=>app.toast('담은 장소 예제'),filter:app=>app.root.querySelector('.hn-search input').focus()},
   bottomNav:[{icon:'search',label:'장소 찾기',run:app=>app.setMode('map')},{icon:'saved',label:'담은 장소',run:app=>app.toast('담은 장소 예제')}],
   title:'한눈 숲길',createMap,cluster:gridCluster(54),history:true,

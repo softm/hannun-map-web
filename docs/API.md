@@ -195,3 +195,10 @@ The sample CI installs Korean fonts and captures details as well as maps/menus.
 - `returnKey` + `storage`: `saveReturn()`이 서비스별 일회성 토큰을 생성하고 `restoreReturn(token)`이 TTL 안에서 한 번 복원한다(기본 10분). 로그인·로그아웃·외부 화면 이동은 호스트가 수행한다. 저장 workspace를 복원하는 경우 host 데이터 공급자는 해당 scope를 처리해야 한다.
 - `history:true`: 상세 ID를 단일 history entry로 관리하고 같은 상세 패널 내 이동은 replace한다. 뒤로 닫고 앞으로 해당 ID를 재선택한다.
 - Naver `setView`: 같은 중심/zoom으로 중복 이동하지 않으며 변경된 중심과 줌만 동기적으로 SDK에 전달한다. 타일 검증은 decoded tile coverage까지 확인해야 한다.
+
+### 0.4.2 탐색 UI 후속 보강
+
+- `policy.stickyReading` (hannun 프로필 기본 활성): 독립 목록에서 48px 이후 검색 중심, 120px 이후 읽기 중심으로 축소한다. 위로 24px 이상 이동하거나 맨 위에 도달하거나 검색 포커스가 들어오면 복원한다. 지도 시트와 상세 팝업에서는 적용하지 않는다.
+- `policy.pullRefresh: true` (기본 비활성): 독립 목록 최상단에서 단일 터치 수직 당김 76 CSS px 이상이면 놓을 때 1회 새로고침한다. 140px 상한, 수평·상향·멀티터치·취소·상세·메뉴에서는 실행하지 않는다. `onRefresh(ui)`로 서비스 데이터 갱신 위임; 미지정 시 현재 controller query/scope 재조회. 실행 중 중복 방지. 실패는 기존 목록 유지.
+- `map.focusPoint(point, rect?)`: rect는 지도 기준 CSS px의 안전 사각형이다. 이미 안전 영역에 있는 마커는 이동하지 않고, 공간이 48px 미만이면 이동하지 않는다. SDK 역투영으로 지도 중심을 이동하며 zoom은 유지한다. `options.render(state,{markerRect})` 및 `options.reposition(row,rect)`를 사용해 서비스 자체 마커 어댑터에도 동일 공간을 전달한다.
+- 모바일 focus의 상단 도구는 지도 위 오버레이이며, 하단 플로팅 메뉴는 저작권을 위해 30px 간격을 둔다. 충분한 세로 화면의 focus 상세는 하단 비모달 패널, 가로·짧은 화면과 독립 목록은 기존 전체 상세 전환을 사용한다.
