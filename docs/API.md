@@ -159,3 +159,61 @@ try {
 ```
 
 기존 0.4.0 어댑터 계약과 상태 스냅샷 형식은 유지한다. 기존 서비스가 canvas 자식에 직접 적용한 SDK 전용 CSS가 있다면 내부 .hn-naver-surface에 맞게 검토한다. SDK 이미지 성공 응답, 화면 내 실제 타일 타당성, 인증 및 기기 GPS는 서비스의 등록 주소에서 별도 검증한다.
+
+## 0.4.2 opt-in interaction profile
+
+`mountMapUI(host, { interactionProfile: 'hannun', policy, controls, bottomNav })`
+enables the icon-based segmented map/list switch, non-modal detail, user scroll
+selection, responsive sheet/anchor restoration and map HUD. Omit the profile to
+retain 0.4.1 behavior. The map adapter can implement `zoomBy(delta)`,
+`focusPoint(point)`, `getMapType()`, `setMapType('normal'|'hybrid')`, and `fitBounds(points)`.
+Service-owned controls are callbacks receiving the mounted API: `locate`, `fit`,
+`share`, `filter`, `search`, `layers`, `saved`, `research`, `plus`, `minus`.
+Use false to hide optional controls. `bottomNav` entries are
+`{icon,label,run}`; services own the meaning and side effects of those actions.
+`policy.initialSheet` defaults to focus; `policy.viewport` defaults to idle
+(user drag → idle → 650ms), or manual. Region and saved scopes inhibit automatic
+viewport search. `search(query,{scope,preserveSelection})`, `setScope(scope)`,
+`setSheet(state)` are additional UI operations. `searchInput`, `onSearch` allow
+a service to retain its own search pipeline. Scroll events update selection only
+after user intent; closing the non-modal detail does not restore the opening
+scroll position. Native dialog and legacy history behavior remain supported.
+Preview: `examples/ui.html?profile=hannun`. Native SDK and service-specific
+action callbacks require integration verification before deployment.
+
+The profile additionally exposes `setSurface('split'|'focus')` for desktop map
+focus without changing map/list mode. Snapshot carries surface and adapter map
+type; a collapsed sheet retains its last visible anchor. Keyboard Escape and
+a genuine map tap collapse search/menu overlays; movement and multi-touch do not.
+The sample CI installs Korean fonts and captures details as well as maps/menus.
+
+### 0.4.2 탐색 세션 보강
+
+- `setWorkspace('saved'|'search')`: 공통 UI 상태와 조회 scope를 변경하며 `onWorkspace(next, ui, previousSnapshot)`으로 호스트에게 데이터 전환을 위임한다. 저장 목록과 계정 자체는 라이브러리가 소유하지 않는다.
+- `searchInput`: 서비스 검색 input을 공통 form 안으로 이동한다. 기존 이벤트 보존. `shareState` 및 `shareFilterKeys`는 공개 필터를 명시적으로 허용한다.
+- `share()` / `createMapShareUrl` / `readMapShareUrl`: 공개 ID, 보기 방식, 지도 유형, 명시적 중심과 줌만 복원한다. 계정·저장 목록·검색어·기존 URL의 query/hash는 공유하지 않는다. native share → clipboard → 수동 복사. 취소는 오류가 아니다.
+- `returnKey` + `storage`: `saveReturn()`이 서비스별 일회성 토큰을 생성하고 `restoreReturn(token)`이 TTL 안에서 한 번 복원한다(기본 10분). 로그인·로그아웃·외부 화면 이동은 호스트가 수행한다. 저장 workspace를 복원하는 경우 host 데이터 공급자는 해당 scope를 처리해야 한다.
+- `history:true`: 상세 ID를 단일 history entry로 관리하고 같은 상세 패널 내 이동은 replace한다. 뒤로 닫고 앞으로 해당 ID를 재선택한다.
+- Naver `setView`: 같은 중심/zoom으로 중복 이동하지 않으며 변경된 중심과 줌만 동기적으로 SDK에 전달한다. 타일 검증은 decoded tile coverage까지 확인해야 한다.
+
+### 0.4.2 탐색 UI 후속 보강
+
+- `policy.stickyReading` (hannun 프로필 기본 활성): 독립 목록에서 48px 이후 검색 중심, 120px 이후 읽기 중심으로 축소한다. 위로 24px 이상 이동하거나 맨 위에 도달하거나 검색 포커스가 들어오면 복원한다. 지도 시트와 상세 팝업에서는 적용하지 않는다.
+- `policy.pullRefresh: true` (기본 비활성): 독립 목록 최상단에서 단일 터치 수직 당김 76 CSS px 이상이면 놓을 때 1회 새로고침한다. 140px 상한, 수평·상향·멀티터치·취소·상세·메뉴에서는 실행하지 않는다. `onRefresh(ui)`로 서비스 데이터 갱신 위임; 미지정 시 현재 controller query/scope 재조회. 실행 중 중복 방지. 실패는 기존 목록 유지.
+- `map.focusPoint(point, rect?)`: rect는 지도 기준 CSS px의 안전 사각형이다. 이미 안전 영역에 있는 마커는 이동하지 않고, 공간이 48px 미만이면 이동하지 않는다. SDK 역투영으로 지도 중심을 이동하며 zoom은 유지한다. `options.render(state,{markerRect})` 및 `options.reposition(row,rect)`를 사용해 서비스 자체 마커 어댑터에도 동일 공간을 전달한다.
+- 모바일 focus의 상단 도구는 지도 위 오버레이이며, 하단 플로팅 메뉴는 저작권을 위해 30px 간격을 둔다. 충분한 세로 화면의 focus 상세는 하단 비모달 패널, 가로·짧은 화면과 독립 목록은 기존 전체 상세 전환을 사용한다.
+
+- `map.releaseFocus()`: 상세가 닫힐 때 자동 보정 직후의 중심/줌이 그대로인 경우에만 보정 이전 중심으로 복원한다. 사용자가 직접 변경한 지도 위치는 덮어쓰지 않는다.
+
+### Android WebView 호스트 연동 (0.4.2 보강)
+
+- `ui.handleBack(): boolean`: 동기 호출. 서비스 `onBack()`이 true를 반환하면 자체 비교창 등의 닫기를 우선한다. 이어서 확인창 취소, 입력 포커스 해제, 메뉴 닫기, 검색 오버레이 닫기, 상세 닫기, 모바일 분할 시트 → 전체 지도, 독립 목록 → 지도 순으로 한 단계 처리한다. 처리되지 않거나 destroy 이후에는 false. WebView 호스트는 true이면 **추가 goBack 호출 금지**, false일 때만 WebView 탐색 기록 또는 종료 확인 처리를 수행한다. Android IME가 먼저 소비하는 뒤로가기는 호스트 정책에 따른다. 웹의 브라우저 history는 상세 진입/닫기/앞으로 이동에 한해 관리한다.
+- `history:true`와 `returnKey`를 조합하면 동일 서비스의 history 키가 문서 재진입에도 유지된다. 서비스별 고유 키 및 단일 마운트를 사용한다. 닫기 직후 새 선택이 들어오는 비동기 history 경합을 보정한다.
+- `onRestoreWorkspace(workspace, snapshot)`: 선택적 동기/비동기 callback. 데이터 조회를 다시 하기 전에 서비스 자체의 필터 및 저장 목록 scope를 복원한다. 계정 인증이 아니라 탐색 상태 복원 계약이다. 서버/호스트의 인증 완료 이후에만 `restoreReturn(token)`을 호출한다. 같은 origin 및 세션 저장소를 유지해야 하며 토큰을 로그인 URL/외부 사이트에 노출하지 않는다. 일회용/10분 TTL은 유지된다.
+- `visualViewport` 지원 엔진에서 입력 중 비확대 상태(scale 약 1)이고 보이는 높이가 100 CSS px 이상 감소하는 경우에만 키보드용 최대 높이를 적용한다. 확대 상태에서는 지도/목록 레이아웃을 임의로 재조정하지 않는다. 호스트의 adjustResize, CSS vh/dvh 폴백을 함께 사용한다.
+- edge-to-edge WebView에서는 viewport-fit=cover를 지정하고 외곽 host에 safe-area-inset-* 또는 호스트가 주입한 dp→CSS px 값을 적용한다. 예제는 `--hn-inset-top/right/bottom/left`를 지원한다. host가 처리했다면 `--hn-safe-bottom:0px`를 지정하여 상세/하단 메뉴에 중복 적용하지 않는다. native에서 이미 여백을 적용한 WebView에는 추가 여백을 주입하지 않는다.
+- 지도 SDK가 자체 핀치/패닝을 소유한다. 목록 및 상세는 축에 따른 touch-action을 사용하며 두 번째 손가락/취소 시 상세 좌우 이동을 무효화한다. 접근성 페이지 확대는 차단하지 않는다.
+- CI `tests/webview.py`: Android형 UA/터치 화면, randomUUID 미지원, 동기 back callback, 뒤로가기 경합, 상세 회전, 두 번째 포인터 무효화, 문서 이동 후 저장 목록/선택/보기/줌 복원 및 토큰 재사용 차단, 키보드/안전 여백 값 주입. 이는 Chromium 모의 검증이며 System WebView, 실제 IME, 시스템 뒤로가기, 물리 디스플레이 컷아웃, OAuth SDK는 별도 실기기 검증 대상이다.
+
+## 릴리스 호환성
+42개 공개 함수와 패키지 엔트리는 release/0.4.2.json에 고정한다. 0.4.1 API 34개 및 snapshot v1 양방향 호환, 기존 기본 profile은 별도 compatibility CI에서 검사한다. render state에 scope가 추가되며 기존 enabled 콜백에는 추가 reason 인수가 전달될 수 있으므로 정확한 객체 키/인수 개수에 의존하지 않는다. 서비스 filter, share 및 계정 권한은 host 책임이다. [릴리스 기준](RELEASE-0.4.2.md) · [Android 호스트](ANDROID-WEBVIEW.md) · [서비스 템플릿](../templates/README.md).

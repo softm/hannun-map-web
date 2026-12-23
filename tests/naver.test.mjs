@@ -66,3 +66,22 @@ test('tile timeout and destruction reject readiness without leaving listeners',a
   const next=fixture(),other=createNaverAdapter({maps:next.maps,host:next.host,center:{lat:37,lng:127}})
   other.destroy();await assert.rejects(other.ready,/NAVER_MAP_DESTROYED/)
 })
+test('popup avoidance restores only an untouched programmatic center',()=>{
+  const f=fixture(),map=createNaverAdapter({maps:f.maps,host:f.host,center:{lat:37,lng:127}})
+  const m=map.instance
+  m.setCenter=p=>{m.center=p};m.setZoom=z=>{m.zoom=z}
+  m.getProjection=()=>({
+    fromCoordToOffset:p=>({x:195+(p.lng()-m.center.lng())*1000,y:200-(p.lat()-m.center.lat())*1000}),
+    fromOffsetToCoord:p=>new f.maps.LatLng(m.center.lat()-(p.y-200)/1000,m.center.lng()+(p.x-195)/1000)
+  })
+  const rect={left:30,right:130,top:50,bottom:350,width:100,height:300}
+  assert.equal(map.focusPoint({lat:37,lng:127},rect),true)
+  assert.equal(map.focusPoint({lat:37,lng:127},rect),false)
+  assert.equal(map.releaseFocus(),true)
+  assert.equal(map.view().center.lng,127)
+  map.focusPoint({lat:37,lng:127},rect)
+  m.setCenter(new f.maps.LatLng(37,128))
+  assert.equal(map.releaseFocus(),false)
+  assert.equal(map.view().center.lng,128)
+  map.destroy()
+})

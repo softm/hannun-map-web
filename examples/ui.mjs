@@ -10,12 +10,14 @@ const rows=Array.from({length:60},(_,i)=>({
 function createMap(host){
   host.classList.add('forest')
   const events=new Map(), pins=new Map()
-  let location
+  let location,zoom=14,type="normal"
   const project=p=>({x:(p.lng-127)*host.clientWidth,y:(38-p.lat)*host.clientHeight})
   return {
-    view:()=>({width:host.clientWidth,height:host.clientHeight,zoom:14,
+    view:()=>({width:host.clientWidth,height:host.clientHeight,zoom,
       bounds:{west:127,east:128,south:37,north:38},center:{lat:37.5,lng:127.5}}),
-    setView(){},project,
+    setView(v){zoom=v.zoom??zoom},project,
+    zoomBy(delta){zoom=Math.max(5,Math.min(20,zoom+delta));events.get("gesture")?.();events.get("zoom")?.();events.get("idle")?.()},
+    getMapType:()=>type,setMapType(next){type=next;host.dataset.mapType=next;return true},
     setLocation(point){
       location?.remove();location=null
       if(point){
@@ -56,9 +58,14 @@ function createMap(host){
     }
   }
 }
-let saved,failed=false
+let saved,failed=false,workspace="search"
 const ui=mountMapUI(document.querySelector('main'),{
+  interactionProfile:new URL(location.href).searchParams.get('profile')==='hannun'?'hannun':undefined,
+  policy:{pullRefresh:true},onRefresh:async app=>{window.refreshCount=(window.refreshCount||0)+1;await app.search(app.controller.snapshot().query,{scope:app.controller.snapshot().scope,preserveSelection:true})},
+  controls:{locate:app=>app.setLocation(rows[0].point),fit:app=>app.search(),saved:app=>app.toast('담은 장소 예제'),filter:app=>app.root.querySelector('.hn-search input').focus()},
+  bottomNav:[{icon:'search',label:'장소 찾기',run:app=>app.setMode('map')},{icon:'saved',label:'담은 장소',run:app=>app.toast('담은 장소 예제')}],
   title:'한눈 숲길',createMap,cluster:gridCluster(54),history:true,
+  returnKey:'sample',onRestoreWorkspace(next){workspace=next},onWorkspace(next,app){workspace=next;app.search({}, {scope:next==='saved'?'saved':'query'})},
   storage:sessionStorage,storageKey:'sample:forest:view:v1',theme:{primary:'#076759'},
   menu:[
     {label:'파란 테마',run:app=>app.setTheme({primary:'#165caa'})},
@@ -74,7 +81,7 @@ const ui=mountMapUI(document.querySelector('main'),{
     await new Promise(resolve=>setTimeout(resolve,90))
     signal.throwIfAborted()
     if(text==='오류'&&!failed){failed=true;throw Error('demo')}
-    return {items:rows.filter(row=>text==='오류'||(row.name+' '+row.address).includes(text))}
+    return {items:rows.filter((row,i)=>workspace!=="saved"||i<3).filter(row=>text==='오류'||(row.name+' '+row.address).includes(text))}
   },
   detail(item,doc){
     const box=doc.createElement('article')
@@ -84,4 +91,4 @@ const ui=mountMapUI(document.querySelector('main'),{
     return box
   }
 })
-await ui.search()
+await ui.search();window.sampleUI=ui

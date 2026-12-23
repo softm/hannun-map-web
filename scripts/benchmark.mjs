@@ -2,15 +2,16 @@ import assert from 'node:assert/strict'
 import {createMapController,gridCluster} from '../src/index.mjs'
 const view={bounds:{west:126,east:128,south:36,north:38},width:1200,height:800,zoom:14}
 const map={view:()=>view,on:()=>()=>{},patch(){},project:({lat,lng})=>({x:(lng-126)*600,y:(38-lat)*400})}
-const median=a=>a.sort((a,b)=>a-b)[Math.floor(a.length/2)].toFixed(2)
-console.log('rows | raw ms | repeated ms | clustered ms | groups')
-for(const count of [0,1,500,501,10000,20000]){
+const percentile=(a,q)=>[...a].sort((a,b)=>a-b)[Math.ceil(a.length*q)-1].toFixed(2)
+const stats=a=>percentile(a,.5)+'/'+percentile(a,.95)
+console.log('rows | raw p50/p95 ms | repeated p50/p95 ms | clustered p50/p95 ms | groups')
+for(const count of [0,1,217,500,501,1000,5000,10000,20000]){
   const items=Array.from({length:count},(_,i)=>({id:String(i),name:'장소 '+i,point:{
     lng:126.001+(i%200)/100,lat:36.001+Math.floor(i/200)/50
   }}))
   const raw=[],repeat=[],clustered=[]
   let groups
-  for(let run=0;run<5;run++) {
+  for(let run=0;run<11;run++) {
     for(const cluster of [undefined,gridCluster()]){
       const c=createMapController({map,source:()=>({items}),cluster})
       let t=performance.now()
@@ -33,5 +34,5 @@ for(const count of [0,1,500,501,10000,20000]){
       c.destroy()
     }
   }
-  console.log(count,median(raw),median(repeat),median(clustered),groups)
+  console.log(count,stats(raw),stats(repeat),stats(clustered),groups)
 }

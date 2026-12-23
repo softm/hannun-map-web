@@ -1,6 +1,6 @@
 # hannun-map-web
 
-한눈 지도 서비스에서 함께 사용하는 ES 모듈 모음입니다. 0.4.1은 반응형 화면, 지도 영역 검색·마커 차분 갱신·선택 동기화와 위치·주소·길찾기·데이터 전송을 지원합니다. 기본 기능은 화면 좌표 계산, 라벨 배치, 제스처, 시트 상태, 목록 선택, 거리 및 경계 판정입니다. 브라우저 전역, 지도 SDK, 외부 패키지 없이 동작합니다.
+한눈 지도 서비스에서 함께 사용하는 ES 모듈 모음입니다. 0.4.2는 선택적 한눈 탐색 프로필을 추가하며, 기존 0.4.1의 반응형 화면, 지도 영역 검색·마커 차분 갱신·선택 동기화와 위치·주소·길찾기·데이터 전송을 지원합니다. 기본 기능은 화면 좌표 계산, 라벨 배치, 제스처, 시트 상태, 목록 선택, 거리 및 경계 판정입니다. 브라우저 전역, 지도 SDK, 외부 패키지 없이 동작합니다.
 
 ## 실행
 
@@ -42,7 +42,7 @@ async function connect(publicClientId) {
 
 `npm run demo`에서 세 번째 예제의 숫자 핀을 반복 선택하거나 목록을 클릭한다. 상태 저장 → 동쪽 영역 재검색 → 저장 상태 복원으로 선택 복귀를 확인한다. 2만 건 버튼은 가상 좌표 생성부터 격자 마커와 목록 첫 20건을 갱신한 다음 두 번째 애니메이션 프레임까지의 경과 시간을 표시한다.
 
-- `npm run bench`는 0, 1, 500, 501, 10000, 20000건을 각각 5회 실행하고 중앙값(ms)을 출력한다. 네트워크와 DOM은 제외한다.
+- `npm run bench`는 0, 1, 217, 500, 501, 1000, 5000, 10000, 20000건을 각각 11회 실행하고 p50/p95(ms)를 출력한다. 네트워크와 DOM은 제외한다.
 - `node scripts/verify-origin.mjs ../dolbomhannun --phase3`으로 원본 6개 구간을 대조한다.
 - [컨트롤러 API](docs/API.md) · [브라우저 예제](examples/viewport.mjs) · [성능 측정 코드](scripts/benchmark.mjs)
 
@@ -62,3 +62,11 @@ async function connect(publicClientId) {
 - [가상 지도·반응형 예제](http://127.0.0.1:8080/examples/ui.html)
 - [네이버 실지도 예제](http://127.0.0.1:8080/examples/naver.html) — 서비스 전용 공개 Client ID와 등록된 웹 주소 필요.
 - 기존 API는 유지한다. 실제 인증과 타일 네트워크는 소비 서비스 검증에서 확인하며, 기본 CI는 SDK 대역과 브라우저 크기 변경 검사를 수행한다.
+
+## 0.4.2 릴리스 후보
+
+- [릴리스 검수 및 버전·롤백](docs/RELEASE-0.4.2.md) · [Android WebView 호스트 연동](docs/ANDROID-WEBVIEW.md) · [서비스별 적용 템플릿](templates/README.md) · [31+26 검수 추적](docs/INTERACTION-AUDIT-042.md) · [최종 변경 내역·실지도 증빙](docs/RELEASE-EVIDENCE-0.4.2.md)
+- `npm run check:release`: 공개 API/런타임 무결성 및 private package dry-run.
+- `npm run check:compat -- /path/to/041 --browser`: 0.4.1 고정 원본 테스트/샘플을 후보 소스로 실행. 0.4.1 snapshot v1 왕복 검증.
+- `examples/ui.html?profile=hannun`에서 신규 지도·목록·상세 흐름을 확인한다. 생략 시 기존 UI 유지.
+- 휴양림한눈 Draft PR #2 7e08520에서 검증된 runtime pin은 822fcf2이다. 검토 문서 후속 커밋과 구분한다. 후보는 아직 main 병합, tag/release, npm publish 및 운영 배포되지 않았다.
