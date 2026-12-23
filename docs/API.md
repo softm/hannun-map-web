@@ -194,4 +194,4 @@ The sample CI installs Korean fonts and captures details as well as maps/menus.
 - `share()` / `createMapShareUrl` / `readMapShareUrl`: 공개 ID, 보기 방식, 지도 유형, 명시적 중심과 줌만 복원한다. 계정·저장 목록·검색어·기존 URL의 query/hash는 공유하지 않는다. native share → clipboard → 수동 복사. 취소는 오류가 아니다.
 - `returnKey` + `storage`: `saveReturn()`이 서비스별 일회성 토큰을 생성하고 `restoreReturn(token)`이 TTL 안에서 한 번 복원한다(기본 10분). 로그인·로그아웃·외부 화면 이동은 호스트가 수행한다. 저장 workspace를 복원하는 경우 host 데이터 공급자는 해당 scope를 처리해야 한다.
 - `history:true`: 상세 ID를 단일 history entry로 관리하고 같은 상세 패널 내 이동은 replace한다. 뒤로 닫고 앞으로 해당 ID를 재선택한다.
-- Naver `setView`: 같은 중심/zoom으로 중복 이동하지 않으며 줌 변경 시 단일 morph(지원 시)로 이동한다. 타일 검증은 decoded tile coverage까지 확인해야 한다.
+- Naver `setView`: 같은 중심/zoom으로 중복 이동하지 않으며 변경된 중심과 줌만 동기적으로 SDK에 전달한다. 타일 검증은 decoded tile coverage까지 확인해야 한다.

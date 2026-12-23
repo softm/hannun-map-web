@@ -130,7 +130,6 @@ export function createNaverAdapter({maps,host,center,zoom=12,options={},icon,til
       if(disposed)return
       const now=instance.getCenter(),sameCenter=now&&Math.abs(now.lat()-v.center.lat)<1e-7&&Math.abs(now.lng()-v.center.lng)<1e-7
       if(instance.getZoom()!==v.zoom){
-        if(instance.morph){instance.morph(position(v.center),v.zoom,{duration:0});return}
         instance.setZoom(v.zoom,false)
       }
       if(!sameCenter)instance.setCenter(position(v.center))
