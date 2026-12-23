@@ -53,6 +53,7 @@ with sync_playwright() as p:
         page.mouse.wheel(0,450)
         expect(root).to_have_attribute('data-reading','reading')
         page.screenshot(path=f'.screenshots/042-{w}x{h}-reading.png')
+        scroll.hover()
         page.mouse.wheel(0,-900)
         expect(root).to_have_attribute('data-reading','expanded')
         if w<=1000:

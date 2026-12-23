@@ -343,7 +343,18 @@ export function mountMapUI(host, {
     if(b&&!refreshing&&(!enhanced||!e.target.closest('a,input,[data-hn-action]'))){scrollIntent=false;controller.select(b.dataset.id)}
   })
   if(enhanced){
-    on(get('search'),'focusin',()=>{if(mode==='list'){setReading('expanded');readSuppressed=win.performance.now()+250}})
+    function restoreReading(){
+      if(mode!=='list'||reading==='expanded')return
+      const a=capture();setReading('expanded');upDistance=0;readSuppressed=win.performance.now()+300;rebase(a);lastReadTop=list.scrollTop
+    }
+    on(get('search'),'focusin',restoreReading)
+    on(list,'wheel',e=>{if(e.deltaY< -12)restoreReading()})
+    on(list,'keydown',e=>{if(['ArrowUp','PageUp','Home'].includes(e.key))restoreReading()})
+    let readingTouch=null
+    on(list,'touchstart',e=>{readingTouch=e.touches.length===1?e.touches[0].clientY:null})
+    on(list,'touchmove',e=>{if(e.touches.length!==1){readingTouch=null;return}if(readingTouch!==null&&e.touches[0].clientY-readingTouch>24){restoreReading();readingTouch=null}})
+    on(list,'touchend',()=>{readingTouch=null})
+    on(list,'touchcancel',()=>{readingTouch=null})
     function resetPull(){pull=null;if(!refreshing){get('pull').hidden=true;root.dataset.pull='idle'}}
     async function refresh(){
       if(refreshing||dead)return
