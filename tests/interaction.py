@@ -48,6 +48,20 @@ with sync_playwright() as p:
         page.get_by_role('button',name='메뉴',exact=True).click()
         page.screenshot(path=f'.screenshots/042-{w}x{h}-menu.png')
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        if w==1360:
+            page.evaluate("window.sampleUI.setWorkspace('saved')")
+            expect(rows).to_have_count(3)
+            page.evaluate("window.sampleUI.setWorkspace('search')")
+            expect(rows).to_have_count(60)
+            token=page.evaluate("window.sampleUI.saveReturn()")
+            assert token
+            page.evaluate("window.sampleUI.setMode('list')")
+            page.evaluate("token=>window.sampleUI.restoreReturn(token)",token)
+            expect(root).to_have_attribute('data-mode','map')
+            assert page.evaluate("token=>window.sampleUI.restoreReturn(token)",token) is None
+            page.evaluate("Object.defineProperty(navigator,'share',{configurable:true,value:async data=>window.sharedData=data})")
+            result=page.evaluate("window.sampleUI.share()")
+            assert result['method']=='share' and 'hn=' in result['url']
         assert not errors,errors
         page.close()
     browser.close()

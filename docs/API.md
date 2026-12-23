@@ -186,3 +186,12 @@ focus without changing map/list mode. Snapshot carries surface and adapter map
 type; a collapsed sheet retains its last visible anchor. Keyboard Escape and
 a genuine map tap collapse search/menu overlays; movement and multi-touch do not.
 The sample CI installs Korean fonts and captures details as well as maps/menus.
+
+### 0.4.2 탐색 세션 보강
+
+- `setWorkspace('saved'|'search')`: 공통 UI 상태와 조회 scope를 변경하며 `onWorkspace(next, ui, previousSnapshot)`으로 호스트에게 데이터 전환을 위임한다. 저장 목록과 계정 자체는 라이브러리가 소유하지 않는다.
+- `searchInput`: 서비스 검색 input을 공통 form 안으로 이동한다. 기존 이벤트 보존. `shareState` 및 `shareFilterKeys`는 공개 필터를 명시적으로 허용한다.
+- `share()` / `createMapShareUrl` / `readMapShareUrl`: 공개 ID, 보기 방식, 지도 유형, 명시적 중심과 줌만 복원한다. 계정·저장 목록·검색어·기존 URL의 query/hash는 공유하지 않는다. native share → clipboard → 수동 복사. 취소는 오류가 아니다.
+- `returnKey` + `storage`: `saveReturn()`이 서비스별 일회성 토큰을 생성하고 `restoreReturn(token)`이 TTL 안에서 한 번 복원한다(기본 10분). 로그인·로그아웃·외부 화면 이동은 호스트가 수행한다. 저장 workspace를 복원하는 경우 host 데이터 공급자는 해당 scope를 처리해야 한다.
+- `history:true`: 상세 ID를 단일 history entry로 관리하고 같은 상세 패널 내 이동은 replace한다. 뒤로 닫고 앞으로 해당 ID를 재선택한다.
+- Naver `setView`: 같은 중심/zoom으로 중복 이동하지 않으며 줌 변경 시 단일 morph(지원 시)로 이동한다. 타일 검증은 decoded tile coverage까지 확인해야 한다.

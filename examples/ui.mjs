@@ -58,12 +58,13 @@ function createMap(host){
     }
   }
 }
-let saved,failed=false
+let saved,failed=false,workspace="search"
 const ui=mountMapUI(document.querySelector('main'),{
   interactionProfile:new URL(location.href).searchParams.get('profile')==='hannun'?'hannun':undefined,
   controls:{locate:app=>app.setLocation(rows[0].point),fit:app=>app.search(),saved:app=>app.toast('담은 장소 예제'),filter:app=>app.root.querySelector('.hn-search input').focus()},
   bottomNav:[{icon:'search',label:'장소 찾기',run:app=>app.setMode('map')},{icon:'saved',label:'담은 장소',run:app=>app.toast('담은 장소 예제')}],
   title:'한눈 숲길',createMap,cluster:gridCluster(54),history:true,
+  returnKey:'sample',onWorkspace(next,app){workspace=next;app.search({}, {scope:next==='saved'?'saved':'query'})},
   storage:sessionStorage,storageKey:'sample:forest:view:v1',theme:{primary:'#076759'},
   menu:[
     {label:'파란 테마',run:app=>app.setTheme({primary:'#165caa'})},
@@ -79,7 +80,7 @@ const ui=mountMapUI(document.querySelector('main'),{
     await new Promise(resolve=>setTimeout(resolve,90))
     signal.throwIfAborted()
     if(text==='오류'&&!failed){failed=true;throw Error('demo')}
-    return {items:rows.filter(row=>text==='오류'||(row.name+' '+row.address).includes(text))}
+    return {items:rows.filter((row,i)=>workspace!=="saved"||i<3).filter(row=>text==='오류'||(row.name+' '+row.address).includes(text))}
   },
   detail(item,doc){
     const box=doc.createElement('article')

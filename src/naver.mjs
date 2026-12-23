@@ -126,7 +126,15 @@ export function createNaverAdapter({maps,host,center,zoom=12,options={},icon,til
       return {center:{lat:p.lat(),lng:p.lng()},zoom:instance.getZoom(),width:host.clientWidth,height:host.clientHeight,
         bounds:{west:sw.lng(),south:sw.lat(),east:ne.lng(),north:ne.lat()}}
     },
-    setView(v){instance.setZoom(v.zoom,false);instance.setCenter(position(v.center))},
+    setView(v){
+      if(disposed)return
+      const now=instance.getCenter(),sameCenter=now&&Math.abs(now.lat()-v.center.lat)<1e-7&&Math.abs(now.lng()-v.center.lng)<1e-7
+      if(instance.getZoom()!==v.zoom){
+        if(instance.morph){instance.morph(position(v.center),v.zoom,{duration:0});return}
+        instance.setZoom(v.zoom,false)
+      }
+      if(!sameCenter)instance.setCenter(position(v.center))
+    },
     on(type,fn){
       if(!subscribers.has(type))subscribers.set(type,new Set())
       const set=subscribers.get(type)

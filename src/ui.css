@@ -221,3 +221,17 @@
  [data-profile=hannun] .hn-float button{font-size:12px;padding:5px;min-width:36px}
  [data-profile=hannun] .hn-float svg{width:18px;height:18px}
 }
+
+[data-profile=hannun] .hn-share{position:absolute;top:12px;right:68px;z-index:4}
+[data-profile=hannun] .hn-share button{display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:50%;background:var(--hn-surface)}
+[data-profile=hannun][data-mode=list] .hn-share{display:none}
+@media(max-width:1000px){
+ [data-profile=hannun] .hn-share{top:8px;right:8px}
+ [data-profile=hannun][data-mode=map][data-sheet=focus] .hn-hud{left:8px;right:auto;flex-direction:column;flex-wrap:nowrap}
+ [data-profile=hannun][data-mode=map][data-sheet=focus] .hn-filterrow{left:60px;right:64px;top:8px}
+ [data-profile=hannun][data-mode=map][data-sheet=split] .hn-share{top:56px;right:8px}
+}
+@media(max-width:1000px) and (orientation:landscape) and (max-height:600px){
+ [data-profile=hannun][data-mode=map][data-sheet=focus] .hn-hud{flex-direction:row}
+ [data-profile=hannun][data-mode=map][data-sheet=focus] .hn-filterrow{top:56px;left:8px}
+}
