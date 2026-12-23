@@ -202,3 +202,5 @@ The sample CI installs Korean fonts and captures details as well as maps/menus.
 - `policy.pullRefresh: true` (기본 비활성): 독립 목록 최상단에서 단일 터치 수직 당김 76 CSS px 이상이면 놓을 때 1회 새로고침한다. 140px 상한, 수평·상향·멀티터치·취소·상세·메뉴에서는 실행하지 않는다. `onRefresh(ui)`로 서비스 데이터 갱신 위임; 미지정 시 현재 controller query/scope 재조회. 실행 중 중복 방지. 실패는 기존 목록 유지.
 - `map.focusPoint(point, rect?)`: rect는 지도 기준 CSS px의 안전 사각형이다. 이미 안전 영역에 있는 마커는 이동하지 않고, 공간이 48px 미만이면 이동하지 않는다. SDK 역투영으로 지도 중심을 이동하며 zoom은 유지한다. `options.render(state,{markerRect})` 및 `options.reposition(row,rect)`를 사용해 서비스 자체 마커 어댑터에도 동일 공간을 전달한다.
 - 모바일 focus의 상단 도구는 지도 위 오버레이이며, 하단 플로팅 메뉴는 저작권을 위해 30px 간격을 둔다. 충분한 세로 화면의 focus 상세는 하단 비모달 패널, 가로·짧은 화면과 독립 목록은 기존 전체 상세 전환을 사용한다.
+
+- `map.releaseFocus()`: 상세가 닫힐 때 자동 보정 직후의 중심/줌이 그대로인 경우에만 보정 이전 중심으로 복원한다. 사용자가 직접 변경한 지도 위치는 덮어쓰지 않는다.

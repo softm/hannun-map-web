@@ -308,6 +308,7 @@ export function mountMapUI(host, {
   function closeDetail(back=false,clear=true){
     if(!dialog.open)return
     dialog.close()
+    if(enhanced)map.releaseFocus?.()
     if(history && !back && win.history.state?.[historyKey])win.history.back()
     if(clear)controller.select(null)
     if(position&&!enhanced)list.scrollTop=position.scroll

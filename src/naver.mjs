@@ -12,7 +12,7 @@ export function createNaverAdapter({maps,host,center,zoom=12,options={},icon,til
   let instance
   try {instance=new maps.Map(surface||host,{...options,center:position(center),zoom})}
   catch(error){surface?.remove();throw error}
-  let disposed=false,locationMarker=null,lastSize=null,observer
+  let disposed=false,locationMarker=null,lastSize=null,observer,focusReturn=null
   let settled=false,resolveReady,rejectReady
   const ready=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject})
   // Existing 0.4.0 callers may ignore readiness; avoid an unhandled rejection.
@@ -114,6 +114,7 @@ export function createNaverAdapter({maps,host,center,zoom=12,options={},icon,til
       }
     }
   }
+  const sameView=(a,b)=>a&&b&&a.zoom===b.zoom&&Math.abs(a.center.lat-b.center.lat)<1e-7&&Math.abs(a.center.lng-b.center.lng)<1e-7
   return {
     instance,ready,project,patch,resize,setLocation,
     zoomBy(delta){if(disposed)return false;emit('gesture');instance.setZoom(Math.max(1,Math.min(21,instance.getZoom()+delta)),false);return true},
@@ -124,7 +125,7 @@ export function createNaverAdapter({maps,host,center,zoom=12,options={},icon,til
       if(rect.width<48||rect.height<48||typeof instance.getProjection!=='function')return false
       const at=project(point)
       if(at.x>=rect.left&&at.x<=rect.right&&at.y>=rect.top&&at.y<=rect.bottom)return false
-      const center=instance.getCenter(),projection=instance.getProjection(),origin=project({lat:center.lat(),lng:center.lng()})
+      const before=this.view(),center=instance.getCenter(),projection=instance.getProjection(),origin=project({lat:center.lat(),lng:center.lng()})
       const dx=at.x-(rect.left+rect.right)/2,dy=at.y-(rect.top+rect.bottom)/2
       if(projection.fromOffsetToCoord){
         instance.setCenter(projection.fromOffsetToCoord(new maps.Point(origin.x+dx,origin.y+dy)))
@@ -132,7 +133,13 @@ export function createNaverAdapter({maps,host,center,zoom=12,options={},icon,til
         const v=this.view(),b=v.bounds
         instance.setCenter(position({lat:center.lat()-dy*(b.north-b.south)/Math.max(1,v.height),lng:center.lng()+dx*(b.east-b.west)/Math.max(1,v.width)}))
       }
+      focusReturn={before:sameView(before,focusReturn?.after)?focusReturn.before:before,after:this.view()}
       return true
+    },
+    releaseFocus(){
+      const saved=focusReturn;focusReturn=null
+      if(!disposed&&saved&&sameView(this.view(),saved.after)){this.setView(saved.before);return true}
+      return false
     },
     setMapType(type){if(disposed||!instance.setMapTypeId||!maps.MapTypeId||!['normal','hybrid'].includes(type))return false;instance.setMapTypeId(type==='hybrid'?maps.MapTypeId.HYBRID:maps.MapTypeId.NORMAL);return true},
     fitBounds(points){if(disposed||!points.length||!maps.LatLngBounds||!instance.fitBounds)return false;const bounds=new maps.LatLngBounds(position(points[0]),position(points[0]));for(const point of points)bounds.extend(position(point));instance.fitBounds(bounds);return true},
@@ -143,6 +150,7 @@ export function createNaverAdapter({maps,host,center,zoom=12,options={},icon,til
     },
     setView(v){
       if(disposed)return
+      focusReturn=null
       const now=instance.getCenter(),sameCenter=now&&Math.abs(now.lat()-v.center.lat)<1e-7&&Math.abs(now.lng()-v.center.lng)<1e-7
       if(instance.getZoom()!==v.zoom){
         instance.setZoom(v.zoom,false)
