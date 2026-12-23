@@ -159,3 +159,24 @@ try {
 ```
 
 기존 0.4.0 어댑터 계약과 상태 스냅샷 형식은 유지한다. 기존 서비스가 canvas 자식에 직접 적용한 SDK 전용 CSS가 있다면 내부 .hn-naver-surface에 맞게 검토한다. SDK 이미지 성공 응답, 화면 내 실제 타일 타당성, 인증 및 기기 GPS는 서비스의 등록 주소에서 별도 검증한다.
+
+## 0.4.2 opt-in interaction profile
+
+`mountMapUI(host, { interactionProfile: 'hannun', policy, controls, bottomNav })`
+enables the icon-based segmented map/list switch, non-modal detail, user scroll
+selection, responsive sheet/anchor restoration and map HUD. Omit the profile to
+retain 0.4.1 behavior. The map adapter can implement `zoomBy(delta)`,
+`focusPoint(point)`, `getMapType()`, `setMapType('normal'|'hybrid')`, and `fitBounds(points)`.
+Service-owned controls are callbacks receiving the mounted API: `locate`, `fit`,
+`share`, `filter`, `search`, `layers`, `saved`, `research`, `plus`, `minus`.
+Use false to hide optional controls. `bottomNav` entries are
+`{icon,label,run}`; services own the meaning and side effects of those actions.
+`policy.initialSheet` defaults to focus; `policy.viewport` defaults to idle
+(user drag → idle → 650ms), or manual. Region and saved scopes inhibit automatic
+viewport search. `search(query,{scope,preserveSelection})`, `setScope(scope)`,
+`setSheet(state)` are additional UI operations. `searchInput`, `onSearch` allow
+a service to retain its own search pipeline. Scroll events update selection only
+after user intent; closing the non-modal detail does not restore the opening
+scroll position. Native dialog and legacy history behavior remain supported.
+Preview: `examples/ui.html?profile=hannun`. Native SDK and service-specific
+action callbacks require integration verification before deployment.

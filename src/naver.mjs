@@ -70,7 +70,7 @@ export function createNaverAdapter({maps,host,center,zoom=12,options={},icon,til
   }
   const gesture=e=>{
     if(e.type==='touchstart' && e.touches.length<2)return
-    if(e.type==='pointerdown' && !e.target.closest?.('button,[role=button]'))return
+    if(e.type==='pointerdown' && !e.target.closest?.('[title*=확대],[title*=축소],[aria-label*=확대],[aria-label*=축소]'))return
     if(e.type==='keydown' && !['+','-','='].includes(e.key))return
     emit('gesture')
   }
@@ -116,6 +116,11 @@ export function createNaverAdapter({maps,host,center,zoom=12,options={},icon,til
   }
   return {
     instance,ready,project,patch,resize,setLocation,
+    zoomBy(delta){if(disposed)return false;emit('gesture');instance.setZoom(Math.max(1,Math.min(21,instance.getZoom()+delta)),false);return true},
+    getMapType:()=>maps.MapTypeId&&instance.getMapTypeId?.()===maps.MapTypeId.HYBRID?'hybrid':'normal',
+    focusPoint(point){return this.setView({center:point,zoom:instance.getZoom()})},
+    setMapType(type){if(disposed||!instance.setMapTypeId||!maps.MapTypeId||!['normal','hybrid'].includes(type))return false;instance.setMapTypeId(type==='hybrid'?maps.MapTypeId.HYBRID:maps.MapTypeId.NORMAL);return true},
+    fitBounds(points){if(disposed||!points.length||!maps.LatLngBounds||!instance.fitBounds)return false;const bounds=new maps.LatLngBounds(position(points[0]),position(points[0]));for(const point of points)bounds.extend(position(point));instance.fitBounds(bounds);return true},
     view(){
       const b=instance.getBounds(),sw=b.getSW(),ne=b.getNE(),p=instance.getCenter()
       return {center:{lat:p.lat(),lng:p.lng()},zoom:instance.getZoom(),width:host.clientWidth,height:host.clientHeight,

@@ -1,3 +1,4 @@
+import { mapIcon } from './icons.mjs'
 import { createMapController } from './controller.mjs'
 import { createSheetState } from './sheet.mjs'
 import { swipeStep } from './interaction.mjs'
@@ -18,6 +19,7 @@ export function mountMapUI(host, {
   history=false, href=host.ownerDocument.location.href, ...options
 }) {
   if (host.querySelector(':scope > [data-hannun-map]')) throw Error('Already mounted')
+  const enhanced=options.interactionProfile==='hannun', policy=options.policy??{}, controls=options.controls??{}
   const doc=host.ownerDocument, win=doc.defaultView
   const life=new win.AbortController()
   const on=(node,type,fn)=>node.addEventListener(type,fn,{signal:life.signal})
@@ -51,9 +53,16 @@ export function mountMapUI(host, {
   for(const b of root.querySelectorAll('button')) b.type=b.closest('form')?'submit':'button'
   const get=key=>root.querySelector('.hn-'+key)
   const list=get('list'), canvas=get('canvas'), panel=get('panel'), grip=get('grip')
-  const input=get('search').querySelector('input'), dialog=get('detail'), content=get('content')
+  let input=get('search').querySelector('input');const dialog=get('detail'), content=get('content')
   const nav=get('menu'), toggle=get('toggle'), confirmBox=get('confirm')
   const sheet=createSheetState()
+  if(enhanced)sheet.set(policy.initialSheet??'focus')
+  let scrollFrame=0, suppressUntil=0, scrollIntent=false
+  const horizontal=()=>enhanced&&mobile.matches&&!landscape.matches&&mode==='map'&&sheet.state()==='split'&&view==='cards'
+  let hud,segment,float,filterRow,bottom
+  function iconButton(icon,label,fn,text=''){
+    const b=button(text);b.prepend(mapIcon(doc,icon));b.setAttribute('aria-label',label);on(b,'click',fn);return b
+  }
   const mobile=win.matchMedia('(max-width: 1000px)')
   const landscape=win.matchMedia('(max-width: 1000px) and (max-height: 600px) and (orientation: landscape)')
   const historyKey='hn-'+win.crypto.randomUUID()
@@ -71,6 +80,23 @@ export function mountMapUI(host, {
   setTheme(theme)
   get('brand').textContent=title
   host.append(root)
+  if(enhanced){
+    root.dataset.profile='hannun'
+    toggle.replaceChildren(mapIcon(doc,'menu'))
+    get('close').replaceChildren(mapIcon(doc,'close'))
+    get('research').replaceChildren(mapIcon(doc,'refresh'),doc.createTextNode(' 이 지역 재검색'))
+    segment=doc.createElement('div');segment.className='hn-segment'
+    for(const type of ['list','map']){const b=iconButton(type,type==='list'?'목록 모드':'지도 모드',()=>setMode(type),type==='list'?'목록':'지도');b.dataset.mode=type;segment.append(b)}
+    get('mode').hidden=true;get('header').append(segment)
+    hud=doc.createElement('div');hud.className='hn-hud';get('stage').append(hud)
+    filterRow=doc.createElement('div');filterRow.className='hn-filterrow';get('stage').append(filterRow)
+    float=doc.createElement('div');float.className='hn-float';get('stage').append(float)
+    float.append(iconButton('list','목록 열기',()=>setSheet(sheet.state()==='focus'?'split':'focus'),'목록'),iconButton('saved','담은 장소',()=>controls.saved?.(api),'담은 장소'),iconButton('more','더보기',()=>showMenu(nav.hidden),'더보기'))
+    float.children[1].hidden=!controls.saved
+    bottom=doc.createElement('nav');bottom.className='hn-bottomnav';bottom.setAttribute('aria-label','주요 메뉴');root.append(bottom)
+    for(const action of options.bottomNav??[])bottom.append(iconButton(action.icon??'more',action.label,()=>action.run(api),action.label))
+    bottom.hidden=!bottom.children.length
+  }
   function button(text) {
     const b=doc.createElement('button')
     b.type='button'
@@ -80,7 +106,8 @@ export function mountMapUI(host, {
   function showMenu(open) {
     nav.hidden=!open
     toggle.setAttribute('aria-expanded',String(open))
-    if(open)nav.querySelector('button')?.focus()
+    if(enhanced)root.dataset.menu=String(open)
+    if(open&&!enhanced)nav.querySelector('button')?.focus()
   }
   const actions=menu.length?menu:[{label:'지도 보기',run:()=>setMode('map')},{label:'목록 보기',run:()=>setMode('list')}]
   for(const action of actions) {
@@ -89,7 +116,7 @@ export function mountMapUI(host, {
     nav.append(b)
   }
   on(toggle,'click',()=>showMenu(nav.hidden))
-  on(doc,'pointerdown',e=>{if(!nav.hidden && !nav.contains(e.target) && !toggle.contains(e.target))showMenu(false)})
+  on(doc,'pointerdown',e=>{if(!nav.hidden && !nav.contains(e.target) && !toggle.contains(e.target) && !filterRow?.contains(e.target) && !float?.contains(e.target))showMenu(false)})
   on(root,'keydown',e=>{if(e.key==='Escape' && !nav.hidden){showMenu(false);toggle.focus()}})
   function toast(message,ms=2400) {
     const node=get('toast')
@@ -115,24 +142,30 @@ export function mountMapUI(host, {
     list.setAttribute('aria-busy',String(!!text&&!retry))
   }
   function capture() {
-    const top=list.getBoundingClientRect().top
-    const row=Array.from(list.children).find(n=>n.getBoundingClientRect().bottom>top)
-    return {scroll:list.scrollTop,id:row?.dataset.id,offset:row?row.getBoundingClientRect().top-top:0}
+    const axis=horizontal()?'left':'top', end=axis==='left'?'right':'bottom', start=list.getBoundingClientRect()[axis]
+    const children=list.children
+    let lo=0,hi=children.length
+    while(lo<hi){const mid=(lo+hi)>>1;if(children[mid].getBoundingClientRect()[end]<=start)lo=mid+1;else hi=mid}
+    const row=children[lo]
+    return {scroll:axis==='left'?list.scrollLeft:list.scrollTop,id:row?.dataset.id,offset:row?row.getBoundingClientRect()[axis]-start:0,axis}
   }
   function rebase(anchor) {
     if(!anchor)return
-    list.scrollTop=anchor.scroll
+    suppressUntil=win.performance.now()+180;scrollIntent=false
+    const axis=horizontal()?'left':'top', prop=axis==='left'?'scrollLeft':'scrollTop'
+    list[prop]=anchor.axis===undefined||anchor.axis===axis?anchor.scroll:0
     const row=buttons.get(anchor.id)
-    if(row && anchor.scroll>0){
+    if(row && (anchor.scroll>0||anchor.axis!==axis)){
       const rect=row.getBoundingClientRect()
-      const offset=anchor.offset<=-rect.height+24?0:Math.min(0,anchor.offset)
-      list.scrollTop+=Math.ceil(rect.top-list.getBoundingClientRect().top-offset)
+      const offset=anchor.axis!==axis||anchor.offset<=-(axis==='left'?rect.width:rect.height)+24?0:Math.min(0,anchor.offset)
+      list[prop]+=Math.ceil(rect[axis]-list.getBoundingClientRect()[axis]-offset)
     }
   }
   function layout(){
     root.dataset.mode=mode
     root.dataset.sheet=sheet.state()
     root.dataset.view=view
+    if(enhanced){for(const b of segment.children)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));float.hidden=!mobile.matches||mode==='list';float.firstElementChild.lastChild.textContent='목록 '+rows.length;root.dataset.menu=String(!nav.hidden)}
     get('mode').textContent=mode==='map'?'목록':'지도'
     const collapsed=mobile.matches && mode==="map"
     list.inert=collapsed && ["map","focus"].includes(sheet.state())
@@ -140,10 +173,13 @@ export function mountMapUI(host, {
     grip.setAttribute('aria-expanded',String(sheet.state()==='list'))
     for(const b of get('views').children)b.setAttribute('aria-pressed',String(b.dataset.view===view))
   }
-  on(mobile,"change",layout)
+  on(landscape,"change",()=>{if(enhanced){const a=capture();layout();rebase(a)}})
+  on(mobile,"change",()=>{const a=capture();layout();if(enhanced)rebase(a)})
+  function setSheet(next){const a=capture();sheet.set(next);layout();if(enhanced)rebase(a)}
   function setMode(next){
     if(!['map','list'].includes(next))return
     const anchor=capture()
+    if(enhanced&&dialog.open)closeDetail()
     mode=next
     layout()
     controller.setListState({mode})
@@ -174,6 +210,7 @@ export function mountMapUI(host, {
   })
   function finishDrag(e){
     if(drag?.id!==e.pointerId)return
+    const anchor=enhanced?capture():null
     if(e.type==='pointerup'){
       const delta=e.clientY-drag.y
       if(Math.abs(delta)<6)sheet.toggle()
@@ -181,7 +218,7 @@ export function mountMapUI(host, {
     }
     drag=null
     root.style.removeProperty('--hn-drag-height')
-    layout()
+    layout();if(enhanced)rebase(anchor)
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture'])on(grip,event,finishDrag)
   on(grip,'click',e=>{if(e.detail===0){sheet.toggle();layout()}})
@@ -211,7 +248,7 @@ export function mountMapUI(host, {
       position=capture()
       expand(false)
       if(history)win.history.pushState({...win.history.state,[historyKey]:true},'')
-      dialog.showModal()
+      if(enhanced){dialog.show();get('close').focus({preventScroll:true})}else dialog.showModal()
     }
     get('bar').firstElementChild.textContent=rows[index].name
     fill(content,rows[index],detail)
@@ -225,7 +262,7 @@ export function mountMapUI(host, {
     dialog.close()
     if(history && !back && win.history.state?.[historyKey])win.history.back()
     if(clear)controller.select(null)
-    if(position)list.scrollTop=position.scroll
+    if(position&&!enhanced)list.scrollTop=position.scroll
     if(trigger?.isConnected)trigger.focus({preventScroll:true})
     trigger=position=null
   }
@@ -254,11 +291,24 @@ export function mountMapUI(host, {
   if(history)on(win,'popstate',()=>{if(!win.history.state?.[historyKey])closeDetail(true)})
   on(list,'click',e=>{
     const b=e.target.closest('.hn-row')
-    if(b)controller.select(b.dataset.id)
+    if(b){scrollIntent=false;controller.select(b.dataset.id)}
   })
+  if(enhanced){
+    for(const event of ['wheel','touchstart','pointerdown','keydown'])on(list,event,()=>{scrollIntent=true;suppressUntil=0})
+    on(list,'scroll',()=>{
+      controller.setListState({scrollTop:list.scrollTop})
+      if(!scrollIntent||win.performance.now()<suppressUntil||scrollFrame)return
+      scrollFrame=win.requestAnimationFrame(()=>{
+        scrollFrame=0
+        const id=capture().id
+        if(id&&id!==selected)controller.select(id,dialog.open?'scroll':'scroll-active')
+      })
+    })
+  }
   function render(state){
     lastState=state
     if(rows!==state.items){
+      const anchor=enhanced?capture():null
       rows=state.items
       const fragment=doc.createDocumentFragment()
       buttons=new Map()
@@ -276,23 +326,39 @@ export function mountMapUI(host, {
         fragment.append(empty)
       }
       list.replaceChildren(fragment)
-      list.scrollTop=state.reason==='restore'?state.scrollTop:0
+      if(enhanced&&anchor?.id&&buttons.has(anchor.id))rebase(anchor);else list.scrollTop=state.reason==='restore'?state.scrollTop:0
       get('count').textContent=rows.length.toLocaleString('ko-KR')+'건'+(state.partial?' · 일부':'')
     }
     buttons.get(selected)?.removeAttribute('aria-current')
     selected=state.selectedId
     buttons.get(selected)?.setAttribute('aria-current','true')
-    if(selected && ['marker','list','detail'].includes(state.reason)){
-      if(state.reason==='marker' && !mobile.matches)buttons.get(selected)?.scrollIntoView({block:'nearest'})
+    if(selected && ['marker','list','detail','scroll'].includes(state.reason)){
+      if((state.reason==='marker'||enhanced&&state.reason==='detail')&&(!mobile.matches||enhanced)){scrollIntent=false;suppressUntil=win.performance.now()+180;buttons.get(selected)?.scrollIntoView({block:'nearest',inline:'nearest'})}
       openDetail(selected,state.reason)
     }else if(!selected && dialog.open)closeDetail(false,false)
+    if(enhanced){layout();if(['list','detail','scroll','scroll-active'].includes(state.reason)&&selected){const row=rows.find(r=>r.id===selected);if(row?.point&&map.focusPoint)map.focusPoint(row.point)}}
     options.render?.(state)
   }
   layout()
   const map=createMap(canvas)
+  if(enhanced){
+    const action=(node,key,icon,label,otherwise,text='')=>{
+      const fn=controls[key]===false?null:(controls[key]??otherwise)
+      if(fn)node.append(iconButton(icon,label,()=>fn(api),text))
+    }
+    action(hud,'locate','locate','현재 위치',null)
+    action(hud,'plus','plus','지도 확대',map.zoomBy?()=>map.zoomBy(1):null)
+    action(hud,'minus','minus','지도 축소',map.zoomBy?()=>map.zoomBy(-1):null)
+    action(hud,'fit','fit','전체 위치',null)
+    action(hud,'share','share','지도 공유',null)
+    action(filterRow,'filter','filter','필터',null,'필터')
+    action(filterRow,'search','search','검색',()=>{root.dataset.search='true';input.focus()},'검색')
+    action(filterRow,'layers','layers','지도 유형',map.setMapType?()=>map.setMapType(map.getMapType?.()==='normal'?'hybrid':'normal'):null)
+    if(options.searchInput){input.replaceWith(options.searchInput);input=options.searchInput}
+  }
   let mapReady=!map.ready
   get('research').disabled=!mapReady
-  const controller=createMapController({...options,map,source,render,
+  const controller=createMapController({...options,map,source,render,viewportPolicy:enhanced?(policy.viewport??'idle'):'legacy',
     enabled:()=>mapReady&&!dialog.open && (options.enabled?.()??true),
     obstacles:()=>{
       const bounds=canvas.getBoundingClientRect()
@@ -313,18 +379,18 @@ export function mountMapUI(host, {
     if(lastState)controller.redraw()
   }).catch(error=>{if(!dead)options.onError?.(error)})
 
-  async function search(query={text:input.value.trim()}){
+  async function search(query={text:input.value.trim()},settings={}){
     const token=++version
     feedback('검색 중…')
-    try {return await controller.search(query)}
+    try {return await controller.search(query,enhanced?{scope:settings.scope??(query.text?'query':'viewport'),selection:settings.preserveSelection?selected:null}:undefined)}
     catch(error){
       if(token===version){feedback('검색에 실패했습니다.',true);options.onError?.(error)}
       return {error}
     } finally {if(token===version && get('feedback').lastElementChild.hidden)feedback()}
   }
-  on(get('search'),'submit',e=>{e.preventDefault();search()})
+  on(get('search'),'submit',e=>{e.preventDefault();if(enhanced&&options.onSearch)options.onSearch(input.value,api);else search()})
   on(get('feedback').lastElementChild,'click',()=>search())
-  on(get('research'),'click',()=>controller.research())
+  on(get('research'),'click',()=>controls.research?controls.research(api):controller.research())
   function snapshot(){
     return {controller:controller.snapshot(),anchor:capture(),sheet:sheet.state(),text:input.value}
   }
@@ -359,11 +425,12 @@ export function mountMapUI(host, {
     if(dialog.open)closeDetail(false,false)
     resolveConfirm?.(false)
     observer.disconnect()
+    if(scrollFrame)win.cancelAnimationFrame(scrollFrame)
     life.abort()
     win.clearTimeout(toastTimer)
     controller.destroy()
     root.remove()
   }
-  const api={root,controller,ready,setLocation:point=>!dead&&(map.setLocation?.(point)??false),search,setMode,setView,setTheme,toast,confirm,closeDetail,snapshot,restore,destroy}
+  const api={root,controller,ready,setLocation:point=>!dead&&(map.setLocation?.(point)??false),search,setMode,setView,setSheet,setScope:controller.setScope,setTheme,toast,confirm,closeDetail,snapshot,restore,destroy}
   return api
 }

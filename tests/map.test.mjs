@@ -173,3 +173,17 @@ test('list mode and programmatic zoom do not launch viewport requests',async()=>
   assert.equal(calls,1)
   c.destroy()
 })
+test('hannun viewport policy waits for drag idle and respects region/saved/list scope',async()=>{
+  const map=harness(),clock=timer()
+  let calls=0
+  const c=createMapController({map,clock,viewportPolicy:'idle',source:()=>{calls++;return {items:[item('a'),item('b',2)]}}})
+  await c.search({}, {scope:'region'})
+  map.emit('drag');map.emit('idle');clock.run()
+  assert.equal(calls,1)
+  c.setScope('viewport')
+  map.emit('drag');clock.run();assert.equal(calls,1)
+  map.emit('idle');clock.run();assert.equal(calls,2)
+  c.setScope('saved');map.emit('drag');map.emit('idle');clock.run()
+  assert.equal(calls,2)
+  c.destroy()
+})

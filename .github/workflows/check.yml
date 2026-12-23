@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [demo, ui]
+        suite: [demo, ui, interaction]
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -33,9 +33,9 @@ jobs:
       - run: python3 -m pip install playwright==1.56.0
       - run: python3 tests/${{ matrix.suite }}.py
       - uses: actions/upload-artifact@v4
-        if: always() && matrix.suite == 'ui'
+        if: always() && matrix.suite != 'demo'
         with:
-          name: ui-responsive-screenshots
+          name: ${{ matrix.suite }}-responsive-screenshots
           path: .screenshots/
           include-hidden-files: true
           if-no-files-found: error
