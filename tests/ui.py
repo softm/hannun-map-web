@@ -82,6 +82,28 @@ def check(browser, width, height, url):
     page.click(".hn-feedback button")
     expect(row).to_have_count(60)
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    if width == 1440:
+        await_check = page.evaluate("""async () => {
+          const {mountMapUI} = await import('./../src/index.mjs')
+          const host=document.body.appendChild(document.createElement('div'))
+          host.style.height='500px'
+          let destroyed=0, listeners=0
+          const createMap=()=>({
+            view:()=>({width:300,height:300,zoom:15,bounds:{west:126,south:36,east:128,north:38}}),
+            patch(){},on(){listeners++;return ()=>listeners--},destroy(){destroyed++}
+          })
+          for(let i=0;i<10;i++){
+            const app=mountMapUI(host,{createMap,source:()=>({items:[{id:'001',name:'<b>safe</b>'}]})})
+            await app.search()
+            if(host.querySelector('.hn-row b'))throw Error('unexpected markup')
+            app.destroy()
+            app.destroy()
+          }
+          const count=host.childElementCount
+          host.remove()
+          return [destroyed,listeners,count]
+        }""")
+        assert await_check == [10, 0, 0]
     assert not errors, errors
     print("UI passed", width, height, flush=True)
     page.close()
