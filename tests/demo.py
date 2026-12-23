@@ -15,6 +15,7 @@ def check(browser, width, height, url):
     status = page.locator("#layout-status").inner_text()
     assert "아래" in status or "오른쪽" in status, status
     panel = page.locator("#panel")
+    panel.evaluate("el=>el.scrollIntoView({block: 'center'})")
     area = panel.bounding_box()
     page.mouse.move(area["x"] + 100, area["y"] + 12)
     page.mouse.down()

@@ -133,9 +133,13 @@ export function mountMapUI(host, {
     root.dataset.sheet=sheet.state()
     root.dataset.view=view
     get('mode').textContent=mode==='map'?'목록':'지도'
+    const collapsed=mobile.matches && mode==="map"
+    list.inert=collapsed && ["map","focus"].includes(sheet.state())
+    get("tools").inert=collapsed && sheet.state()==="focus"
     grip.setAttribute('aria-expanded',String(sheet.state()==='list'))
     for(const b of get('views').children)b.setAttribute('aria-pressed',String(b.dataset.view===view))
   }
+  on(mobile,"change",layout)
   function setMode(next){
     if(!['map','list'].includes(next))return
     const anchor=capture()

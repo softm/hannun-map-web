@@ -20,6 +20,10 @@ jobs:
       - run: npm test
       - run: npm run bench
   demo:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [demo, ui]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -27,5 +31,4 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m pip install playwright==1.56.0
-      - run: python3 tests/demo.py
-      - run: python3 tests/ui.py
+      - run: python3 tests/${{ matrix.suite }}.py
