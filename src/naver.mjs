@@ -121,7 +121,7 @@ export function createNaverAdapter({maps,host,center,zoom=12,options={},icon,til
     focusPoint(point,rect){
       if(disposed)return false
       if(!rect){this.setView({center:point,zoom:instance.getZoom()});return true}
-      if(rect.width<48||rect.height<48)return false
+      if(rect.width<48||rect.height<48||typeof instance.getProjection!=='function')return false
       const at=project(point)
       if(at.x>=rect.left&&at.x<=rect.right&&at.y>=rect.top&&at.y<=rect.bottom)return false
       const center=instance.getCenter(),projection=instance.getProjection(),origin=project({lat:center.lat(),lng:center.lng()})
