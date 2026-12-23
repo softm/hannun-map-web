@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-      - run: node --check examples/demo.mjs
+      - run: for file in examples/*.mjs; do node --check "$file" || exit 1; done
       - run: npm test
       - run: npm run bench
   demo:
@@ -25,10 +25,17 @@ jobs:
       matrix:
         suite: [demo, ui]
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: python3 -m pip install playwright==1.56.0
       - run: python3 tests/${{ matrix.suite }}.py
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.suite == 'ui'
+        with:
+          name: ui-responsive-screenshots
+          path: .screenshots/
+          if-no-files-found: warn
+          retention-days: 14

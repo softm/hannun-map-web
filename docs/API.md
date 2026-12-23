@@ -125,3 +125,37 @@ async function mount(host, key, source) {
 - ui.snapshot()과 await ui.restore(snapshot)는 검색어, 지도 상태, 목록 모드, 보기 방식, 시트, 기준 항목 ID와 오프셋을 다룬다. 열린 팝업과 사용자 계정은 자동 복원하지 않는다. 민감한 검색어를 영구 저장하지 않는다.
 - ui.setTheme(values), ui.toast(message,ms), await ui.confirm(message), ui.destroy()를 제공한다. 종료하면 어댑터와 DOM 구독·타이머·관찰자를 정리한다. 재장착 전 종료한다.
 - [가상 지도 예제](../examples/ui.mjs)는 동작 확인용이다. 실제 네이버 인증, WebView, 소비 서비스별 카드와 운영 데이터는 별도 검증한다.
+
+
+## 0.4.1 반응형 레이아웃과 네이버 지도 연결
+
+휴양림한눈 Draft PR #2 커밋 0f13841에서 검증한 구조를 일반화했다. 1000px 이하 세로 화면에서 지도와 하단 시트 영역이 겹치지 않는다. 1000px 이하·높이 600px 이하의 가로 화면에서는 split/list 시트 상태를 좌우 분할로 표시하고 focus/map은 기존 하단 축소 방식을 유지한다. 방향키 및 위아래 드래그로 상태를 변경하고, 별도 목록 모드는 전체 폭을 유지한다. 375px 이하에서는 입력과 목록 도구 여백을 축소한다. 호스트는 명시적인 높이를 제공해야 한다. 외부 필터나 헤더가 있다면 남은 공간을 flex/min-height:0 등으로 확보한다.
+
+| API | 동작 |
+|---|---|
+| createNaverAdapter({...,tileTimeoutMs=15000}) | SDK를 별도 내부 요소에 생성하여 상위 요소의 반응형 크기와 분리한다. ResizeObserver를 사용 가능한 DOM에서 자동 등록한다. |
+| map.resize() | 양수 크기가 변경된 경우에만 SDK setSize 호출 후 true. 숨김/동일 크기/종료 후 false. 크기는 CSS px. SDK 중심·줌은 유지한다. |
+| map.ready | 첫 SDK tilesloaded 이벤트에서 완료되는 Promise. 시간 초과 NAVER_TILE_TIMEOUT, 준비 전 종료 NAVER_MAP_DESTROYED로 거부된다. SDK 네트워크·인증의 독립적인 성공 판정은 아니다. |
+| map.on('tiles', fn) | SDK의 tilesloaded 이벤트마다 호출한다. 기존 on() 구독 해제로 취소한다. |
+| map.setLocation({lat,lng}) / map.setLocation(null) | 위치 마커 생성·이동·제거. 유효한 좌표 및 null은 true, 잘못된 좌표와 종료 후 false. 위도 ±90, 경도 ±180. 자동 이동이나 위치 요청·저장은 하지 않는다. |
+| ui.ready | 어댑터 ready를 전달한다. 준비 API가 없는 어댑터는 즉시 완료. 준비 전에는 영역 재검색 버튼과 자동 영역 검색을 비활성화한다. |
+| ui.setLocation(point) | 어댑터 setLocation을 위임한다. 미지원 또는 종료 후 false. |
+| destroy() | SDK 관찰자, 타일 대기 타이머, 위치 마커, SDK 내부 요소, 구독을 해제한다. 반복 호출 가능. |
+
+```js
+const maps = await loadNaverSdk({key, geocoder:false})
+const ui = mountMapUI(host, {
+  createMap: canvas => createNaverAdapter({maps,host:canvas,center:{lat:37.5,lng:127}}),
+  source
+})
+try {
+  await ui.ready
+  await ui.search()
+  ui.setLocation({lat:37.5,lng:127})
+} catch (error) {
+  // 연결 실패 안내 또는 서비스 자체의 대체 지도 처리
+  ui.destroy()
+}
+```
+
+기존 0.4.0 어댑터 계약과 상태 스냅샷 형식은 유지한다. 기존 서비스가 canvas 자식에 직접 적용한 SDK 전용 CSS가 있다면 내부 .hn-naver-surface에 맞게 검토한다. SDK 이미지 성공 응답, 화면 내 실제 타일 타당성, 인증 및 기기 GPS는 서비스의 등록 주소에서 별도 검증한다.

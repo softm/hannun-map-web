@@ -10,11 +10,23 @@ const rows=Array.from({length:60},(_,i)=>({
 function createMap(host){
   host.classList.add('forest')
   const events=new Map(), pins=new Map()
+  let location
   const project=p=>({x:(p.lng-127)*host.clientWidth,y:(38-p.lat)*host.clientHeight})
   return {
     view:()=>({width:host.clientWidth,height:host.clientHeight,zoom:14,
       bounds:{west:127,east:128,south:37,north:38},center:{lat:37.5,lng:127.5}}),
     setView(){},project,
+    setLocation(point){
+      location?.remove();location=null
+      if(point){
+        location=document.createElement('span')
+        location.className='sample-location'
+        location.style.left=(point.lng-127)*100+'%'
+        location.style.top=(38-point.lat)*100+'%'
+        host.prepend(location)
+      }
+      return true
+    },
     on(type,fn){events.set(type,fn);return ()=>events.delete(type)},
     patch({add,update,remove}){
       for(const key of remove){pins.get(key).remove();pins.delete(key)}
@@ -53,6 +65,8 @@ const ui=mountMapUI(document.querySelector('main'),{
     {label:'숲 테마',run:app=>app.setTheme({primary:'#076759'})},
     {label:'화면 저장',run:app=>{saved=app.snapshot();app.toast('현재 화면을 저장했습니다')}},
     {label:'화면 복원',run:app=>saved?app.restore(saved):app.toast('저장된 화면이 없습니다')},
+    {label:'예제 위치 표시',run:app=>app.setLocation(rows[0].point)},
+    {label:'위치 해제',run:app=>app.setLocation(null)},
     {label:'예제 안내',run:async app=>{if(await app.confirm('60개 가상 산책로를 보여주는 예제입니다. 전체 목록을 볼까요?'))app.setMode('list')}}
   ],
   async source({query,signal}){

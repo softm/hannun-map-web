@@ -1,7 +1,32 @@
 // Inject the maps namespace returned by loadNaverSdk.
-export function createNaverAdapter({maps,host,center,zoom=12,options={},icon}) {
+export function createNaverAdapter({maps,host,center,zoom=12,options={},icon,tileTimeoutMs=15000}) {
   const position=p=>new maps.LatLng(p.lat,p.lng)
-  const instance=new maps.Map(host,{...options,center:position(center),zoom})
+  // The SDK writes pixel sizes on its own element. Keep that element
+  // inside the caller's responsive host so it cannot fix the canvas size.
+  const surface=host.ownerDocument?.createElement?.('div')
+  if(surface){
+    surface.className='hn-naver-surface'
+    surface.style.cssText='width:100%;height:100%;min-width:0;min-height:0'
+    host.append(surface)
+  }
+  let instance
+  try {instance=new maps.Map(surface||host,{...options,center:position(center),zoom})}
+  catch(error){surface?.remove();throw error}
+  let disposed=false,locationMarker=null,lastSize=null,observer
+  let settled=false,resolveReady,rejectReady
+  const ready=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject})
+  // Existing 0.4.0 callers may ignore readiness; avoid an unhandled rejection.
+  ready.catch(()=>{})
+  const finish=error=>{
+    if(settled)return
+    settled=true
+    clearTimeout(timer)
+    if(error)rejectReady(error)
+    else resolveReady()
+  }
+  const timer=setTimeout(()=>finish(Error('NAVER_TILE_TIMEOUT')),tileTimeoutMs)
+  timer.unref?.()
+
   const entries=new Map(), subscribers=new Map(), cleanup=[]
   const emit=(event,value)=>subscribers.get(event)?.forEach(fn=>fn(value))
   function listen(target,event,fn) {
@@ -10,6 +35,38 @@ export function createNaverAdapter({maps,host,center,zoom=12,options={},icon}) {
   }
   for(const [event,alias] of [['zoom_changed','zoom'],['idle','idle'],['dragstart','drag']]) {
     cleanup.push(listen(instance,event,()=>emit(alias)))
+  }
+  cleanup.push(listen(instance,'tilesloaded',()=>{
+    if(disposed)return
+    finish()
+    emit('tiles')
+  }))
+  function resize(){
+    if(disposed||!maps.Size||!instance.setSize)return false
+    const w=host.clientWidth,h=host.clientHeight
+    if(!w||!h){lastSize=null;return false}
+    if(lastSize?.[0]===w&&lastSize?.[1]===h)return false
+    lastSize=[w,h]
+    instance.setSize(new maps.Size(w,h))
+    return true
+  }
+  const Resize=host.ownerDocument?.defaultView?.ResizeObserver
+  if(Resize){observer=new Resize(resize);observer.observe(host)}
+  function setLocation(point){
+    if(disposed)return false
+    if(point===null){
+      locationMarker?.setMap(null)
+      locationMarker=null
+      return true
+    }
+    if(!point||!Number.isFinite(point.lat)||!Number.isFinite(point.lng)||Math.abs(point.lat)>90||Math.abs(point.lng)>180)return false
+    const props={position:position(point),clickable:false,zIndex:0,icon:{
+      content:'<span class="hn-user-location" style="display:block;width:18px;height:18px;box-sizing:border-box;border:3px solid white;border-radius:50%;background:#246ce1;box-shadow:0 0 0 6px #246ce155,0 0 0 13px #246ce17a;pointer-events:none" aria-label="현재 위치"></span>',
+      anchor:new maps.Point(9,9)
+    }}
+    if(locationMarker)locationMarker.setOptions(props)
+    else locationMarker=new maps.Marker({...props,map:instance})
+    return true
   }
   const gesture=e=>{
     if(e.type==='touchstart' && e.touches.length<2)return
@@ -58,8 +115,7 @@ export function createNaverAdapter({maps,host,center,zoom=12,options={},icon}) {
     }
   }
   return {
-    instance,project,patch,
-    resize(){if(maps.Size)instance.setSize?.(new maps.Size(host.clientWidth,host.clientHeight))},
+    instance,ready,project,patch,resize,setLocation,
     view(){
       const b=instance.getBounds(),sw=b.getSW(),ne=b.getNE(),p=instance.getCenter()
       return {center:{lat:p.lat(),lng:p.lng()},zoom:instance.getZoom(),width:host.clientWidth,height:host.clientHeight,
@@ -73,10 +129,16 @@ export function createNaverAdapter({maps,host,center,zoom=12,options={},icon}) {
       return ()=>set.delete(fn)
     },
     destroy(){
+      if(disposed)return
+      disposed=true
+      observer?.disconnect()
+      finish(Error('NAVER_MAP_DESTROYED'))
+      locationMarker?.setMap(null);locationMarker=null
       for(const key of entries.keys())remove(key)
       cleanup.splice(0).forEach(fn=>fn())
       subscribers.clear()
       instance.destroy?.()
+      surface?.remove()
     }
   }
 }

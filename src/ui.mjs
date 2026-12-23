@@ -55,6 +55,7 @@ export function mountMapUI(host, {
   const nav=get('menu'), toggle=get('toggle'), confirmBox=get('confirm')
   const sheet=createSheetState()
   const mobile=win.matchMedia('(max-width: 1000px)')
+  const landscape=win.matchMedia('(max-width: 1000px) and (max-height: 600px) and (orientation: landscape)')
   const historyKey='hn-'+win.crypto.randomUUID()
   let saved
   try { if(storageKey) saved=storage?.getItem(storageKey) } catch {}
@@ -169,7 +170,7 @@ export function mountMapUI(host, {
     grip.setPointerCapture(e.pointerId)
   })
   on(grip,'pointermove',e=>{
-    if(drag?.id===e.pointerId)panel.style.height=Math.max(38,drag.height+drag.y-e.clientY)+'px'
+    if(drag?.id===e.pointerId && !landscape.matches)root.style.setProperty('--hn-drag-height',Math.max(38,Math.min(panel.parentElement.clientHeight,drag.height+drag.y-e.clientY))+'px')
   })
   function finishDrag(e){
     if(drag?.id!==e.pointerId)return
@@ -179,7 +180,7 @@ export function mountMapUI(host, {
       else sheet.drag(delta)
     }
     drag=null
-    panel.style.removeProperty('height')
+    root.style.removeProperty('--hn-drag-height')
     layout()
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture'])on(grip,event,finishDrag)
@@ -289,8 +290,10 @@ export function mountMapUI(host, {
   }
   layout()
   const map=createMap(canvas)
+  let mapReady=!map.ready
+  get('research').disabled=!mapReady
   const controller=createMapController({...options,map,source,render,
-    enabled:()=>!dialog.open && (options.enabled?.()??true),
+    enabled:()=>mapReady&&!dialog.open && (options.enabled?.()??true),
     obstacles:()=>{
       const bounds=canvas.getBoundingClientRect()
       const occupied=[...(options.obstacles?.()??[])]
@@ -302,6 +305,14 @@ export function mountMapUI(host, {
       return occupied
     }})
   controller.setListState({mode,listView:view})
+  const ready=Promise.resolve(map.ready)
+  ready.then(()=>{
+    if(dead)return
+    mapReady=true
+    get('research').disabled=false
+    if(lastState)controller.redraw()
+  }).catch(error=>{if(!dead)options.onError?.(error)})
+
   async function search(query={text:input.value.trim()}){
     const token=++version
     feedback('검색 중…')
@@ -353,6 +364,6 @@ export function mountMapUI(host, {
     controller.destroy()
     root.remove()
   }
-  const api={root,controller,search,setMode,setView,setTheme,toast,confirm,closeDetail,snapshot,restore,destroy}
+  const api={root,controller,ready,setLocation:point=>!dead&&(map.setLocation?.(point)??false),search,setMode,setView,setTheme,toast,confirm,closeDetail,snapshot,restore,destroy}
   return api
 }

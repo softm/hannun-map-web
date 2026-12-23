@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>한눈 지도 · 네이버 SDK 예제</title>
+<link rel="stylesheet" href="../src/ui.css">
+<style>
+body{margin:0;font:15px system-ui;background:#f2f6f5}body{height:100dvh;display:flex;flex-direction:column}form#connect{display:flex;flex-wrap:wrap;gap:8px;padding:8px;align-items:center}input,button{font:inherit;padding:8px}#map-root{flex:1;min-height:0}#message{margin:4px 8px}
+</style>
+<form id="connect"><label>공개 Client ID <input id="key" autocomplete="off" required></label><button>지도 연결</button></form>
+<p id="message" role="status">등록된 웹 주소에서 실행하세요. 키는 저장하지 않습니다.</p>
+<main id="map-root"></main><script type="module" src="./naver.mjs"></script></html>

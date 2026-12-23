@@ -1,5 +1,6 @@
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from shutil import which
+from pathlib import Path
 from threading import Thread
 from playwright.sync_api import sync_playwright, expect
 
@@ -17,6 +18,27 @@ def check(browser, width, height, url):
     dialog = page.locator(".hn-detail")
     listing = page.locator(".hn-list")
     expect(row).to_have_count(60)
+    def geometry():
+        rect = page.evaluate("""() => {
+          const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,bottom:r.bottom}}
+          return {vw:innerWidth,vh:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,map:box('.hn-canvas'),panel:box('.hn-panel'),list:box('.hn-list'),input:box('.hn-search input')}
+        }""")
+        assert rect["sw"] <= rect["vw"]+1 and rect["sh"] <= rect["vh"]+1, rect
+        assert rect["map"]["h"] >= 140 and rect["list"]["h"] >= 65, rect
+        assert rect["input"]["w"] >= 100 and rect["panel"]["bottom"] <= rect["vh"]+1, rect
+        if rect["vw"] <= 1000 and rect["vh"] <= 600 and rect["vw"] > rect["vh"]:
+            assert abs(rect["panel"]["x"]+rect["panel"]["w"]-rect["map"]["x"]) < 2, rect
+        elif rect["vw"] <= 1000:
+            assert abs(rect["map"]["bottom"]-rect["panel"]["y"]) < 2, rect
+        return rect
+    geometry()
+    Path(".screenshots").mkdir(exist_ok=True)
+    page.screenshot(path=f".screenshots/ui-{width}x{height}-map.png")
+    if width <= 1000 and height <= 600 and width > height:
+        page.set_viewport_size({"width":height,"height":width})
+        geometry()
+        page.set_viewport_size({"width":width,"height":height})
+        geometry()
     if width <= 1000:
         expect(grip).to_be_visible()
         pos = grip.bounding_box()
@@ -55,6 +77,7 @@ def check(browser, width, height, url):
     before = listing.evaluate("el=>el.scrollTop")
     target.click()
     expect(dialog).to_be_visible()
+    page.screenshot(path=f".screenshots/ui-{width}x{height}-detail.png")
     page.click(".hn-expand")
     assert dialog.bounding_box()["width"] >= width-1
     page.click(".hn-next")
@@ -104,6 +127,43 @@ def check(browser, width, height, url):
           return [destroyed,listeners,count]
         }""")
         assert await_check == [10, 0, 0]
+        # DOM-level regression: exercise a Naver-shaped adapter that writes
+        # pixel dimensions to the SDK surface, then rotate the responsive host.
+        adapter_check=page.evaluate("""async () => {
+          const {mountMapUI,createNaverAdapter}=await import('../src/index.mjs')
+          const host=document.body.appendChild(document.createElement('div'))
+          host.style.cssText='position:fixed;inset:0;z-index:5;width:390px;height:568px;background:white'
+          const listeners=new Set(),sizes=[]
+          let inst
+          class Point{constructor(x,y){this.x=x;this.y=y}}
+          class LatLng{constructor(lat,lng){this.lat=()=>lat;this.lng=()=>lng}}
+          const maps={LatLng,Point,Size:Point,
+            Event:{addListener(o,n,fn){const h={o,n,fn};listeners.add(h);return h},removeListener(h){listeners.delete(h)}},
+            Map:class{constructor(el,{center,zoom}){inst=this;this.el=el;this.center=center;this.zoom=zoom;el.style.width='390px';el.style.height='400px'}
+              getCenter(){return this.center}getZoom(){return this.zoom}
+              getBounds(){return {getSW:()=>new LatLng(36,126),getNE:()=>new LatLng(38,128)}}
+              getProjection(){return {fromCoordToOffset:()=>({x:50,y:50})}}
+              setSize(s){sizes.push([s.x,s.y]);this.el.style.width=s.x+'px';this.el.style.height=s.y+'px'}
+              destroy(){}
+            },Marker:class{setMap(){}setOptions(){}}
+          }
+          let adapter
+          const app=mountMapUI(host,{createMap:canvas=>adapter=createNaverAdapter({maps,host:canvas,center:{lat:37,lng:127}}),source:()=>({items:[]})})
+          const button=app.root.querySelector('.hn-research')
+          if(!button.disabled)throw Error('research enabled before tiles')
+          for(const h of listeners)if(h.o===inst&&h.n==='tilesloaded')h.fn()
+          await app.ready
+          if(button.disabled)throw Error('research disabled after tiles')
+          const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+          await wait()
+          host.style.width='844px';host.style.height='390px';await wait()
+          const canvas=app.root.querySelector('.hn-canvas'),surface=canvas.querySelector('.hn-naver-surface')
+          if(canvas.clientWidth!==surface.clientWidth||canvas.clientHeight!==surface.clientHeight)throw Error('SDK surface size mismatch')
+          if(!app.setLocation({lat:37,lng:127}))throw Error('location')
+          app.setLocation(null);app.destroy();host.remove()
+          return [sizes.length,listeners.size]
+        }""")
+        assert adapter_check[0]>=2 and adapter_check[1]==0, adapter_check
     assert not errors, errors
     print("UI passed", width, height, flush=True)
     page.close()
@@ -113,7 +173,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server:
     Thread(target=server.serve_forever, daemon=True).start()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=which("google-chrome") or which("chromium"))
-        for w,h in [(1440,900),(390,844),(844,390),(1000,850),(1001,850)]:
+        for w,h in [(1440,900),(320,568),(360,640),(390,844),(667,375),(844,390),(768,1024),(1000,850),(1001,850),(1024,600),(1360,550)]:
             print("Checking UI",w,h,flush=True)
             check(browser,w,h,f"http://127.0.0.1:{server.server_port}/examples/ui.html")
         browser.close()
