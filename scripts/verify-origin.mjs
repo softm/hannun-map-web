@@ -1,0 +1,29 @@
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+
+const commit = '2999fb4e5936b258dcdab7e13b4df4c463086eb5'
+const ranges = [
+  ['care-popup-geometry.js', 3, 44],
+  ['map-marker-placement.js', 3, 41],
+  ['care-map-focus.js', 4, 5],
+  ['care-mobile-focus.js', 4, 6],
+  ['care-detail-layout.js', 112, 115],
+  ['map-experience.js', 49, 78],
+  ['map-experience.js', 646, 656],
+  ['result-sort.js', 16, 20],
+  ['viewport-regions.js', 6, 6],
+  ['viewport-regions.js', 25, 32],
+  ['viewport-regions.js', 60, 70]
+]
+const repo = process.argv[2]
+if (!repo) throw Error('돌봄한눈 로컬 Git 저장소 경로를 지정하세요.')
+const original = ranges.map(([file, start, end]) => {
+  const raw = execFileSync('git', ['-C', repo, 'show', commit + ':' + file], { encoding: 'utf8' })
+  return '// ' + file + ' L' + start + '-' + end + '\n' + raw.split('\n').slice(start - 1, end).join('\n')
+}).join('\n') + '\n'
+if (process.argv[3] === '--print') process.stdout.write(original)
+else {
+  assert.equal(readFileSync(new URL('../tests/original.txt', import.meta.url), 'utf8'), original)
+  console.log('Verified', ranges.length, 'source ranges at', commit)
+}

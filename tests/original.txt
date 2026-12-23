@@ -1,0 +1,167 @@
+// care-popup-geometry.js L3-44
+    const finite = value => Number.isFinite(value);
+    function rect(left, top, right, bottom) {
+        return { left, top, right, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+    }
+    function normalize(value) {
+        if (!value || !finite(value.left) || !finite(value.top)) return null;
+        const right = finite(value.right) ? value.right : value.left + value.width;
+        const bottom = finite(value.bottom) ? value.bottom : value.top + value.height;
+        return finite(right) && finite(bottom) && right >= value.left && bottom >= value.top ? rect(value.left, value.top, right, bottom) : null;
+    }
+    const margin = (value, fallback) => finite(value) ? Math.max(0, value) : fallback;
+    function visibleRect(mapRect, panelRect, { top = 72, right = 24, bottom = 24, left = 24, gap = 24 } = {}) {
+        const map = normalize(mapRect);
+        if (!map) return rect(0, 0, 0, 0);
+        const insetTop = margin(top, 72), insetRight = margin(right, 24), insetBottom = margin(bottom, 24), insetLeft = margin(left, 24);
+        const scaleX = Math.min(1, map.width / Math.max(1, insetLeft + insetRight));
+        const scaleY = Math.min(1, map.height / Math.max(1, insetTop + insetBottom));
+        const safe = rect(map.left + insetLeft * scaleX, map.top + insetTop * scaleY, map.right - insetRight * scaleX, map.bottom - insetBottom * scaleY);
+        const panel = normalize(panelRect);
+        if (!panel || !panel.width || !panel.height || panel.right <= safe.left || panel.left >= safe.right || panel.bottom <= safe.top || panel.top >= safe.bottom) return safe;
+        const spacing = margin(gap, 24);
+        const candidates = [
+            rect(safe.left, safe.top, safe.right, Math.max(safe.top, Math.min(safe.bottom, panel.top - spacing))),
+            rect(safe.left, Math.min(safe.bottom, Math.max(safe.top, panel.bottom + spacing)), safe.right, safe.bottom),
+            rect(safe.left, safe.top, Math.max(safe.left, Math.min(safe.right, panel.left - spacing)), safe.bottom),
+            rect(Math.min(safe.right, Math.max(safe.left, panel.right + spacing)), safe.top, safe.right, safe.bottom)
+        ];
+        const usable = candidates.filter(candidate => candidate.width >= 48 && candidate.height >= 48);
+        return (usable.length ? usable : candidates).sort((a, b) => b.width * b.height - a.width * a.height)[0];
+    }
+    function focusCenter(position, bounds, mapRect, panelRect, options) {
+        const map = normalize(mapRect);
+        if (!map?.width || !map.height || !position || !bounds || ![position.lat, position.lng, bounds.north, bounds.south, bounds.east, bounds.west].every(finite)) return position;
+        const visible = visibleRect(map, panelRect, options);
+        if (!visible.width || !visible.height) return { lat: position.lat, lng: position.lng };
+        const offsetX = (visible.left + visible.width / 2 - map.left) / map.width - 0.5;
+        const offsetY = (visible.top + visible.height / 2 - map.top) / map.height - 0.5;
+        return {
+            lat: position.lat + (bounds.north - bounds.south) * offsetY,
+            lng: position.lng - (bounds.east - bounds.west) * offsetX
+        };
+    }
+// map-marker-placement.js L3-41
+    const sides = ['top', 'right', 'left', 'bottom'];
+    const valid = rect => rect && rect.width > 0 && rect.height > 0 &&
+        ['left', 'top', 'right', 'bottom', 'width', 'height'].every(key => Number.isFinite(rect[key]));
+    const overlaps = (a, b) => a.left < b.right + 6 && a.right + 6 > b.left &&
+        a.top < b.bottom + 6 && a.bottom + 6 > b.top;
+    const inside = (rect, bounds) => rect.left >= bounds.left + 8 && rect.right <= bounds.right - 8 &&
+        rect.top >= bounds.top + 8 && rect.bottom <= bounds.bottom - 8;
+
+    function candidate(rect, pin, side) {
+        const { width, height } = rect;
+        let left = rect.left;
+        let top = rect.top;
+        if (side === 'right' || side === 'left') {
+            left = side === 'right' ? pin.right + 10 : pin.left - 10 - width;
+            top = pin.top + (pin.height - height) / 2;
+        } else if (side === 'bottom') {
+            left = pin.left + (pin.width - width) / 2;
+            top = pin.bottom + 10;
+        }
+        return { x: left, y: top, left, top, right: left + width, bottom: top + height, width, height };
+    }
+
+    function fit(rects, pin, bounds, obstacles, preferred = 'top') {
+        if (!Array.isArray(rects) || !valid(pin) || !valid(bounds)) return null;
+        const orderedSides = sides.includes(preferred) ? [preferred, ...sides.filter(side => side !== preferred)] : sides;
+        const occupied = (obstacles || []).filter(valid);
+        for (let level = rects.length - 1; level >= 0; level--) {
+            const source = rects[level];
+            if (!valid(source)) continue;
+            for (const side of orderedSides) {
+                const rect = candidate(source, pin, side);
+                if (inside(rect, bounds) && !occupied.some(other => overlaps(rect, other))) {
+                    return { level, side, rect, dx: rect.left - source.left, dy: rect.top - source.top };
+                }
+            }
+        }
+        return null;
+    }
+
+// care-map-focus.js L4-5
+ function isTap(start,end){return !!start&&start.id===end.id&&!start.multi&&!start.moved&&end.inside&&end.time-start.time<600&&Math.hypot(end.x-start.x,end.y-start.y)<10} // SOFTM-MAP-FOCUS-TOGGLE 날짜:20260914 : 지도 이동과 장누름을 전체보기 전환으로 오인하지 않도록 짧은 단일 포인터만 인정
+ function focusAction(active,mobile=false){return active?(mobile?'collapse-menu':'leave'):null} // SOFTM-MOBILE-ACCOUNT 날짜:20261219 : 모바일은 전체보기를 유지하고 도구만 접음
+// care-mobile-focus.js L4-6
+    function canCollapseToolbar({enabled, mode, collapsed, immersive, overlayOpen, filtersOpen, typeOpen}) {
+        return enabled && mode === 'map' && !collapsed && !immersive && !overlayOpen && !filtersOpen && !typeOpen;
+    }
+// care-detail-layout.js L112-115
+    function swipeStep(dx, dy, elapsed) {
+        if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.6) return null;
+        return dx < 0 ? 'next' : 'previous';
+    }
+// map-experience.js L49-78
+    function pickSearchScrollRow(rows, listRect, scrollState, horizontal = false) { // SOFTM-MOBILE-CAROUSEL 날짜:20261004 : 가로 카드의 가시 너비로 현재 기관을 선택
+        if (!rows.length) return null;
+        /** SOFTM-MOBILE-CAROUSEL START 날짜:20261004 : 가로 넘김에서 첫 기관만 선택되거나 화면 밖 기관으로 지도가 이동하지 않도록 판정 */
+        if (horizontal) {
+            let best = null, width = 0;
+            for (const row of rows) {
+                const rect = row.getBoundingClientRect();
+                if (rect.left >= listRect.right) break;
+                const visible = Math.min(rect.right, listRect.right) - Math.max(rect.left, listRect.left);
+                if (visible > width) { best = row; width = visible; }
+            }
+            return best;
+        }
+        /** SOFTM-MOBILE-CAROUSEL END */
+        /** SOFTM-LIST-YIELD START 날짜:20260916 : 지도 마커가 추가될 때마다 수천 카드의 레이아웃을 읽지 않고 보이는 구간에서 탐색을 끝냄 */
+        if (scrollState.scrollTop <= 2) return rows[0];
+        const visible = [];
+        for (const node of rows) {
+            const rect = node.getBoundingClientRect();
+            if (rect.top >= listRect.bottom) break;
+            if (rect.bottom > listRect.top) visible.push(node);
+        }
+        /** SOFTM-LIST-YIELD END */
+        const atStart = scrollState.scrollTop <= 2;
+        const atEnd = scrollState.scrollHeight > scrollState.clientHeight
+            && scrollState.scrollTop + scrollState.clientHeight >= scrollState.scrollHeight - 2;
+        if (atStart) return visible[0] || rows[0];
+        if (atEnd) return visible.at(-1) || rows.at(-1);
+        return visible.find(node => node.getBoundingClientRect().bottom > listRect.top + 55) || visible.at(-1) || null;
+    }
+// map-experience.js L646-656
+    function createSheetState() {
+        const states = ['focus', 'map', 'split', 'list'];
+        let state = 'split', previous = 'split';
+        return {
+            state: () => state,
+            set(next, remember = true) { if (states.includes(next) && next !== state) { if (remember) previous = state; state = next; } return state; },
+            drag(delta) { if (Math.abs(delta) < 45) return state; return this.set(states[Math.max(0, Math.min(states.length - 1, states.indexOf(state) + (delta < 0 ? 1 : -1)))]); },
+            toggle() { return this.set(state === 'list' ? 'split' : state === 'focus' ? 'map' : 'list'); },
+            back() { const next = previous; previous = state; state = next; return state; }
+        };
+    }
+// result-sort.js L16-20
+ function distance(a,b){
+  if(!a||!b||![a.lat,a.lng,b.lat,b.lng].every(Number.isFinite))return Infinity;
+  const r=x=>x*Math.PI/180,v=Math.sin(r(b.lat-a.lat)/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(r(b.lng-a.lng)/2)**2;
+  return 12742*Math.asin(Math.sqrt(Math.min(1,v)));
+ }
+// viewport-regions.js L6-6
+    const boundaryMargin = 0.005;
+// viewport-regions.js L25-32
+    function shouldTightenRegionFit(box, bounds, minimumRatio = 1.65) {
+        if (!Array.isArray(box) || box.length < 4 || !bounds) return false;
+        const sw = bounds.getSW(), ne = bounds.getNE();
+        const regionWidth = box[2] - box[0], regionHeight = box[3] - box[1];
+        const viewportWidth = ne.lng() - sw.lng(), viewportHeight = ne.lat() - sw.lat();
+        if (![regionWidth, regionHeight, viewportWidth, viewportHeight].every(value => Number.isFinite(value) && value > 0)) return false;
+        return viewportWidth / regionWidth >= minimumRatio && viewportHeight / regionHeight >= minimumRatio;
+    }
+// viewport-regions.js L60-70
+    function intersects(box, bounds, margin = boundaryMargin) {
+        if (!box) return true;
+        const sw = bounds.getSW(), ne = bounds.getNE();
+        return box[0] - margin <= ne.lng() && box[2] + margin >= sw.lng()
+            && box[1] - margin <= ne.lat() && box[3] + margin >= sw.lat();
+    }
+
+    function contains(bounds, point) {
+        const sw = bounds.getSW(), ne = bounds.getNE();
+        return point.lng >= sw.lng() && point.lng <= ne.lng() && point.lat >= sw.lat() && point.lat <= ne.lat();
+    }
