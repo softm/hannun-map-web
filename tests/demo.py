@@ -26,6 +26,18 @@ def check(browser, width, height, url):
     page.click("[data-mode=focus]")
     assert panel.is_hidden()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.click("#lookup button")
+    page.click("#results button:first-child")
+    assert "/directions/" in page.get_attribute("#route", "href")
+    page.click("#reverse")
+    page.wait_for_selector("#status:has-text('한눈로 12')")
+    for key, label in [("plain", "JSON"), ("gzip", "GZIP")]:
+        page.click("#" + key)
+        page.wait_for_selector(f"#status:has-text('{label} · 연습 데이터 2건')")
+    page.context.grant_permissions(["geolocation"])
+    page.context.set_geolocation({"latitude": 37, "longitude": 127})
+    page.click("#locate")
+    page.wait_for_selector("#status:has-text('37.00000')")
     assert not errors, errors
     print(width, height, status)
     page.close()

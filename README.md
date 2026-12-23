@@ -1,6 +1,6 @@
 # hannun-map-web
 
-한눈 지도 서비스에서 함께 사용하는 ES 모듈 모음입니다. 0.1.0 개발 범위는 화면 좌표 계산, 라벨 배치, 제스처, 시트 상태, 목록 선택, 거리 및 경계 판정입니다. 브라우저 전역, 지도 SDK, 외부 패키지 없이 동작합니다.
+한눈 지도 서비스에서 함께 사용하는 ES 모듈 모음입니다. 0.2.0은 위치·주소·길찾기·데이터 전송을 지원합니다. 기본 기능은 화면 좌표 계산, 라벨 배치, 제스처, 시트 상태, 목록 선택, 거리 및 경계 판정입니다. 브라우저 전역, 지도 SDK, 외부 패키지 없이 동작합니다.
 
 ## 실행
 
@@ -21,4 +21,19 @@ console.log(sheet.drag(-45)) // list
 
 [API 및 원본](docs/API.md) · [개발 지침](AGENTS.md) · [구현 계획](docs/PLAN.md)
 
-샘플은 가상 좌표를 사용합니다. 네이버 지도 연결과 위치 권한 요청은 후속 단계입니다. 패키지 발행과 자동 배포는 설정하지 않습니다.
+샘플은 기본적으로 가상 좌표를 사용합니다. 내 위치 버튼을 누를 때만 위치를 요청합니다. 실제 주소 변환은 등록된 웹 주소에서 공개 Client ID로 연결하세요. 서버 비밀키는 입력하지 마세요. 패키지 발행과 자동 배포는 설정하지 않습니다.
+
+## 0.2.0 주소 검색
+
+```js
+import { loadNaverSdk, createGeocoder, createDataLoader } from './src/index.mjs'
+
+async function connect(publicClientId) {
+  const maps = await loadNaverSdk({key:publicClientId})
+  const geocoder = createGeocoder(maps)
+  const data = createDataLoader({baseURL: new URL('./data/', document.baseURI)})
+  return {maps, geocoder, data}
+}
+```
+
+두 번째 원본 비교용 파일은 `node scripts/verify-origin.mjs ../dolbomhannun --phase2`로 확인합니다. [샘플 구현](examples/services.mjs)에서 요청 취소와 모바일 길찾기 연결 방법을 볼 수 있습니다.

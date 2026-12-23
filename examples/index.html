@@ -13,10 +13,30 @@ h1{font-size:clamp(24px,4vw,34px);margin:6px 0}p{margin:0 0 20px;color:#46616e}
 #safe{outline:2px dashed #007866;background:#1ab39310}
 nav{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0}button{border:1px solid #b9ccca;background:white;border-radius:10px;color:inherit;font:inherit;padding:8px 14px;cursor:pointer}
 button[aria-pressed=true]{color:white;background:#006c5c}output{font-weight:650}footer{color:#526a76;font-size:14px;margin-top:10px}
+section{border-top:1px solid #cad9db;margin-top:32px;padding-top:22px}
+input{font:inherit;border:1px solid #b9ccca;border-radius:9px;padding:9px;width:100%;min-width:0}
+.controls{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+.controls input{flex:1 1 180px}
+#status{display:block;background:#e3f1ed;padding:14px;border-radius:12px;overflow-wrap:anywhere}
+#results button{text-align:left;display:block;margin:8px 0;width:100%}
+a{color:#006c5c}summary{cursor:pointer}h2{margin:8px 0}
 </style>
 <main><small>HANNUN MAP WEB　/　01</small><h1>핀과 목록의 자리 찾기</h1>
 <p>가상 지도를 눌러 핀을 옮기거나 하단 패널을 위아래로 끌어 보세요.</p>
 <div id="map" tabindex="0" aria-label="가상 지도, 방향키로 핀 이동"><div id="safe"></div><div id="pin"></div><div id="label">한눈 공원</div><div id="panel">주변 장소 목록</div></div>
 <nav aria-label="패널 크기"><button data-mode="focus">집중</button><button data-mode="map">지도</button><button data-mode="split">분할</button><button data-mode="list">목록</button><button id="back">이전</button></nav>
-<output aria-live="polite"></output><footer>점선은 패널 여백을 제외한 표시 영역입니다. 핀은 선택한 위치에 유지됩니다. 지도 SDK와 실제 위치 정보는 사용하지 않습니다.</footer></main>
+<output aria-live="polite"></output><footer>점선은 패널 여백을 제외한 표시 영역입니다. 핀은 선택한 위치에 유지됩니다. 지도 SDK와 실제 위치 정보는 사용하지 않습니다.</footer>
+<section>
+<small>HANNUN MAP WEB　/　02</small>
+<h2>주소와 좌표 변환</h2>
+<p id="source">연습용 주소 2건 · 가상 좌표</p>
+<div class="controls"><button id="plain">JSON 읽기</button><button id="gzip">GZIP 읽기</button><button id="locate">내 위치 확인</button></div>
+<form class="controls" id="lookup"><input aria-label="주소" id="address" value="한눈로" required><button>주소 검색</button></form>
+<div id="results"></div>
+<div class="controls"><button id="reverse" disabled>선택 좌표를 주소로</button><a id="route" hidden>길찾기</a></div>
+<output id="status" aria-live="polite">주소를 검색하고 결과를 선택하세요.</output>
+<details><summary>네이버 지도 SDK 연결</summary>
+<p>등록된 웹 주소에서 공개 Client ID를 입력하세요. 연결 후 검색한 주소와 역변환할 좌표는 네이버로 전송됩니다. 내 위치는 화면에서만 확인합니다.</p>
+<form class="controls" id="sdk"><input id="key" aria-label="Client ID" placeholder="Client ID" required><button>연결</button></form>
+</details></section></main>
 <script type="module" src="./demo.mjs"></script></html>

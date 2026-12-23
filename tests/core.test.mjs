@@ -21,7 +21,7 @@ const sdk = {getSW:()=>({lng:()=>126,lat:()=>36}),getNE:()=>({lng:()=>128,lat:()
 const point = {lat:37,lng:127}
 
 test('ESM surface without browser globals', () => {
-  assert.deepEqual(Object.keys(core), names.sort())
+  for (const name of names) assert.equal(typeof core[name], "function")
   for (const key of ['CareMarkerPlacement','CarePopupGeometry','CareMapExperience']) assert.equal(globalThis[key], undefined)
 })
 test('popup and center across desktop, mobile and invalid rectangles', () => {

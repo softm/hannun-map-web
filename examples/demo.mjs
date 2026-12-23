@@ -50,3 +50,4 @@ for(const button of modes)button.onclick=()=>{sheet.set(button.dataset.mode);dra
 document.querySelector('#back').onclick=()=>{sheet.back();draw()}
 new ResizeObserver(draw).observe(map)
 draw()
+import './services.mjs'

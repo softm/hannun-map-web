@@ -3,7 +3,14 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
 const commit = '2999fb4e5936b258dcdab7e13b4df4c463086eb5'
-const ranges = [
+const phase2 = process.argv.includes('--phase2')
+const ranges = phase2 ? [
+  ['care-location.js',4,49],
+  ['care-navigation-link.js',3,21],
+  ['care-data.js',5,21],
+  ['naver-geocoder.js',19,47],
+  ['naver-geocoder.js',223,306]
+] : [
   ['care-popup-geometry.js', 3, 44],
   ['map-marker-placement.js', 3, 41],
   ['care-map-focus.js', 4, 5],
@@ -22,8 +29,8 @@ const original = ranges.map(([file, start, end]) => {
   const raw = execFileSync('git', ['-C', repo, 'show', commit + ':' + file], { encoding: 'utf8' })
   return '// ' + file + ' L' + start + '-' + end + '\n' + raw.split('\n').slice(start - 1, end).join('\n')
 }).join('\n') + '\n'
-if (process.argv[3] === '--print') process.stdout.write(original)
+if (process.argv.includes('--print')) process.stdout.write(original)
 else {
-  assert.equal(readFileSync(new URL('../tests/original.txt', import.meta.url), 'utf8'), original)
+  assert.equal(readFileSync(new URL(phase2 ? '../tests/phase2.txt' : '../tests/original.txt', import.meta.url), 'utf8'), original)
   console.log('Verified', ranges.length, 'source ranges at', commit)
 }
