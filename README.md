@@ -102,3 +102,4 @@ Optional shared road Directions adapter, visit PDF report, saved order handles a
 
 0.4.27 adds comparison highlights, PDF row emphasis and exact straight-line visit ordering through 16 stops.
 0.4.28 adds optional saved cards and compares up to three road ETAs. Roll back with the complete 0.4.27 manifest.
+0.4.29 keeps the saved action dock independent of desktop sidebar relocation.

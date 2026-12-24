@@ -57,7 +57,7 @@ export function renderComparisonTable(host,{items=[],fields=[],showDifferences=f
 }
 
 // This component lives inside the existing map/section; no additional data store.
-export function mountSavedWorkspace(host,{savedCards=false,onClear,onFind,onCompare,onSync,onShare,onRoute,onReport,collections=[],onCollection,label='담은 장소',empty='담은 장소가 없습니다.'}={}){
+export function mountSavedWorkspace(host,{savedCards=false,mapRoot,onClear,onFind,onCompare,onSync,onShare,onRoute,onReport,collections=[],onCollection,label='담은 장소',empty='담은 장소가 없습니다.'}={}){
  if(!host?.ownerDocument)throw TypeError('saved host required')
  const doc=host.ownerDocument,node=doc.createElement('section');node.className='hn-saved-workspace';node.hidden=true
  const title=doc.createElement('strong');title.textContent=label
@@ -79,7 +79,7 @@ export function mountSavedWorkspace(host,{savedCards=false,onClear,onFind,onComp
  if(onSync)btn('refresh','계정 동기화',onSync)
  const share=onShare?btn('share','공유',onShare):null
  const route=onRoute?btn('directions','방문 경로',onRoute):null
- const panel=savedCards&&host.closest('.hn-panel')
+ const panel=savedCards&&(mapRoot?.querySelector('.hn-panel')??host.closest('.hn-panel'))
  const dock=doc.createElement('div')
  const clear=onClear?btn('trash','비교함 비우기',onClear):null
  if(panel){
