@@ -14,3 +14,11 @@ test('shared view takes precedence only on valid list URLs',()=>{
   }
   assert.equal(resolveListView('invalid','rows'),'rows')
 })
+
+test('0.4.2 public API remains available and font assets are identifiable',async()=>{
+  const previous=JSON.parse(readFileSync(new URL('../release/0.4.2.json',import.meta.url)))
+  const current=await import('../src/index.mjs')
+  for(const name of previous.publicExports)assert.equal(typeof current[name],'function',name)
+  assert.equal(readFileSync(new URL('../src/pretendard-variable.woff2',import.meta.url)).subarray(0,4).toString(),'wOF2')
+  assert.match(readFileSync(new URL('../src/pretendard-license.txt',import.meta.url),'utf8'),/SIL OPEN FONT LICENSE/i)
+})

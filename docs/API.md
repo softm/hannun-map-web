@@ -230,3 +230,9 @@ without workspaceLayout keep their previous styles. An additional instance
 method `syncMapType()` refreshes the layer button's pressed state and root
 `data-map-type` after a host asynchronously replaces or initializes its adapter.
 The method does not change map type, fetch tiles, or persist anything.
+
+## 0.4.3 workspace design refinement
+- Optional workspaceLayout uses locally hosted Pretendard Variable 1.3.9 (45–920, font-display: swap); theme.font still overrides it. Legacy layouts retain their font. Vendor both src/pretendard-variable.woff2 and src/pretendard-license.txt.
+- menu item optional icon: workspace menus render the semantic mapIcon plus accessible text. New names: phone, directions, bed, users, price, info.
+- .hn-metric[data-tone=accent|muted] is optional styling; the host owns actual data. Detail actions respect hidden unavailable actions.
+- Mobile focus marker/detail uses partial sheet; list selection retains larger reading detail; explicit expand uses full viewport.

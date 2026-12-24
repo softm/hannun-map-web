@@ -71,9 +71,9 @@
       "gitBlob": "2070338ec9da50e0aea414c2dca192bb2685f5cd"
     },
     "src/icons.mjs": {
-      "bytes": 1494,
-      "sha256": "1fc70650b63188141cfe2766dbc779026b4a2f85ecf890c398c150a83b2d125f",
-      "gitBlob": "d3fd0b04b85cb712fa60ca296d8f9e425356f238"
+      "bytes": 2049,
+      "sha256": "d9d318bb213c2267bed80cb913f73eb0dad0712f4468f826d8d0d2494b288c59",
+      "gitBlob": "9c84edd7e559408877b3ead4156272d7f5dc635d"
     },
     "src/index.mjs": {
       "bytes": 735,
@@ -115,6 +115,16 @@
       "sha256": "4730aa9282f1d5339ae825c7b9157d2dda17b8c651adb64cb8ec85f2c5c04e0e",
       "gitBlob": "312030b99d6850a1a9429a0d87dc93dabdbae6e7"
     },
+    "src/pretendard-license.txt": {
+      "bytes": 4418,
+      "sha256": "d31ddd9f2bed32fd7e302a205cf2380ba0de6529152d239ef99cfb6f261bfc04",
+      "gitBlob": "c0592ca0072da4537bdc064eb935d88e9bb4361d"
+    },
+    "src/pretendard-variable.woff2": {
+      "bytes": 2057688,
+      "sha256": "9599f12fd42fc0bce1cd50b47a0c022e108d7aa64dd0d1bb0ed44f3282d900b4",
+      "gitBlob": "49c54b5152a184a243e85f7281ed338b6569987e"
+    },
     "src/requests.mjs": {
       "bytes": 1476,
       "sha256": "98a635858f6685824e138eae522faca0c4565bbb6449f2dde64f52d98e0052c6",
@@ -141,14 +151,14 @@
       "gitBlob": "0da8302dfba18fa491b0b0beac9a16b954b62fc8"
     },
     "src/ui.css": {
-      "bytes": 31770,
-      "sha256": "cfb612103a094e0d137572917c982c2baecb2ca5f99f057189aa343c08436273",
-      "gitBlob": "fcaf24b26529e77f26007bcfb70c1f0f78c6a0e1"
+      "bytes": 33651,
+      "sha256": "039ee557097c7cef868273e387c425f093d6d0be9cbfd81f6491d61580ef13f4",
+      "gitBlob": "ec05dc9855223884bd71d96cf1668f8e0a62564f"
     },
     "src/ui.mjs": {
-      "bytes": 36071,
-      "sha256": "29a7fc356af81032d2b45c606d9ad3d5e040ab8359064a1dd307b5a5f0618837",
-      "gitBlob": "e50b6887887abd0cfb696bd485e25ab95a8a3363"
+      "bytes": 36143,
+      "sha256": "0fb257a9f56178d58b48d7b40436f4712ba3f48efda5f098a3204908a765c888",
+      "gitBlob": "7f076d96f0694814b8e975c47c4990f8fcc53021"
     }
   }
 }

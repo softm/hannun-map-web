@@ -398,3 +398,32 @@
  [data-layout=workspace] .hn-detail-actions :is(button,a){min-height:32px}
  [data-layout=workspace] .hn-bar{padding:4px 7px}
 }
+
+/* 0.4.3 workspace typography: pinned official Pretendard 1.3.9, local asset.
+   Only opt-in workspaces request the font; legacy hosts retain their stack. */
+@font-face {
+ font-family:"Hannun Pretendard";font-style:normal;font-weight:45 920;
+ font-display:swap;src:url("./pretendard-variable.woff2") format("woff2");
+}
+[data-layout=workspace]{--hn-font:"Hannun Pretendard","Pretendard Variable",Pretendard,"Noto Sans CJK KR","Malgun Gothic",sans-serif}
+[data-layout=workspace] .hn-metric small{display:flex;align-items:center;gap:5px}
+[data-layout=workspace] .hn-metric small svg{width:16px;height:16px;flex:none}
+[data-layout=workspace] .hn-metric[data-tone=accent]{background:color-mix(in srgb,var(--hn-accent) 10%,var(--hn-surface))}
+[data-layout=workspace] .hn-metric[data-tone=muted]{background:color-mix(in srgb,var(--hn-text) 5%,var(--hn-surface))}
+[data-layout=workspace] .hn-menu button{display:flex;align-items:center;gap:9px;min-height:44px}
+[data-layout=workspace] .hn-menu button svg{width:20px;height:20px;flex:none}
+[data-layout=workspace] .hn-detail-actions :is(button,a) svg{width:19px;height:19px;flex:none}
+[data-layout=workspace] .hn-detail-actions [hidden]{display:none!important}
+@media(min-width:1001px){
+ [data-layout=workspace] .hn-sidebar-controls{gap:6px;padding:8px 12px 4px}
+ [data-layout=workspace] .hn-tools{padding-block:4px}
+ [data-layout=workspace] .hn-row .hn-metric{padding:8px 10px;gap:2px}
+ [data-layout=workspace] .hn-bar{padding:8px 12px}
+}
+@media(max-width:1000px) and (orientation:portrait){
+ [data-layout=workspace][data-mode=map][data-sheet=focus] .hn-hud button{min-width:46px;min-height:46px}
+ [data-layout=workspace] .hn-bottomnav button svg{width:23px;height:23px}
+}
+@media(max-width:1000px) and (orientation:landscape) and (max-height:600px){
+ [data-layout=workspace] .hn-detail-actions :is(button,a) svg{width:15px;height:15px}
+}

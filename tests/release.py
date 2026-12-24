@@ -73,11 +73,15 @@ with sync_playwright() as p:
     workspace_root=workspace_page.locator('[data-layout=workspace]')
     expect(workspace_root).to_have_attribute('data-map-type','normal')
     layer=workspace_page.locator('[data-action=layers]')
-    layer.click()
-    expect(workspace_root).to_have_attribute('data-map-type','hybrid')
-    expect(layer).to_have_attribute('aria-pressed','true')
-    layer.click()
-    expect(workspace_root).to_have_attribute('data-map-type','normal')
+    for _ in range(3):
+        layer.click()
+        expect(workspace_root).to_have_attribute('data-map-type','hybrid')
+        expect(layer).to_have_attribute('aria-pressed','true')
+        layer.click()
+        expect(workspace_root).to_have_attribute('data-map-type','normal')
+        expect(layer).to_have_attribute('aria-pressed','false')
+    assert workspace_page.evaluate("""async()=>{const face=await document.fonts.load('700 16px "Hannun Pretendard"','휴양림한눈');return face.some(f=>f.status==='loaded')}""")
+    assert 'Hannun Pretendard' in workspace_root.evaluate('(el)=>getComputedStyle(el).fontFamily')
     assert workspace_page.locator('.hn-toggle').bounding_box()['width']>=44
     workspace_page.locator('.hn-row').first.click()
     assert workspace_page.locator('.hn-detail').bounding_box()['width']<=560
