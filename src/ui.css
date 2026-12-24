@@ -639,3 +639,13 @@ button.hn-comparison-title{border:0;background:none;padding:0;text-decoration:un
 .hn-detail-catalog dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .hn-detail-catalog p,.hn-detail-catalog a{font-size:13px;line-height:1.5}
 .hn-detail-catalog .hn-detail-tool-bar:empty{display:none}
+
+.hn-discovery form.hn-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+.hn-fields label{display:grid;gap:5px;min-width:0;font-size:14px;font-weight:600}
+.hn-fields input,.hn-fields select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:7px;border:1px solid #a8c3bc;border-radius:9px;background:white;color:#183a37;font:inherit}
+.hn-fields button[type=submit]{grid-column:1/-1}
+.hn-photo-album .hn-photo-grid{display:block;columns:2;column-gap:10px}
+.hn-photo-album .hn-photo-grid button{width:100%;break-inside:avoid;display:inline-grid;margin-bottom:10px}
+.hn-photo-album .hn-photo-grid img{height:auto;aspect-ratio:auto;object-fit:contain}
+[data-hannun-map] button.hn-denied{position:relative}
+[data-hannun-map] button.hn-denied::after{content:"!";position:absolute;right:0;top:0;border-radius:50%;background:#ae301d;color:white;font:bold 13px/18px sans-serif;width:18px;text-align:center}

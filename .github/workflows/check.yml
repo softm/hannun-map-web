@@ -20,7 +20,7 @@ jobs:
       - run: npm test
       - run: npm run bench
       - run: npm run check:release
-      - run: node scripts/verify-vendor.mjs release/0.4.15.json .
+      - run: node scripts/verify-vendor.mjs release/0.4.16.json .
   demo:
     strategy:
       fail-fast: false

@@ -40,11 +40,21 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
          head.append(el('strong',name+' 사진'),close)
          const choices=el('div'),grid=el('div')
          choices.className='hn-photo-choices';grid.className='hn-photo-grid'
+         let observer
+         const more=el('button','사진 더 보기')
+         more.type='button'
          function select(category){
+           observer?.disconnect()
+           let limit=10,seen=0
+           function append(){
+           seen=0
+           const start=grid.children.length
            grid.replaceChildren()
            for(const b of choices.children)b.setAttribute('aria-pressed',String(b.value===category))
            entries.forEach(({src,label,category:group},i)=>{
              if(category&&category!==group)return
+             seen++
+             if(seen<=start||seen>limit)return
              const tile=el('button'),thumb=el('img')
              tile.type='button';thumb.loading='lazy';thumb.alt=''
              thumb.referrerPolicy='no-referrer';thumb.onerror=()=>thumb.remove()
@@ -52,12 +62,21 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
              tile.onclick=()=>{opener=tile;show(i);expand()}
              grid.append(tile)
            })
+           more.hidden=seen<=limit
+           if(more.hidden)observer?.disconnect()
+           }
+           more.onclick=()=>{limit+=10;append()}
+           append()
+           if(!more.hidden&&win.IntersectionObserver){
+             observer=new win.IntersectionObserver(events=>{if(events.some(e=>e.isIntersecting)&&!more.hidden)more.click()},{root:album})
+             observer.observe(more)
+           }
          }
          for(const key of ['',...new Set(entries.map(p=>p.category))]){
            const b=el('button',(key||'전체')+' '+entries.filter(p=>!key||p.category===key).length)
            b.type='button';b.value=key;b.onclick=()=>select(key);choices.append(b)
          }
-         album.append(head,choices,grid);root.append(album);select('')
+         album.append(head,choices,grid,more);root.append(album);select('')
          album.onclose=()=>{if(root.isConnected)all.focus({preventScroll:true})}
        }
        album.showModal()

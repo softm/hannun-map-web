@@ -85,3 +85,4 @@ Optional shared road Directions adapter, visit PDF report, saved order handles a
 0.4.13 · 카드 사진 옵션 추가 및 확대 직후 방향키 이동 수정.
 0.4.14 · 시군구 선택, 주소·음성 검색, 분류별 사진 모아보기, 설치 및 웹 업데이트 안내를 선택적으로 연결할 수 있습니다.
 0.4.15 · 선택형 상세 카탈로그와 항목별 사진·속성을 지연 로드하는 mountDetailCatalog 추가.
+0.4.16 · 선택형 입력 폼과 위치 권한 안내, 사진 열 배치와 10개 단위 추가 표시.

@@ -306,3 +306,8 @@ collapse on failure. Arrow keys work from the viewer's initial close button.
 ### 0.4.15
 
 mountDetailCatalog(host,{title,load,source,sourceLabel,empty,failure}) returns a details element. First expansion awaits load() returning {items,note}. Each item has a label, fields as [name,formattedValue] pairs with caller-defined units, and optional mountDetailTools photos. Zero items or errors show text and allow retry on reopen. HTTPS source only. Replacing the host discards pending results. Additive opt-in with no changes to existing detail calls.
+
+### 0.4.16
+
+mountFieldDialog(doc,{title,fields,submitLabel,onSubmit}) renders native inputs or selects from key, label and optional [value,label] options. Numeric min and max are inclusive in caller units. Valid submission passes string values. Returns dialog, inputs, content, submit, open, close and destroy. No application rules or requests.
+mountLocationHelp(button,retry) observes permission when supported, with setDenied(boolean) for host errors, close and destroy. No location request until explicit retry. Both APIs are opt-in. Photo grids append ten images at a time and preserve original proportions.
