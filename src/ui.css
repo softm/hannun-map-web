@@ -612,3 +612,8 @@ button.hn-comparison-title{border:0;background:none;padding:0;text-decoration:un
 .hn-photo-viewer .hn-photo-gallery img{height:calc(95vh - 162px);height:calc(95dvh - 162px);max-height:none;object-fit:contain;cursor:zoom-out}
 .hn-photo-viewer .hn-photo-gallery a{color:#a4e5d9}
 .hn-photo-viewer button{min-height:42px;padding:6px 14px;background:white;color:#103931;border-radius:9px}
+[data-hannun-map] .hn-row .hn-card-photo{display:none}
+[data-hannun-map][data-view=cards] .hn-row .hn-card-photo{display:block;width:100%;height:112px;object-fit:cover;border-radius:8px}
+@media(max-width:1000px){
+ [data-hannun-map][data-mode=map][data-sheet=split] .hn-row .hn-card-photo{display:none}
+}

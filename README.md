@@ -82,3 +82,4 @@ Opt-in desktop header/sidebar composition, slim non-modal detail, map status ove
 Optional shared road Directions adapter, visit PDF report, saved order handles and badge, detail tools and photo gallery. See [API](docs/API.md).
 0.4.11 · 상세 사진별 설명과 출처를 지원합니다. 기존 URL 배열도 호환됩니다. 도로 조회 실패 시 보고서에 직선거리만 표시합니다.
 0.4.12 · 사진 확대창과 가로 스와이프, 방향키, WebView 뒤로가기를 지원합니다.
+0.4.13 · 카드 사진 옵션 추가 및 확대 직후 방향키 이동 수정.

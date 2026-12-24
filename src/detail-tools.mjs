@@ -35,7 +35,7 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
      const dialog=el('dialog'),close=el('button','닫기')
      if(typeof dialog.showModal!=='function')return
      dialog.className='hn-photo-viewer'
-     dialog.onkeydown=e=>{if(e.key==="Escape")e.stopPropagation()}
+     dialog.onkeydown=e=>{if(e.key==="Escape")e.stopPropagation();else if(!gallery.contains(e.target))gallery.onkeydown(e)}
      dialog.setAttribute('aria-label',name+' 사진 크게 보기')
      close.type='button';close.autofocus=true
      close.onclick=()=>dialog.close()

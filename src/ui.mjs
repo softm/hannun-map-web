@@ -533,6 +533,18 @@ export function mountMapUI(host, {
         b.dataset.id=row.id
         b.className='hn-row'
         fill(b,row,card)
+        const photoURL=options.cardPhoto?.(row)
+        if(photoURL){
+          let url
+          try{url=new URL(photoURL)}catch{}
+          if(url?.protocol==='https:'&&!url.username&&!url.password){
+            const image=doc.createElement('img')
+            image.className='hn-card-photo';image.alt=''
+            image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer'
+            image.onerror=()=>image.remove()
+            image.src=url.href;b.append(image)
+          }
+        }
         buttons.set(row.id,b)
         if(options.rowAction||options.favoriteAction||options.savedOrder){
           const wrap=doc.createElement('div');wrap.className='hn-row-wrap';wrap.dataset.id=row.id;wrap.append(b)
