@@ -1,10 +1,11 @@
+import {renderBriefing} from './report.mjs'
 import {createThumbnail} from './detail-tools.mjs'
 import {createSavedOrderHandle} from './saved-order.mjs'
 import {mapIcon} from './icons.mjs'
 
 // Semantic table keeps a fixed attribute column and facility headers. Domain
 // values, links, comparison limits and persistence are supplied by the host.
-export function renderComparisonTable(host,{items=[],fields=[],showDifferences=false,image,id=row=>row.id,name=row=>row.name,badge=()=>'',onRemove,onSelect,onMove,empty='비교할 장소를 담아 주세요.',valueText=v=>v==null||String(v).trim()===''?'정보 없음':String(v)}={}){
+export function renderComparisonTable(host,{items=[],fields=[],showDifferences=false,briefing,image,id=row=>row.id,name=row=>row.name,badge=()=>'',onRemove,onSelect,onMove,empty='비교할 장소를 담아 주세요.',valueText=v=>v==null||String(v).trim()===''?'정보 없음':String(v)}={}){
  if(!host?.ownerDocument)throw TypeError('comparison host required')
  const doc=host.ownerDocument,scroll=[host.scrollLeft,host.scrollTop]
  const el=(tag,cls,txt)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=String(txt);return n}
@@ -53,6 +54,7 @@ export function renderComparisonTable(host,{items=[],fields=[],showDifferences=f
    button.onclick=()=>apply(button.getAttribute('aria-pressed')!=='true')
    host.replaceChildren(bar,table)
  }else host.replaceChildren(table)
+ if(briefing)host.append(renderBriefing(doc,briefing))
  host.scrollLeft=scroll[0];host.scrollTop=scroll[1]
 }
 
@@ -95,8 +97,16 @@ export function mountSavedWorkspace(host,{savedCards=false,mapRoot,onClear,onFin
  }
  const msg=doc.createElement('p');msg.className='hn-saved-empty';msg.textContent=empty
  node.append(heading,...(choices.length?[tabs]:[]),actions,msg);host.append(node)
- function update({active=false,savedCount=0,compareCount=0,selected,counts={},emptyText=empty}={}){
+ let brief
+ function update({briefing,active=false,savedCount=0,compareCount=0,selected,counts={},emptyText=empty}={}){
    node.hidden=dock.hidden=!active
+   const expanded=brief?.open
+   brief?.remove()
+   if(active&&panel&&savedCount&&briefing){
+     brief=renderBriefing(doc,briefing)
+     brief.open=!!expanded
+     dock.prepend(brief)
+   }
    if(clear)clear.disabled=!compareCount
    for(const sync of choices)sync(selected,counts)
    count.textContent=' '+savedCount+'곳';msg.hidden=savedCount!==0;msg.textContent=emptyText
