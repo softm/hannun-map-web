@@ -94,3 +94,14 @@ export function diffMarkers(before,after) {
   for(const key of before.keys()) if(!after.has(key)) remove.push(key)
   return {add,update,remove}
 }
+
+// Opt-in visual policy: category keys are service-owned, visual tokens are safe.
+export function facilityMarkerStyle({category='',name='',zoom=0,nationwideZoom=7,selected=false,single=true,palette={}}={}){
+  const allowed=['blue','green','purple','amber','gray','teal']
+  const shapes=['circle','rounded','square']
+  const custom=Object.hasOwn(palette,category)?palette[category]:{}
+  return {color:allowed.includes(custom?.color)?custom.color:'teal',
+    shape:shapes.includes(custom?.shape)?custom.shape:'circle',
+    symbol:single?String(custom?.symbol||'●').slice(0,3):'',
+    label:single&&(selected||zoom>nationwideZoom)?String(name):''}
+}

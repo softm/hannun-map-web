@@ -242,3 +242,8 @@ The method does not change map type, fetch tiles, or persist anything.
 - `dependentOptions(rows, choices, classify, {allLabel})`: 상위 지역 등으로 제한한 데이터에서 실제 하위 선택지 및 건수 계산. 없는 분류는 제외.
 - `fitPointView(points,{width,height,padding,minZoom,maxZoom})`: 유효 좌표의 경계를 화면에 맞춰 지도 중심/줌 계산. 빈 좌표는 null.
 - `openMapReport(document,{title,items,fields,note,comparison})`: 서비스의 사실 기반 필드만 표시, 보고서 미리보기 및 브라우저 인쇄/PDF 저장. 서버 전송 없음. Android 인쇄 지원은 호스트에 따름.
+
+### 0.4.5 시설 마커·위치 확대·직접 PDF
+- `facilityMarkerStyle({category,name,zoom,nationwideZoom,selected,single,palette})`: 검증된 색상/모양 토큰, 개별 시설 기호 및 라벨. 전국 기준보다 확대되면 단일 시설명을 기본 표시하며 클러스터에는 개수를 유지한다. 서비스가 팔레트를 제공하고 어댑터가 토큰 변경도 diff 대상에 포함한다.
+- `currentLocationView({lat,lng},currentZoom,{minZoom=13,maxZoom=17})`: 위치 마커 표시와 별도로 명시적 현위치 요청의 중심/줌 계산. 기존 확대가 더 깊으면 유지.
+- `createMapReportPdf(document,report)`: 로컬 폰트 기반 A4 페이지 이미지 PDF File 생성. 텍스트 선택이 아닌 이미지형 PDF이며 네트워크 요청 없음. `openMapReport`의 버튼은 PDF 파일 직접 다운로드; 파일 공유 API 지원 시 다운로드 이후 공유 선택창 제공.

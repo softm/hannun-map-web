@@ -14,3 +14,9 @@ export function fitPointView(points,{width=640,height=480,padding=90,minZoom=4,m
   const zoom=Math.max(minZoom,Math.min(maxZoom,Math.floor(Math.log2(Math.min(w/Math.max(1e-10,(right-left)*256),h/Math.max(1e-10,(bottom-top)*256))))))
   return {center:{lng:(left+right)/2*360-180,lat:Math.atan(Math.sinh(Math.PI*(1-top-bottom)))*180/Math.PI},zoom}
 }
+
+// Explicit current-location action centers a neighborhood without zooming out.
+export function currentLocationView(point,currentZoom=0,{minZoom=13,maxZoom=17}={}){
+  if(!point||!Number.isFinite(point.lat)||!Number.isFinite(point.lng)||Math.abs(point.lat)>85||Math.abs(point.lng)>180)return null
+  return {center:{lat:point.lat,lng:point.lng},zoom:Math.min(maxZoom,Math.max(minZoom,Number.isFinite(currentZoom)?currentZoom:0))}
+}

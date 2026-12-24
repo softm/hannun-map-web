@@ -54,3 +54,6 @@ fallbackBack은 WebView.canGoBack 확인 또는 기존 앱 종료 확인 정책�
 | 광고/예약 | 기존 광고 SDK/인앱 업데이트/예약앱/전화/길찾기 외부 intent 변화 없음 |
 
 공통 browser tests/webview.py는 Android형 UA, CDP 터치 및 주입 geometry, same-tab 문서 이동을 테스트한다. 실제 기기, IME, native back dispatcher, 생체/SNS 인증, WebView 버전별 API 호환성의 증거는 아니다.
+
+## 0.4.5 보고서 파일 다운로드 및 카카오톡 공유
+웹은 `HannunReportNative.postMessage(JSON.stringify({type:"saveAndSharePdf",name,base64}))`를 우선 사용하며, 이전 호스트의 `window.HannunReportHost.saveAndSharePdf(filename,pdfBase64)`도 지원한다. 공통 Android 모듈의 선택형 HannunReportShare를 Activity 생성 시 등록하고 신뢰 origin WebView에 attach한다. 앱은 trusted origin allowlist를 적용한 WebView 메시지 브리지로 이 이름을 구현해야 한다. 임의 외부 URL의 JS 호출을 허용하지 않는다. filename은 basename만 허용, 확장자는 .pdf, base64 디코딩 및 PDF 헤더/최대 파일 크기 검증 후 앱 전용 임시 저장소 또는 사용자 다운로드 폴더에 저장한다. 파일 URI를 노출하지 않고 FileProvider/MediaStore content URI, FLAG_GRANT_READ_URI_PERMISSION, ACTION_SEND application/pdf 사용. 카카오톡(com.kakao.talk)이 설치되어 있으면 사용자 요청으로 해당 앱 공유 화면을 열고, 없으면 Android 공유 선택창으로 대체한다. 수신자 선택 및 전송은 사용자가 수행한다. 저장 실패는 false를 반환하거나 오류를 사용자에게 표시한다. 호스트 미지원 시 브라우저 파일 다운로드 및 Web Share files 지원 여부에 따른 공유를 사용한다. WebView 네이티브 브리지 구현, 설치 APK 및 실제 카카오톡은 별도 검증 대상이다.
