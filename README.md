@@ -84,3 +84,4 @@ Optional shared road Directions adapter, visit PDF report, saved order handles a
 0.4.12 · 사진 확대창과 가로 스와이프, 방향키, WebView 뒤로가기를 지원합니다.
 0.4.13 · 카드 사진 옵션 추가 및 확대 직후 방향키 이동 수정.
 0.4.14 · 시군구 선택, 주소·음성 검색, 분류별 사진 모아보기, 설치 및 웹 업데이트 안내를 선택적으로 연결할 수 있습니다.
+0.4.15 · 선택형 상세 카탈로그와 항목별 사진·속성을 지연 로드하는 mountDetailCatalog 추가.

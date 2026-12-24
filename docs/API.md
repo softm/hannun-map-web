@@ -302,3 +302,7 @@ collapse on failure. Arrow keys work from the viewer's initial close button.
 - mountSearchTools(document,{search,onPlace,onVoice}) exposes open(initialText,listen), close and destroy. Voice runs only on an explicit user action. No audio or recognition results persisted by this module.
 - photoCategory(label,rules,fallback) evaluates ordered [category,predicate] pairs. mountDetailTools accepts optional photoGrid and photos[].category. Back closes the viewer, then the grid, then the detail.
 - mountPwaGuide(document,{registration,notify}) accepts a service worker registration or promise and exposes open, close and destroy. Host handles HN_ACTIVATE_UPDATE with skipWaiting. Only an explicit activation request reloads on controllerchange. Existing installations without that message handler need all old tabs closed once.
+
+### 0.4.15
+
+mountDetailCatalog(host,{title,load,source,sourceLabel,empty,failure}) returns a details element. First expansion awaits load() returning {items,note}. Each item has a label, fields as [name,formattedValue] pairs with caller-defined units, and optional mountDetailTools photos. Zero items or errors show text and allow retry on reopen. HTTPS source only. Replacing the host discards pending results. Additive opt-in with no changes to existing detail calls.

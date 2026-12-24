@@ -631,3 +631,11 @@ button.hn-comparison-title{border:0;background:none;padding:0;text-decoration:un
 .hn-photo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:10px}
 .hn-photo-grid button{display:grid;gap:7px;font-size:14px;align-content:start;text-align:left;padding:5px;overflow-wrap:anywhere}
 .hn-photo-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:7px}
+
+.hn-detail-catalog{margin:12px 0;padding:10px;border:1px solid var(--hn-line,#ccdcd8);border-radius:10px;overflow-wrap:anywhere}
+.hn-detail-catalog summary{font-weight:700;cursor:pointer;padding:6px;color:var(--hn-primary)}
+.hn-detail-catalog select{box-sizing:border-box;width:100%;min-height:44px;border:1px solid #a5bbb5;border-radius:8px;background:white;color:#193b32;font:inherit}
+.hn-detail-catalog dl{display:grid;grid-template-columns:auto 1fr;gap:5px 10px}
+.hn-detail-catalog dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.hn-detail-catalog p,.hn-detail-catalog a{font-size:13px;line-height:1.5}
+.hn-detail-catalog .hn-detail-tool-bar:empty{display:none}
