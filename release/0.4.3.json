@@ -141,14 +141,14 @@
       "gitBlob": "0da8302dfba18fa491b0b0beac9a16b954b62fc8"
     },
     "src/ui.css": {
-      "bytes": 28957,
-      "sha256": "02b26d27213c59b203705fe510cdcd1061a19c87582a0b0e9e7a3a8f0d54da35",
-      "gitBlob": "2a71a58aaf542c4aafc93336d287fb22fa56b7b3"
+      "bytes": 31770,
+      "sha256": "cfb612103a094e0d137572917c982c2baecb2ca5f99f057189aa343c08436273",
+      "gitBlob": "fcaf24b26529e77f26007bcfb70c1f0f78c6a0e1"
     },
     "src/ui.mjs": {
-      "bytes": 35894,
-      "sha256": "474cd5eca34d974fd09333757269d562e7bc8c27a5fe9e7279aca954109ca226",
-      "gitBlob": "88cfe235d500f70f2d6d3906e64d3f9fc9b9a306"
+      "bytes": 36071,
+      "sha256": "29a7fc356af81032d2b45c606d9ad3d5e040ab8359064a1dd307b5a5f0618837",
+      "gitBlob": "e50b6887887abd0cfb696bd485e25ab95a8a3363"
     }
   }
 }

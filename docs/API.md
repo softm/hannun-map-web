@@ -221,3 +221,12 @@ The sample CI installs Korean fonts and captures details as well as maps/menus.
 ### 0.4.3: desktop workspace composition (opt-in)
 
 Pass `workspaceLayout: {header, sidebarTop, sidebarExtra, mapInfo, detailActions}` with `interactionProfile: 'hannun'`. Each supplied value is a service-owned DOM node. The first three nodes and the original search form move into desktop header/sidebar slots on widths above 1000px; the original nodes return on mobile or destroy, preserving listeners. `mapInfo` and `detailActions` occupy dedicated map and detail slots (map info hidden on mobile). The host must fill its available viewport, with no outer max-width or fixed minimum height. `theme['detail-width']` optionally overrides the responsive detail width. Default 0.4.2 layout remains unchanged when omitted. Metric cards use `.hn-card-metrics`, `.hn-metric`; card content is service-owned and must not contain nested buttons. The non-modal detail remains independently scrollable. The SDK adapter rejects non-finite or implausibly distant inverse-projection results during camera transitions; this is a defensive correction, not a guarantee against network tile outages.
+
+### Workspace visual refinement (0.4.3 draft)
+The opt-in workspace now uses consistent 44–48px control targets, stronger
+card hierarchy, a Korean-first font fallback (no network font request), and
+a desktop detail panel inset that preserves the map chrome. Existing profiles
+without workspaceLayout keep their previous styles. An additional instance
+method `syncMapType()` refreshes the layer button's pressed state and root
+`data-map-type` after a host asynchronously replaces or initializes its adapter.
+The method does not change map type, fetch tiles, or persist anything.

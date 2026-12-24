@@ -70,6 +70,15 @@ with sync_playwright() as p:
     workspace_page.goto(url+'&workspace=1')
     workspace_page.wait_for_function('window.sampleUI')
     expect(workspace_page.locator('.hn-panel .hn-search')).to_be_visible()
+    workspace_root=workspace_page.locator('[data-layout=workspace]')
+    expect(workspace_root).to_have_attribute('data-map-type','normal')
+    layer=workspace_page.locator('[data-action=layers]')
+    layer.click()
+    expect(workspace_root).to_have_attribute('data-map-type','hybrid')
+    expect(layer).to_have_attribute('aria-pressed','true')
+    layer.click()
+    expect(workspace_root).to_have_attribute('data-map-type','normal')
+    assert workspace_page.locator('.hn-toggle').bounding_box()['width']>=44
     workspace_page.locator('.hn-row').first.click()
     assert workspace_page.locator('.hn-detail').bounding_box()['width']<=560
     workspace_page.screenshot(path='.screenshots/workspace-2048x1071-detail.png')

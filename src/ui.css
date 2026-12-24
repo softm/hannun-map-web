@@ -358,3 +358,43 @@
  [data-layout=workspace][data-mode=map]:not([data-menu=true]) .hn-filterrow{display:flex}
  [data-layout=workspace][data-mode=map]:not([data-menu=true]) .hn-filterrow button:not([data-action=layers]){display:none}
 }
+
+/* Workspace visual parity pass: controls retain 44px hit targets and the
+   detail/list scroll surfaces remain independent. Scoped to opt-in workspaces. */
+[data-layout=workspace]{--hn-font: "Pretendard Variable",Pretendard,"Noto Sans CJK KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+[data-layout=workspace] .hn-toggle{display:grid;place-items:center;min-width:48px;min-height:48px;padding:0;background:var(--hn-tint);color:var(--hn-primary)}
+[data-layout=workspace] :is(.hn-hud,.hn-share,.hn-filterrow) svg{width:24px;height:24px}
+[data-layout=workspace] .hn-segment button{font-weight:750}
+[data-layout=workspace] .hn-filterrow [data-action=layers][aria-pressed=true]{background:var(--hn-primary);color:white;border-color:white}
+[data-layout=workspace] .hn-bar strong{font-size:18px;font-weight:750}
+[data-layout=workspace] .hn-bar{padding:10px 12px}
+[data-layout=workspace] .hn-close{min-width:44px;min-height:44px;padding:0}
+[data-layout=workspace] .hn-metric{padding:12px;gap:4px}
+[data-layout=workspace] .hn-metric b{font-size:17px;line-height:1.35}
+[data-layout=workspace] .hn-metric small{font-size:13px;line-height:1.4}
+[data-layout=workspace] .hn-detail-actions :is(button,a){min-height:48px}
+@media(min-width:1001px){
+ [data-layout=workspace] .hn-header{gap:14px}
+ [data-layout=workspace] .hn-segment button{min-height:48px;padding-inline:13px}
+ [data-layout=workspace] .hn-sidebar-controls{gap:10px;padding:10px 14px 6px}
+ [data-layout=workspace] .hn-list{padding:8px 10px}
+ [data-layout=workspace][data-view=cards] .hn-list .hn-row{padding:14px;gap:6px}
+ [data-layout=workspace] .hn-row strong{font-size:18px;line-height:1.4}
+ [data-layout=workspace] .hn-row>span{font-size:14px;line-height:1.5}
+ [data-layout=workspace] .hn-hud button{min-width:48px;min-height:48px}
+ [data-layout=workspace] .hn-map-info{padding:12px 15px}
+ [data-layout=workspace] .hn-research{border-radius:24px;min-height:44px}
+ [data-layout=workspace] .hn-detail[open]:not(.hn-full):not(:modal){border-radius:16px;box-shadow:0 6px 28px #10284336}
+ [data-layout=workspace] .hn-content{padding:16px}
+}
+@media(min-width:1400px) and (min-height:800px){
+ [data-layout=workspace][data-mode=map] .hn-detail[open]:not(.hn-full):not(:modal){top:105px;height:calc(100% - 119px);max-height:calc(100% - 119px)}
+}
+@media(max-width:1000px) and (orientation:portrait) and (min-width:360px){
+ [data-layout=workspace][data-mode=map][data-sheet=focus] .hn-segment button{font-size:13px;gap:5px;padding-inline:8px}
+ [data-layout=workspace][data-mode=map][data-sheet=focus] .hn-segment button svg{width:21px;height:21px}
+}
+@media(max-width:1000px) and (orientation:landscape) and (max-height:600px){
+ [data-layout=workspace] .hn-detail-actions :is(button,a){min-height:32px}
+ [data-layout=workspace] .hn-bar{padding:4px 7px}
+}

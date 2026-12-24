@@ -568,6 +568,7 @@ export function mountMapUI(host, {
     if(dead)return
     mapReady=true
     get('research').disabled=false
+    if(enhanced)syncMapType()
     if(lastState)controller.redraw()
   }).catch(error=>{if(!dead)options.onError?.(error)})
 
@@ -583,7 +584,13 @@ export function mountMapUI(host, {
   on(get('search'),'submit',e=>{e.preventDefault();if(enhanced&&options.onSearch)options.onSearch(input.value,api);else search()})
   on(get('feedback').lastElementChild,'click',()=>search())
   on(get('research'),'click',()=>controls.research?controls.research(api):controller.research())
-  function syncMapType(){const b=root.querySelector('[data-action=layers]');if(b)b.setAttribute('aria-pressed',String(map.getMapType?.()==='hybrid'))}
+  function syncMapType(){
+    const type=map.getMapType?.()
+    if(type==='normal'||type==='hybrid')root.dataset.mapType=type
+    else delete root.dataset.mapType
+    const b=root.querySelector('[data-action=layers]')
+    if(b)b.setAttribute('aria-pressed',String(type==='hybrid'))
+  }
   async function share(){
     const state=controller.snapshot(), extra=options.shareState?.()??{}
     const url=createMapShareUrl(options.shareHref??doc.location.href,{mode,listView:view,mapType:map.getMapType?.(),center:state.view.center,zoom:state.view.zoom,id:dialog.open?selected:null,filters:extra.filters},{includeCenter:true,filterKeys:options.shareFilterKeys??[]})
@@ -637,6 +644,6 @@ export function mountMapUI(host, {
     controller.destroy()
     root.remove()
   }
-  const api={root,controller,ready,handleBack,setLocation:point=>!dead&&(map.setLocation?.(point)??false),search,setMode,setView,setSheet,setSurface,setWorkspace,share,saveReturn:()=>returnStore?.save(snapshot())??null,restoreReturn:async token=>{const data=returnStore?.consume(token);return data?restore(data):null},setScope:controller.setScope,setTheme,toast,confirm,closeDetail,snapshot,restore,destroy}
+  const api={root,controller,ready,handleBack,setLocation:point=>!dead&&(map.setLocation?.(point)??false),search,setMode,setView,setSheet,setSurface,setWorkspace,share,saveReturn:()=>returnStore?.save(snapshot())??null,restoreReturn:async token=>{const data=returnStore?.consume(token);return data?restore(data):null},setScope:controller.setScope,setTheme,syncMapType,toast,confirm,closeDetail,snapshot,restore,destroy}
   return api
 }
