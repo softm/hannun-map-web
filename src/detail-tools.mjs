@@ -1,6 +1,6 @@
 import {mapIcon} from './icons.mjs'
 const https=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch{return null}}
-export function mountDetailTools(host,{name='',address='',officialUrl='',photos=[],onShare,onReport,onExpand,onStatus=()=>{}}={}){
+export function mountDetailTools(host,{name='',address='',officialUrl='',photos=[],photoGrid=false,onShare,onReport,onExpand,onStatus=()=>{}}={}){
  const doc=host.ownerDocument,win=doc.defaultView,el=(tag,text)=>{const n=doc.createElement(tag);if(text!=null)n.textContent=text;return n}
  const root=el('section');root.className='hn-detail-tools'
  const bar=el('div');bar.className='hn-detail-tool-bar'
@@ -14,7 +14,7 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
  for(const item of Array.isArray(photos)?photos:[]){
    const src=https(typeof item==='string'?item:item?.url)
    if(!src||images.has(src))continue
-   images.set(src,{src,label:String(item?.label||'').trim(),source:https(item?.source)})
+   images.set(src,{src,category:String(item?.category||'기타').trim()||'기타',label:String(item?.label||'').trim(),source:https(item?.source)})
  }
  const entries=[...images.values()]
  const gallery=el('div');gallery.className='hn-photo-gallery'
@@ -26,6 +26,43 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
    let index=0,photo=el('img')
    gallery.append(photo,prev,caption,next,credit)
    let viewer=null,start=null
+   let album=null,opener=null
+   if(photoGrid){
+     const all=el('button','사진 모아보기 '+entries.length)
+     all.type='button';all.className='hn-photo-all';gallery.append(all)
+     all.onclick=()=>{
+       if(!album){
+         album=el('dialog');album.className='hn-discovery hn-photo-album'
+         album.setAttribute('aria-label',name+' 사진 모아보기')
+         album.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()}
+         const head=el('header'),close=el('button','닫기')
+         close.type='button';close.onclick=()=>album.close()
+         head.append(el('strong',name+' 사진'),close)
+         const choices=el('div'),grid=el('div')
+         choices.className='hn-photo-choices';grid.className='hn-photo-grid'
+         function select(category){
+           grid.replaceChildren()
+           for(const b of choices.children)b.setAttribute('aria-pressed',String(b.value===category))
+           entries.forEach(({src,label,category:group},i)=>{
+             if(category&&category!==group)return
+             const tile=el('button'),thumb=el('img')
+             tile.type='button';thumb.loading='lazy';thumb.alt=''
+             thumb.referrerPolicy='no-referrer';thumb.onerror=()=>thumb.remove()
+             thumb.src=src;tile.append(thumb,el('span',label||'사진 '+(i+1)))
+             tile.onclick=()=>{opener=tile;show(i);expand()}
+             grid.append(tile)
+           })
+         }
+         for(const key of ['',...new Set(entries.map(p=>p.category))]){
+           const b=el('button',(key||'전체')+' '+entries.filter(p=>!key||p.category===key).length)
+           b.type='button';b.value=key;b.onclick=()=>select(key);choices.append(b)
+         }
+         album.append(head,choices,grid);root.append(album);select('')
+         album.onclose=()=>{if(root.isConnected)all.focus({preventScroll:true})}
+       }
+       album.showModal()
+     }
+   }
    function move(delta){
      const i=index+delta
      if(i>=0&&i<entries.length)show(i)
@@ -39,12 +76,15 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
      dialog.setAttribute('aria-label',name+' 사진 크게 보기')
      close.type='button';close.autofocus=true
      close.onclick=()=>dialog.close()
+     const all=gallery.querySelector('.hn-photo-all');if(all)all.hidden=true
      const heading=el('header')
      heading.append(el('strong',name),close)
      root.append(dialog);dialog.append(heading,gallery);viewer=dialog
      dialog.onclose=()=>{
+       if(all)all.hidden=false
        root.insertBefore(gallery,bar);dialog.remove();viewer=null;start=null
-       if(root.isConnected)(photo.hidden?credit:photo).focus({preventScroll:true})
+       if(root.isConnected)(album?.open&&opener?opener:photo.hidden?next:photo).focus({preventScroll:true})
+       opener=null
      }
      dialog.showModal()
    }
