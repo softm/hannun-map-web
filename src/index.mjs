@@ -13,7 +13,7 @@ export { createQueue } from './requests.mjs'
 export {placeMarkerMetrics,markerDensityLimit, markerScale, labelBudget, viewportItems, gridCluster, facilityMarkerStyle} from './markers.mjs'
 export {createMapController, createZoomResearch, createViewportResearch, createLocationViewport} from './controller.mjs'
 export {createNaverAdapter} from './naver.mjs'
-export {mountMapUI,resolveListView} from './ui.mjs'
+export {mountMapUI,resolveListView,mountResultLayout} from './ui.mjs'
 export {mapIcon} from './icons.mjs'
 export * from './session.mjs'
 

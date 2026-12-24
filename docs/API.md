@@ -335,3 +335,6 @@ placeMarkerMetrics(points,{width,height,obstacles}) takes key, x, y, selected an
 ### 0.4.23
 openPhotoViewer(host,{name,photos,opener}) opens the same modal as mountDetailTools and returns its dialog, or null without usable HTTPS photos or modal support. Each photo takes url, category, label and source. Close before unmounting the host. The dialog restores focus to opener. createMediaCard optionally calls onImage(button) when a valid cover is activated.
 The viewer filters navigation by category, uses 1–4× zoom, resets zoom on slide change, and pans while magnified. At 1×, a horizontal pointer displacement of at least 50 CSS pixels and more than 1.4 times the vertical displacement changes slides. No wrap. Inline image behavior remains independent.
+
+### 0.4.24
+mountResultLayout(ui, options) opts a workspace into desktop search and three result presentations over 1000 CSS px. Pass regions, sort and type as {source:select,label} descriptors (regions is an array), actions as {label,icon,workspace,run}, optional locate, toggle with checked(), comparison with label() and count(), share, and six columns for name/four metrics/action. Call update(total, [[label,value],...]) after filtering, selection or option changes and destroy() before unmounting. Values are plain text. The original controls own all state. Existing layouts are unchanged without opt-in.
