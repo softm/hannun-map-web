@@ -20,7 +20,7 @@ export * from './session.mjs'
 export * from './explore.mjs'
 export * from './report.mjs'
 
-export {mountFilterPopup} from './filter-popup.mjs'
+export {mountFilterPopup,mountFilterSummary} from './filter-popup.mjs'
 
 export {mountCompareTray} from './compare-tray.mjs'
 export {renderComparisonTable,mountSavedWorkspace} from './comparison-workspace.mjs'

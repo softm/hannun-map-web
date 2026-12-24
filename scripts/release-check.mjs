@@ -4,7 +4,7 @@ import {readFileSync,readdirSync,writeFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
 import * as api from '../src/index.mjs'
-const manifestUrl=new URL('../release/0.4.19.json',import.meta.url)
+const manifestUrl=new URL('../release/0.4.20.json',import.meta.url)
 const root=new URL('../',import.meta.url)
 const read=path=>readFileSync(new URL(path,root))
 const pkg=JSON.parse(read('package.json'))
@@ -14,7 +14,7 @@ const entries=Object.fromEntries(paths.map(path=>{
  const b=read(path);return [path,{bytes:b.length,sha256:hash(b,'sha256'),gitBlob:hash(Buffer.concat([Buffer.from('blob '+b.length+'\0'),b]),'sha1')}]
 }))
 const current={version:pkg.version,publicExports:Object.keys(api).sort(),files:entries}
-assert.equal(pkg.version,'0.4.19');assert.equal(pkg.private,true)
+assert.equal(pkg.version,'0.4.20');assert.equal(pkg.private,true)
 assert.deepEqual(pkg.exports,{'.':'./src/index.mjs','./ui.css':'./src/ui.css'})
 assert.deepEqual(pkg.files,['src'])
 if(process.argv.includes('--write'))writeFileSync(manifestUrl,JSON.stringify(current,null,2)+'\n')

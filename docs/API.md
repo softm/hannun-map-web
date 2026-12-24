@@ -319,3 +319,7 @@ createMediaCard(doc,{title,subtitle,value,image,alt,fallback,actions}) returns a
 ### 0.4.19
 
 createLocationViewport({enabled,apply,clock}) wraps createViewportResearch. Call attach(adapter) for gesture/zoom/drag/idle events or moved(bounds) for explicit user moves on custom maps. After 650 ms of settling, apply(bounds,reason) receives the latest west/south/east/north in degrees. The host clears its radius and applies inclusive bounds, retaining other filters. Focus and plain resize do not trigger queries. enabled() must indicate an active location search. cancel() clears pending work, detach() also unsubscribes. Existing manual behavior stays unchanged unless opted in.
+
+### 0.4.20
+
+mountFilterSummary(host,{triggers,reset}) renders grouped removable conditions and a count on each trigger. Call update([{label,remove}]) after host state changes. Empty arrays hide summary and counts. Host supplies plain text labels and owns all mutation callbacks. destroy() removes summary and badges. Opt-in, no storage.
