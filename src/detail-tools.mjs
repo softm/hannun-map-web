@@ -46,24 +46,24 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
          function select(category){
            observer?.disconnect()
            let limit=10,seen=0
-           function append(){
-           seen=0
-           const start=grid.children.length
            grid.replaceChildren()
            for(const b of choices.children)b.setAttribute('aria-pressed',String(b.value===category))
-           entries.forEach(({src,label,category:group},i)=>{
-             if(category&&category!==group)return
-             seen++
-             if(seen<=start||seen>limit)return
-             const tile=el('button'),thumb=el('img')
-             tile.type='button';thumb.loading='lazy';thumb.alt=''
-             thumb.referrerPolicy='no-referrer';thumb.onerror=()=>thumb.remove()
-             thumb.src=src;tile.append(thumb,el('span',label||'사진 '+(i+1)))
-             tile.onclick=()=>{opener=tile;show(i);expand()}
-             grid.append(tile)
-           })
-           more.hidden=seen<=limit
-           if(more.hidden)observer?.disconnect()
+           function append(){
+             seen=0
+             const start=grid.children.length
+             entries.forEach(({src,label,category:group},i)=>{
+               if(category&&category!==group)return
+               seen++
+               if(seen<=start||seen>limit)return
+               const tile=el('button'),thumb=el('img')
+               tile.type='button';thumb.loading='lazy';thumb.alt=''
+               thumb.referrerPolicy='no-referrer';thumb.onerror=()=>thumb.remove()
+               thumb.src=src;tile.append(thumb,el('span',label||'사진 '+(i+1)))
+               tile.onclick=()=>{opener=tile;show(i);expand()}
+               grid.append(tile)
+             })
+             more.hidden=seen<=limit
+             if(more.hidden)observer?.disconnect()
            }
            more.onclick=()=>{limit+=10;append()}
            append()
