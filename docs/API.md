@@ -354,3 +354,10 @@ renderBriefing(document,briefing) returns a detached details element with non-em
 
 ### 0.4.31
 비교 목록 순번과 비교표 순번이 같은 배열 순서를 따른다. briefing.subtitle은 선택 안내 문구다. createMapReportPdf의 선택 briefing.sections는 제목과 줄 목록으로 구성한다. comparison 모드에서 전체 차이 기준을 유지하며 한 장에 최대 세 곳씩 묶고 긴 행의 다음 페이지에 열 제목을 반복한다. 브리핑은 마지막 별도 면에 한 번 수록한다. 상세 보고서는 그룹화하지 않는다. 이전 호출과 Android 파일 공유 방식은 유지한다.
+
+### 0.4.32
+모바일 한눈 지도에서 검색 메뉴를 접으면 적용된 조건이 있을 때 메뉴 오른쪽 위에 필터 아이콘이 표시된다. 화면 너비 1000 CSS px 이하의 검색 지도에서만 보인다. 목록, 담은 장소, 공유 화면과 열린 메뉴에서는 숨긴다. 기존 메뉴의 터치 영역을 사용한다.
+
+- `ui.search({text,filters})`가 성공하면 공백을 제외한 검색어 또는 활성 필터가 있을 때 표시한다. 실패하거나 취소된 검색은 직전 표시를 유지한다. 향상된 지도 컨트롤러의 렌더 상태에 불리언 `hasConditions`를 추가했다.
+- 기본 필터 판정은 객체의 각 값에서 true, 0이 아닌 유한 수, 비어 있지 않은 배열, 공백 제거 후 빈 문자열·all·0·false 이외의 문자열을 활성으로 본다. 중첩 조건이나 서비스별 기본값은 `mountMapUI` 또는 `mountServiceMap` 옵션 `filtersActive(filters)`에서 판정한다. 전달받은 필터 사본에 대해 동기 불리언을 반환한다. 예외는 검색 실패로 처리된다.
+- 지도 안의 `mountFilterSummary` 트리거 개수와 `.hn-mobile-filter` 버튼의 aria-pressed 또는 aria-checked 상태도 반영한다. 별도 스위치만 관리하는 서비스는 초기 옵션 `extraConditionsActive`와 `ui.setExtraConditionsActive(boolean)`을 사용한다. true일 때만 추가 표시하며 반환값은 없다. 이 메서드는 검색 요청을 발생시키지 않는다.
