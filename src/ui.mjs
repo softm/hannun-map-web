@@ -114,6 +114,8 @@ export function mountMapUI(host, {
   if(workspaceLayout){
     root.dataset.layout='workspace'
     const slots=workspaceLayout
+    // Keep the account component's focus, profile picture and authenticated menu intact.
+    if(slots.accountIconOnly)root.dataset.accountIconOnly='true'
     const sidebar=doc.createElement('div');sidebar.className='hn-sidebar-controls';panel.insertBefore(sidebar,get('tools'))
     const header=get('header'), searchForm=get('search')
     const moves=[]

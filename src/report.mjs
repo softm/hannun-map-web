@@ -73,11 +73,12 @@ function downloadFile(doc,file){
 }
 async function base64File(file){const bytes=new Uint8Array(await file.arrayBuffer());let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)}
 
-export function openMapReport(doc,{title,items,fields,note='',comparison=false}){
+export function openMapReport(doc,{title,items,fields,note='',comparison=false,briefing}){
   if(!items.length)return null
   // User-facing report always uses the captured item values.
   const snapshots=items.map(item=>({name:item.name,values:fields.map(f=>stringValue(f.value(item)))}))
-  const report={title,comparison,items:snapshots,fields:fields.map((f,i)=>({label:f.label,value:r=>r.values[i]})),note}
+  const briefText=sections(briefing).map(s=>[s.title,...s.lines.map(l=>'• '+l)].join('\n')).join('\n')
+  const report={title,comparison,items:snapshots,fields:fields.map((f,i)=>({label:f.label,value:r=>r.values[i]})),note:[briefText,note].filter(Boolean).join('\n')}
   doc.querySelector('.hn-report')?.remove()
   const dialog=doc.createElement('dialog');dialog.className='hn-report';dialog.dataset.comparison=String(comparison)
   const el=(tag,text)=>{const e=doc.createElement(tag);if(text!=null)e.textContent=String(text);return e}
@@ -107,10 +108,33 @@ export function openMapReport(doc,{title,items,fields,note='',comparison=false})
   header.append(heading,download,share,close);dialog.append(header,status,el('p','작성일: '+new Date().toLocaleDateString('ko-KR')))
   const different=fields.map((f,i)=>new Set(snapshots.map(r=>r.values[i])).size>1)
   if(comparison)dialog.append(el('strong',items.length+'곳 비교 · 다른 항목 '+different.filter(Boolean).length+'개 · 전체 항목 수록'))
+  if(briefText){const box=renderBriefing(doc,briefing);box.open=true;dialog.append(box)}
   const scroll=el('div');scroll.className='hn-report-scroll';const table=el('table'),head=el('thead'),tr=el('tr')
   tr.append(el('th','항목'));for(const item of snapshots)tr.append(el('th',item.name));head.append(tr);table.append(head)
   const body=el('tbody')
   for(const [i,field] of fields.entries()){const row=el('tr');if(comparison)row.dataset.diff=String(different[i]);row.append(el('th',field.label));for(const item of snapshots)row.append(el('td',item.values[i]));body.append(row)}
   table.append(body);scroll.append(table);dialog.append(scroll);if(note)dialog.append(el('p',note))
   doc.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();return dialog
+}
+
+// Plain text snapshot shared by saved lists, comparison and PDF.
+function sections(briefing){
+  return (briefing?.sections??[]).filter(s=>s.lines?.length)
+}
+export function renderBriefing(doc,briefing){
+  const box=doc.createElement('details'),summary=doc.createElement('summary')
+  box.className='hn-briefing'
+  summary.textContent=briefing.title||'비교 브리핑'
+  box.append(summary)
+  for(const group of sections(briefing)){
+    const heading=doc.createElement('strong'),list=doc.createElement('ul')
+    heading.textContent=group.title
+    for(const line of group.lines){
+      const item=doc.createElement('li')
+      item.textContent=line
+      list.append(item)
+    }
+    box.append(heading,list)
+  }
+  return box
 }
