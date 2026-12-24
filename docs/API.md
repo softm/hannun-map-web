@@ -344,3 +344,6 @@ mountSavedWorkspace supports collections [{key,label}], onCollection(key), onRep
 
 ## 0.4.26
 cardPhoto(row) accepts a URL or up to four ordered HTTPS candidates from the same record. Broken thumbnails retry unique alternatives without credentials in the URL. The floating saved action preserves the configured label and returns to search while in saved mode.
+
+## 0.4.27
+Call renderComparisonTable(host, {showDifferences:true,...}) for optional differing rows. Comparison reports include all fields. planVisitRoute returns baselineKm and optimized. Exact open paths through 16 stops use straight-line distances, no round trip. A separate provider resolves road totals only after ordering. Manual order is unchanged. Rollback to source 0.4.26 with its adapter.

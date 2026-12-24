@@ -29,3 +29,16 @@ test('optional road provider validates response and falls back without fabricate
  assert.equal((await resolveVisitRoute(a,{provider:async()=>({path:a.path,distanceMeters:999,durationSeconds:120})})).kind,'road')
  assert.equal((await resolveVisitRoute(a,{provider:async()=>({path:[],distanceMeters:0,durationSeconds:0})})).roadUnavailable,true)
 })
+test('open path agrees with brute force, fixed origin and 16 stop boundary',()=>{
+ const stops=Array.from({length:16},(_,i)=>({id:String(i),point:{lat:35+i%4,lng:126+(i*7)%11/4}}))
+ const permutations=a=>a.length?a.flatMap((p,i)=>permutations(a.filter((_,j)=>j!==i)).map(rest=>[p,...rest])):[[]]
+ for(const origin of [null,{lat:35.9,lng:127}]){
+   const small=stops.slice(0,6)
+   const choices=permutations(small).filter(a=>origin||a[0]===small[0])
+   const best=Math.min(...choices.map(a=>planVisitRoute(a,{origin,optimize:false}).distanceKm))
+   assert.ok(Math.abs(best-planVisitRoute(small,{origin}).distanceKm)<1e-8)
+   const result=planVisitRoute(stops,{origin})
+   assert.equal(new Set(result.stops.map(p=>p.id)).size,16)
+   assert.ok(result.distanceKm<=result.baselineKm+1e-8)
+ }
+})
