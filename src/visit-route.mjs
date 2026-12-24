@@ -68,8 +68,25 @@ export function planVisitRoute(items,{origin=null,optimize=true,limit=16}={}){
 }
 // Approved road provider can be injected by the host. No hardcoded service
 // credentials/proxy, no request without explicit caller invocation.
-export async function resolveVisitRoute(plan,{provider,signal}={}){
+export async function resolveVisitRoute(plan,{provider,signal,candidates=[]}={}){
  if(typeof provider!=='function')return plan
+ if(signal?.aborted)throw Error('cancelled')
+ if(candidates.length){
+   const key=p=>JSON.stringify(p.stops.map(s=>s.id))
+   const signature=p=>JSON.stringify([p.origin,p.stops.map(s=>[s.id,s.point.lat,s.point.lng]).sort((a,b)=>a[0].localeCompare(b[0]))])
+   const seen=new Set(),routes=[]
+   for(const candidate of [plan,...candidates]){
+     if(seen.has(key(candidate))||signature(candidate)!==signature(plan)||(!plan.origin&&candidate.stops[0].id!==plan.stops[0].id))continue
+     seen.add(key(candidate))
+     const route=await resolveVisitRoute(candidate,{provider,signal})
+     if(route.kind==='road')routes.push(route)
+     else if(!routes.length)break
+     if(seen.size>=3)break
+   }
+   if(!routes.length)return {...plan,roadUnavailable:true}
+   const winner=routes.reduce((a,b)=>a.durationSeconds<=b.durationSeconds?a:b)
+   return {...winner,optimized:true,baselineKm:plan.baselineKm,roadCount:routes.length}
+ }
  try{
    const data=await provider({start:plan.path[0],goal:plan.path.at(-1),waypoints:plan.path.slice(1,-1),signal})
    if(signal?.aborted)throw Error('cancelled')
@@ -105,6 +122,7 @@ export function visitRouteSummary(plan){
  return plan.kind==='road'?'도로 거리 '+(plan.distanceMeters/1000).toFixed(1)+'km · 약 '+Math.round(plan.durationSeconds/60)+'분':'직선거리 합계 '+plan.distanceKm.toFixed(1)+'km (도로 거리 아님)'
 }
 function orderSummary(plan){
+ if(plan.roadCount)return (plan.roadCount>1?'추천 순서 · 도로 '+plan.roadCount+'개 후보 중 예상시간 최소':'도로 확인 1개 · 시간 비교 불가')+' · '+(plan.origin?'현재 위치 출발':'첫 방문지 고정')
  const delta=Math.max(0,(plan.baselineKm??plan.distanceKm)-plan.distanceKm)
  return (plan.optimized?'추천 순서':'직접 정한 순서')+' · '+(plan.origin?'현재 위치 출발':'첫 방문지 고정')+' · 직선거리 '+(plan.baselineKm??plan.distanceKm).toFixed(1)+' → '+plan.distanceKm.toFixed(1)+'km'+(delta>=.05?' ('+delta.toFixed(1)+'km 단축)':'')
 }
@@ -118,11 +136,11 @@ export function mountVisitPlanner(doc,{items=()=>[],getOrigin=()=>null,onDraw,pr
  function open(input=items()){
    dialog?.close();dialog?.remove();const d=el('dialog');dialog=d;d.className='hn-visit-dialog';d.setAttribute('aria-label','선택 시설 방문 경로')
    const heading=el('header'),h=el('h2','방문 경로'),close=el('button','닫기');close.type='button';close.onclick=()=>d.close();heading.append(h,close)
-   const note=el('p','시설 2~'+limit+'곳을 선택하세요. 방문 순서를 제안하고 도로 API 응답이 있으면 실제 도로 거리·예상시간을 표시합니다. 실패 시 직선거리만 표시합니다.')
+   const note=el('p','시설 2~'+limit+'곳을 선택하세요. 직선 최단 순서와 직접 정한 순서 등 최대 3개 경로의 도로 예상시간을 비교합니다. 실패 시 직선거리만 표시합니다.')
    const options=el('div');options.className='hn-visit-options';const selectOrigin=el('select')
    for(const [v,txt] of [['first','첫 시설부터'],['location','확인한 현재 위치부터']]){const opt=el('option',txt);opt.value=v;selectOrigin.append(opt)}
    selectOrigin.options[1].disabled=!valid(getOrigin());selectOrigin.setAttribute('aria-label','출발지')
-   const optLabel=el('label'),opt=el('input');opt.type='checkbox';opt.checked=true;optLabel.append(opt,doc.createTextNode(' 직선거리 기준 추천 순서'));options.append(selectOrigin,optLabel)
+   const optLabel=el('label'),opt=el('input');opt.type='checkbox';opt.checked=true;optLabel.append(opt,doc.createTextNode(' 도로 예상시간 기준 추천 순서'));options.append(selectOrigin,optLabel)
    const chosen=new Set(input.slice(0,limit).map(x=>x.id)),order=[...input]
    const list=el('ol');list.className='hn-visit-list'
    const status=el('p');status.setAttribute('role','status')
@@ -138,7 +156,22 @@ export function mountVisitPlanner(doc,{items=()=>[],getOrigin=()=>null,onDraw,pr
    selectOrigin.onchange=opt.onchange=dirty;render();dirty()
    compute.onclick=async()=>{const token=++sequence;abort?.abort();abort=new AbortController();const signal=abort.signal;draw.disabled=report.disabled=true;compute.disabled=true
      try{const start=selectOrigin.value==='location'?getOrigin():null;if(selectOrigin.value==='location'&&!valid(start))throw Error('현재 위치를 다시 확인해 주세요.')
-       const base=planVisitRoute(order.filter(r=>chosen.has(r.id)),{origin:start,optimize:opt.checked,limit});const next=await resolveVisitRoute(base,{provider,signal});if(token!==sequence||!d.open)return;plan=next;result.replaceChildren()
+       const selected=order.filter(r=>chosen.has(r.id))
+       const base=planVisitRoute(selected,{origin:start,optimize:opt.checked,limit})
+       const candidates=[]
+       if(opt.checked&&provider){
+         const manual=rows=>planVisitRoute(rows,{origin:start,optimize:false,limit})
+         candidates.push(manual(selected))
+         const alternate=[...base.stops],first=start?0:1
+         if(alternate.length-first>1){
+           let i=first
+           for(let j=first+1;j<alternate.length-1;j++)if(base.legs[j+1].km>base.legs[i+1].km)i=j
+           alternate.splice(i,2,alternate[i+1],alternate[i])
+           candidates.push(manual(alternate))
+         }
+         status.textContent='도로 예상시간 비교 중…'
+       }
+       const next=await resolveVisitRoute(base,{provider,signal,candidates});if(token!==sequence||!d.open)return;plan=next;result.replaceChildren()
        result.append(el('strong',visitRouteSummary(next)),el('p',orderSummary(next)),el('small','복귀 구간 제외 · 도로 거리와 시간은 선택한 순서 전체 기준'))
        const ol=el('ol');next.stops.forEach((r,i)=>{const li=el('li'),leg=next.legs[i];li.append(el('strong',r.name),el('small',r.address),el('small',leg.hasLeg?'직선 '+leg.km.toFixed(1)+'km':'첫 방문지 · 출발'));const a=el('a','네이버 지도 길찾기');a.target='_blank';a.rel='noopener noreferrer';a.href=leg.hasLeg?visitLegNavigation(leg.from,r):navigationLinks(r).web;li.append(a);ol.append(li)});result.append(ol);draw.disabled=report.disabled=false;status.textContent=next.roadUnavailable?'도로 정보 확인 실패 · 직선거리 순서 표시':'방문 순서를 확인하세요.'
      }catch(e){if(token===sequence)status.textContent=e.message||'방문 순서를 계산할 수 없습니다.'}

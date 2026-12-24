@@ -517,7 +517,7 @@ export function mountMapUI(host, {
       const action=wrap?.querySelector('[data-hn-action=compare]')
       if(!action)continue
       const selected=!!options.rowAction.selected(row)
-      action.replaceChildren(mapIcon(doc,selected?'minus':'plus'))
+      action.replaceChildren(mapIcon(doc,selected?(workspace==='saved'&&options.savedCards?'check':'minus'):'plus'))
       action.setAttribute('aria-pressed',String(selected))
       action.setAttribute('aria-label',row.name+' '+(selected?'담기 해제':'담기'))
       action.title=selected?'담기 해제':'담기'

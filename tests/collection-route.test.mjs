@@ -42,3 +42,13 @@ test('open path agrees with brute force, fixed origin and 16 stop boundary',()=>
    assert.ok(result.distanceKm<=result.baselineKm+1e-8)
  }
 })
+test('road candidates retain fastest complete route, deduplicate and tolerate failure',async()=>{
+ const rows=[0,1,2,3].map(i=>({id:String(i),point:{lat:36+i/10,lng:127}}))
+ const a=planVisitRoute(rows),b=planVisitRoute([rows[0],rows[2],rows[1],rows[3]],{optimize:false})
+ let calls=0
+ const provider=async({start,goal})=>({path:[start,goal],distanceMeters:12500,durationSeconds:300-60*++calls})
+ const best=await resolveVisitRoute(a,{provider,candidates:[a,b]})
+ assert.equal(calls,2);assert.equal(best.roadCount,2);assert.equal(best.stops[1].id,'2')
+ assert.equal(best.durationSeconds,180)
+ assert.equal((await resolveVisitRoute(a,{provider:async()=>{throw Error()},candidates:[b]})).kind,'straight')
+})
