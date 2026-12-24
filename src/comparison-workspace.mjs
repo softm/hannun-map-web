@@ -33,7 +33,7 @@ export function renderComparisonTable(host,{items=[],fields=[],id=row=>row.id,na
 }
 
 // This component lives inside the existing map/section; no additional data store.
-export function mountSavedWorkspace(host,{onFind,onCompare,onSync,label='담은 장소',empty='담은 장소가 없습니다.'}={}){
+export function mountSavedWorkspace(host,{onFind,onCompare,onSync,onShare,onRoute,label='담은 장소',empty='담은 장소가 없습니다.'}={}){
  if(!host?.ownerDocument)throw TypeError('saved host required')
  const doc=host.ownerDocument,node=doc.createElement('section');node.className='hn-saved-workspace';node.hidden=true
  const title=doc.createElement('strong');title.textContent=label
@@ -44,7 +44,9 @@ export function mountSavedWorkspace(host,{onFind,onCompare,onSync,label='담은 
  if(onFind)btn('search','전체 검색',onFind)
  const compare=onCompare?btn('compare','비교표 보기',onCompare):null
  if(onSync)btn('refresh','계정 동기화',onSync)
+ const share=onShare?btn('share','공유',onShare):null
+ const route=onRoute?btn('directions','방문 경로',onRoute):null
  const msg=doc.createElement('p');msg.className='hn-saved-empty';msg.textContent=empty
  node.append(heading,actions,msg);host.append(node)
- return Object.freeze({element:node,update({active=false,savedCount=0,compareCount=0}={}){node.hidden=!active;count.textContent=' '+savedCount+'곳';msg.hidden=savedCount!==0;if(compare){compare.disabled=compareCount===0;compare.lastChild.textContent=' 비교표 '+compareCount+'곳'}},destroy(){node.remove()}})
+ return Object.freeze({element:node,update({active=false,savedCount=0,compareCount=0}={}){node.hidden=!active;count.textContent=' '+savedCount+'곳';msg.hidden=savedCount!==0;if(compare){compare.disabled=compareCount===0;compare.lastChild.textContent=' 비교표 '+compareCount+'곳'}if(share)share.disabled=savedCount===0;if(route)route.disabled=savedCount<2},destroy(){node.remove()}})
 }

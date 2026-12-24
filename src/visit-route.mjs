@@ -1,0 +1,102 @@
+import {distance} from './geo.mjs'
+import {navigationLinks} from './navigation.mjs'
+import {mapIcon} from './icons.mjs'
+const valid=p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&Math.abs(p.lat)<=85&&Math.abs(p.lng)<=180
+// Deterministic nearest-neighbour + bounded 2-opt open path. Without a supplied
+// origin, keep the first chosen place as the start. No driving claims.
+export function planVisitRoute(items,{origin=null,optimize=true,limit=16}={}){
+ if(!Array.isArray(items)||items.length<2||items.length>limit)throw Error('방문 시설은 2곳부터 '+limit+'곳까지 선택해 주세요.')
+ if(origin!==null&&!valid(origin))throw Error('출발지 좌표를 확인해 주세요.')
+ const distinct=new Set(),stops=items.map(r=>{
+   if(typeof r?.id!=='string'||!r.id||distinct.has(r.id)||!valid(r.point))throw Error('시설 ID 또는 좌표를 확인해 주세요.')
+   distinct.add(r.id);return {id:r.id,name:String(r.name??r.id),address:String(r.address??''),point:{lat:r.point.lat,lng:r.point.lng}}
+ })
+ const start=origin?{lat:origin.lat,lng:origin.lng}:stops[0].point,ordered=optimize?[]:[...stops]
+ if(optimize){
+   const remaining=[...stops];let current=start
+   if(!origin)ordered.push(remaining.shift())
+   while(remaining.length){let best=0;for(let i=1;i<remaining.length;i++)if(distance(current,remaining[i].point)<distance(current,remaining[best].point))best=i;const next=remaining.splice(best,1)[0];ordered.push(next);current=next.point}
+   // Preserve the first facility when origin absent; improve open route only.
+   const min=origin?0:1
+   for(let pass=0;pass<limit;pass++){let changed=false
+     for(let i=min;i<ordered.length-1;i++)for(let j=i+1;j<ordered.length;j++){
+       const before=i?ordered[i-1].point:start,after=ordered[j+1]?.point
+       const old=distance(before,ordered[i].point)+(after?distance(ordered[j].point,after):0)
+       const next=distance(before,ordered[j].point)+(after?distance(ordered[i].point,after):0)
+       if(next+1e-8<old){ordered.splice(i,j-i+1,...ordered.slice(i,j+1).reverse());changed=true}
+     }
+     if(!changed)break
+   }
+ }
+ let previous=start
+ const legs=ordered.map((r,i)=>{const from=previous,km=distance(from,r.point);previous=r.point;return {id:r.id,from,to:r.point,km,hasLeg:!!origin||i>0}})
+ const path=origin?[start,...ordered.map(r=>r.point)]:ordered.map(r=>r.point)
+ return {kind:'straight',origin:origin?start:null,stops:ordered,legs,path,distanceKm:legs.reduce((sum,l)=>sum+l.km,0)}
+}
+// Approved road provider can be injected by the host. No hardcoded service
+// credentials/proxy, no request without explicit caller invocation.
+export async function resolveVisitRoute(plan,{provider,signal}={}){
+ if(typeof provider!=='function')return plan
+ try{
+   const data=await provider({start:plan.path[0],goal:plan.path.at(-1),waypoints:plan.path.slice(1,-1),signal})
+   if(signal?.aborted)throw Error('cancelled')
+   if(!Array.isArray(data?.path)||data.path.length<2||data.path.length>100000||!data.path.every(valid)||!Number.isFinite(data.distanceMeters)||data.distanceMeters<0||!Number.isFinite(data.durationSeconds)||data.durationSeconds<0)throw Error('invalid road route')
+   return {...plan,kind:'road',path:data.path.map(p=>({lat:p.lat,lng:p.lng})),distanceMeters:data.distanceMeters,durationSeconds:data.durationSeconds}
+ }catch(error){if(signal?.aborted)throw error;return {...plan,roadUnavailable:true}}
+}
+export function visitLegNavigation(from,stop){
+ const target=navigationLinks(stop)
+ if(!valid(from)||!valid(stop.point)||Math.abs(from.lat)>85||Math.abs(stop.point.lat)>85)return target.web
+ const radius=6378137,place=(p,name)=>[radius*p.lng*Math.PI/180,radius*Math.log(Math.tan(Math.PI/4+p.lat*Math.PI/360)),encodeURIComponent(name), '', 'ADDRESS_POI'].join(',')
+ return 'https://map.naver.com/p/directions/'+place(from,'출발지')+'/'+place(stop.point,stop.name)+'/-/car'
+}
+export function mountVisitPlanner(doc,{items=()=>[],getOrigin=()=>null,onDraw,provider,limit=16}={}){
+ let dialog,abort,sequence=0
+ const el=(tag,txt)=>{const n=doc.createElement(tag);if(txt!=null)n.textContent=String(txt);return n}
+ function open(input=items()){
+   dialog?.close();dialog?.remove();const d=el('dialog');dialog=d;d.className='hn-visit-dialog';d.setAttribute('aria-label','선택 시설 방문 경로')
+   const heading=el('header'),h=el('h2','방문 경로'),close=el('button','닫기');close.type='button';close.onclick=()=>d.close();heading.append(h,close)
+   const note=el('p','시설 2~'+limit+'곳을 선택하세요. 직선거리 기준 방문 순서를 제안하며 실제 도로 거리·시간은 네이버 지도에서 확인합니다.')
+   const options=el('div');options.className='hn-visit-options';const selectOrigin=el('select')
+   for(const [v,txt] of [['first','첫 시설부터'],['location','확인한 현재 위치부터']]){const opt=el('option',txt);opt.value=v;selectOrigin.append(opt)}
+   selectOrigin.options[1].disabled=!valid(getOrigin());selectOrigin.setAttribute('aria-label','출발지')
+   const optLabel=el('label'),opt=el('input');opt.type='checkbox';opt.checked=true;optLabel.append(opt,doc.createTextNode(' 가까운 방문 순서 제안'));options.append(selectOrigin,optLabel)
+   const chosen=new Set(input.slice(0,limit).map(x=>x.id)),order=[...input]
+   const list=el('ol');list.className='hn-visit-list'
+   const status=el('p');status.setAttribute('role','status')
+   const result=el('div');result.className='hn-visit-result'
+   const actions=el('div');actions.className='hn-collection-actions'
+   const compute=el('button','방문 순서 계산'),draw=el('button','지도에 방문 순서 표시');compute.type=draw.type='button';draw.disabled=true;actions.append(compute);if(onDraw)actions.append(draw)
+   let plan=null
+   function dirty(){sequence++;abort?.abort();plan=null;draw.disabled=true;result.replaceChildren();status.textContent='선택 '+chosen.size+'곳';compute.disabled=false}
+   function render(){list.replaceChildren();order.forEach((r,i)=>{const li=el('li'),label=el('label'),check=el('input');check.type='checkbox';check.checked=chosen.has(r.id);check.onchange=()=>{if(check.checked&&chosen.size>=limit){check.checked=false;status.textContent='최대 '+limit+'곳까지 선택할 수 있습니다.';return}check.checked?chosen.add(r.id):chosen.delete(r.id);dirty()};label.append(check,el('span',r.name));li.append(label)
+     for(const [delta,txt] of [[-1,'위로'],[1,'아래로']]){const b=el('button',delta<0?'↑':'↓');b.type='button';b.setAttribute('aria-label',r.name+' '+txt);b.disabled=i+delta<0||i+delta>=order.length;b.onclick=()=>{const j=i+delta;[order[i],order[j]]=[order[j],order[i]];opt.checked=false;dirty();render()};li.append(b)}
+     list.append(li)})
+   }
+   selectOrigin.onchange=opt.onchange=dirty;render();dirty()
+   compute.onclick=async()=>{const token=++sequence;abort?.abort();abort=new AbortController();const signal=abort.signal;draw.disabled=true;compute.disabled=true
+     try{const start=selectOrigin.value==='location'?getOrigin():null;if(selectOrigin.value==='location'&&!valid(start))throw Error('현재 위치를 다시 확인해 주세요.')
+       const base=planVisitRoute(order.filter(r=>chosen.has(r.id)),{origin:start,optimize:opt.checked,limit});const next=await resolveVisitRoute(base,{provider,signal});if(token!==sequence||!d.open)return;plan=next;result.replaceChildren()
+       result.append(el('strong',next.kind==='road'?'도로 거리 '+(next.distanceMeters/1000).toFixed(1)+'km · 약 '+Math.round(next.durationSeconds/60)+'분':'직선거리 합계 '+next.distanceKm.toFixed(1)+'km (도로 거리 아님)'))
+       const ol=el('ol');next.stops.forEach((r,i)=>{const li=el('li'),leg=next.legs[i];li.append(el('strong',r.name),el('small',leg.hasLeg?'직선 '+leg.km.toFixed(1)+'km':'첫 방문지 · 출발'));const a=el('a','네이버 지도 길찾기');a.target='_blank';a.rel='noopener noreferrer';a.href=leg.hasLeg?visitLegNavigation(leg.from,r):navigationLinks(r).web;li.append(a);ol.append(li)});result.append(ol);draw.disabled=false;status.textContent=next.roadUnavailable?'도로 정보 확인 실패 · 직선거리 순서 표시':'방문 순서를 확인하세요.'
+     }catch(e){if(token===sequence)status.textContent=e.message||'방문 순서를 계산할 수 없습니다.'}
+     finally{if(token===sequence)compute.disabled=false}
+   }
+   draw.onclick=()=>{if(!plan)return;const value=plan;d.close();onDraw?.(value)}
+   d.addEventListener('close',()=>{sequence++;abort?.abort();if(dialog===d)dialog=null;d.remove()},{once:true})
+   d.append(heading,note,options,list,actions,status,result);doc.body.append(d);d.showModal()
+ }
+ return {open,get isOpen(){return !!dialog?.open},close(){dialog?.close()}}
+}
+// Independent route layer, preserving existing marker diff and map lifecycle.
+export function createNaverVisitOverlay({maps,map}){
+ let line=null,pins=[]
+ function clear(){line?.setMap(null);line=null;for(const p of pins)p.setMap(null);pins=[]}
+ function draw(plan){clear();if(!plan||!maps.Polyline||!maps.Marker||!maps.LatLng||!maps.Point)return false
+   const at=p=>new maps.LatLng(p.lat,p.lng)
+   line=new maps.Polyline({map,path:plan.path.map(at),strokeColor:plan.kind==='road'?'#6d35dc':'#7855a4',strokeWeight:5,strokeOpacity:.85,strokeStyle:plan.kind==='road'?'solid':'shortdash',clickable:false})
+   pins=plan.stops.map((r,i)=>new maps.Marker({map,position:at(r.point),clickable:false,zIndex:2000,icon:{content:'<span class="hn-visit-pin">'+(i+1)+'</span>',anchor:new maps.Point(12,28)}}))
+   return true
+ }
+ return {draw,clear}
+}

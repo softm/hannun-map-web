@@ -22,6 +22,7 @@ export function mountMapUI(host, {
   history=false, href=host.ownerDocument.location.href, ...options
 }) {
   if (host.querySelector(':scope > [data-hannun-map]')) throw Error('Already mounted')
+  const allowedWorkspaces=options.sharedWorkspace?['search','saved','shared']:['search','saved']
   const enhanced=options.interactionProfile==='hannun', workspaceLayout=enhanced&&options.workspaceLayout, policy=options.policy??{}, controls=options.controls??{}
   const doc=host.ownerDocument, win=doc.defaultView
   const life=new win.AbortController()
@@ -243,12 +244,12 @@ export function mountMapUI(host, {
   on(landscape,"change",()=>{if(enhanced){const a=capture();layout();rebase(a)}})
   on(mobile,"change",()=>{const a=capture();layout();if(enhanced)rebase(a)})
   function setWorkspace(next){
-    if(!enhanced||!['search','saved'].includes(next)||next===workspace)return
+    if(!enhanced||!allowedWorkspaces.includes(next)||next===workspace)return
     const previous=snapshot()
     if(dialog.open)closeDetail()
     workspace=next
     refreshRowActions()
-    controller.setScope(next==='saved'?'saved':'query')
+    controller.setScope(next==='search'?'query':'saved')
     layout()
     if(options.onWorkspace)options.onWorkspace(next,api,previous)
     else if(controls.saved)controls.saved(api)
@@ -619,6 +620,7 @@ export function mountMapUI(host, {
     if(b)b.setAttribute('aria-pressed',String(type==='hybrid'))
   }
   async function share(){
+    if(workspace==='shared'&&options.shareShared)return options.shareShared()
     const state=controller.snapshot(), extra=options.shareState?.()??{}
     const url=createMapShareUrl(options.shareHref??doc.location.href,{mode,listView:view,mapType:map.getMapType?.(),center:state.view.center,zoom:state.view.zoom,id:dialog.open?selected:null,filters:extra.filters},{includeCenter:true,filterKeys:options.shareFilterKeys??[]})
     try{if(win.navigator.share){await win.navigator.share({title,url});return {url,method:'share'}}}
@@ -638,7 +640,7 @@ export function mountMapUI(host, {
     setReading('expanded');lastReadTop=0;upDistance=0
     view=resolveListView('',data.controller.listView)
     sheet.set(data.sheet)
-    if(enhanced){surface=data.surface==='focus'?'focus':'split';if(data.mapType)map.setMapType?.(data.mapType);syncMapType();workspace=data.workspace==='saved'?'saved':'search'}
+    if(enhanced){surface=data.surface==='focus'?'focus':'split';if(data.mapType)map.setMapType?.(data.mapType);syncMapType();workspace=allowedWorkspaces.includes(data.workspace)?data.workspace:'search'}
     input.value=data.text??''
     layout()
     restoring=true
