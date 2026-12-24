@@ -88,3 +88,4 @@ Optional shared road Directions adapter, visit PDF report, saved order handles a
 0.4.16 · 선택형 입력 폼과 위치 권한 안내, 사진 열 배치와 10개 단위 추가 표시.
 0.4.17 · 사진 분류 전환 시 처음부터 표시하고 더 보기 시 기존 사진 유지.
 0.4.18 · 선택형 사진 카드 createMediaCard 추가. 기존 화면 유지.
+0.4.19 · 현위치 조회 후 사용자 지도 이동에 따른 영역 재검색을 선택 적용한다.
