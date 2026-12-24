@@ -427,3 +427,26 @@
 @media(max-width:1000px) and (orientation:landscape) and (max-height:600px){
  [data-layout=workspace] .hn-detail-actions :is(button,a) svg{width:15px;height:15px}
 }
+
+/* Optional independent list action and printable report. */
+[data-hannun-map] .hn-row-wrap{position:relative;min-width:0}
+[data-hannun-map] .hn-row-wrap .hn-row{min-width:0}
+[data-hannun-map] .hn-row-wrap .hn-row strong{padding-inline-end:44px}
+[data-hannun-map] .hn-row-action{position:absolute;right:10px;top:9px;display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--hn-line);border-radius:11px;background:var(--hn-surface);color:var(--hn-primary);cursor:pointer;z-index:1}
+[data-hannun-map] .hn-row-action[aria-pressed=true]{background:var(--hn-primary);color:#fff}
+[data-hannun-map] .hn-row-action svg{width:23px;height:23px}
+@media(max-width:1000px){
+ [data-profile=hannun][data-mode=map][data-sheet=split][data-view=cards] .hn-row-wrap{flex:0 0 min(85%,360px);height:100%;scroll-snap-align:start}
+ [data-profile=hannun][data-mode=map][data-sheet=split][data-view=cards] .hn-row-wrap .hn-row{height:100%}
+}
+.hn-report{box-sizing:border-box;width:min(920px,calc(100% - 24px));max-height:90dvh;padding:20px;border:1px solid #d0ded8;border-radius:14px;background:#fff;color:#17392d;font:15px/1.55 "Hannun Pretendard",sans-serif;overflow:auto}
+.hn-report::backdrop{background:#182d2966}
+.hn-report header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:0;background:white;padding:8px 0}
+.hn-report header h2{flex:1;margin:0;font-size:20px}
+.hn-report button{min-height:40px;padding:7px 14px;border:1px solid #b9cec4;border-radius:8px;background:#edf6f1;color:#17543e;cursor:pointer}
+.hn-report table{width:100%;border-collapse:collapse;table-layout:fixed;overflow-wrap:anywhere;margin:12px 0}
+.hn-report th,.hn-report td{border:1px solid #d0ded8;padding:9px;vertical-align:top;text-align:left}
+.hn-report th{background:#edf6f1}
+.hn-report .hn-report-scroll{overflow-x:auto}
+.hn-report[data-comparison=true] table{min-width:480px}
+@media print{body:has(> .hn-report[open])>*:not(.hn-report[open]){display:none!important}body:has(> .hn-report[open]){overflow:visible!important;height:auto!important}.hn-report[open]{position:static!important;display:block!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;border:0!important;padding:0!important;margin:0!important;color:#111!important}.hn-report[open] header{position:static}.hn-report button{display:none!important}.hn-report .hn-report-scroll{overflow:visible}.hn-report[data-comparison=true] table{min-width:0}.hn-report tr{break-inside:avoid}.hn-report::backdrop{display:none}}
