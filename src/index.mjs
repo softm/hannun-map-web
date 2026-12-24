@@ -19,3 +19,5 @@ export * from './session.mjs'
 
 export * from './explore.mjs'
 export * from './report.mjs'
+
+export {mountFilterPopup} from './filter-popup.mjs'

@@ -247,3 +247,7 @@ The method does not change map type, fetch tiles, or persist anything.
 - `facilityMarkerStyle({category,name,zoom,nationwideZoom,selected,single,palette})`: 검증된 색상/모양 토큰, 개별 시설 기호 및 라벨. 전국 기준보다 확대되면 단일 시설명을 기본 표시하며 클러스터에는 개수를 유지한다. 서비스가 팔레트를 제공하고 어댑터가 토큰 변경도 diff 대상에 포함한다.
 - `currentLocationView({lat,lng},currentZoom,{minZoom=13,maxZoom=17})`: 위치 마커 표시와 별도로 명시적 현위치 요청의 중심/줌 계산. 기존 확대가 더 깊으면 유지.
 - `createMapReportPdf(document,report)`: 로컬 폰트 기반 A4 페이지 이미지 PDF File 생성. 텍스트 선택이 아닌 이미지형 PDF이며 네트워크 요청 없음. `openMapReport`의 버튼은 PDF 파일 직접 다운로드; 파일 공유 API 지원 시 다운로드 이후 공유 선택창 제공.
+
+## mountFilterPopup (0.4.6)
+
+`mountFilterPopup({content, title='검색 필터', closeLabel='결과 보기', parent=content.ownerDocument.body})` mounts a native modal with scrollable content. The caller provides a connected DOM element containing existing filter controls; the node is moved (not cloned), preserving listeners, values and service-owned search semantics. Import has no side effects. Returns `{element, isOpen, open(trigger?), close(), destroy()}`. Open is idempotent and returns false after disposal; close is idempotent. Escape, backdrop click, close and done dismiss without changing values; callers may use `isOpen` in their app back handler. Destroy returns content to the original location. Requires a browser with native dialog support; CSS is included in ui.css. No service data, network requests, filter evaluation, or authentication are included. Existing APIs unchanged.

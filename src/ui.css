@@ -463,3 +463,18 @@
 .hn-facility-marker.selected-marker{outline:3px solid #fff!important;box-shadow:0 0 0 5px #246ce1,0 2px 6px #0005!important}
 .hn-facility-label{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);width:max-content;max-width:180px;padding:4px 7px;border:1px solid var(--hn-marker-color);border-radius:6px;background:#fff;color:#18392d;font:600 12px/1.25 "Hannun Pretendard",sans-serif;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;box-shadow:0 2px 5px #0004;pointer-events:none}
 .hn-facility-marker.selected-marker .hn-facility-label{border:2px solid #246ce1;font-weight:750;color:#174e86;z-index:2}
+
+/* Opt-in accessible filter popup, outside the map's clipped workspace. */
+.hn-filter-dialog{box-sizing:border-box;width:min(560px,calc(100% - 24px));max-width:100%;max-height:min(86vh,720px);max-height:min(86dvh,720px);margin:auto;padding:0;border:1px solid #d6e2df;border-radius:18px;background:#fff;color:var(--hn-text,#173f35);box-shadow:0 20px 70px #173f3540;overflow:hidden;z-index:1000}
+.hn-filter-dialog[open]{display:flex;flex-direction:column}
+.hn-filter-dialog::backdrop{background:rgba(15,35,30,.45)}
+.hn-filter-dialog>header,.hn-filter-dialog>footer{flex:none;display:flex;align-items:center;gap:10px;padding:12px 16px;background:#fff}
+.hn-filter-dialog>header{justify-content:space-between;border-bottom:1px solid #dce5e2}
+.hn-filter-dialog>header h2{font-size:18px;margin:0}
+.hn-filter-dialog .hn-filter-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 16px}
+.hn-filter-dialog>footer{border-top:1px solid #dce5e2;padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+.hn-filter-dialog button{font:inherit;cursor:pointer}
+.hn-filter-close,.hn-filter-done{min-height:44px;border:1px solid #c8d8d2;border-radius:10px}
+.hn-filter-close{min-width:44px;background:#f0f6f3;color:#173f35;font-size:23px}
+.hn-filter-done{flex:1;background:var(--hn-primary,#176248);color:white;font-weight:700}
+@media(max-width:600px){.hn-filter-dialog{width:calc(100% - 16px);max-height:90vh;max-height:90dvh;border-radius:15px}.hn-filter-dialog .hn-filter-body{padding:8px 10px}.hn-filter-dialog>header,.hn-filter-dialog>footer{padding-inline:10px}}

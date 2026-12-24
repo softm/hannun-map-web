@@ -74,3 +74,6 @@ async function connect(publicClientId) {
 ### 0.4.3 workspace candidate
 
 Opt-in desktop header/sidebar composition, slim non-modal detail, map status overlay, persistent service action dock, metric cards, and defensive projection bounds checks. Existing 0.4.2 consumers retain their default layout. See `docs/API.md`. No release tag or deployment until review.
+
+### 0.4.6 source candidate
+- Opt-in `mountFilterPopup` uses existing filter elements in a responsive native modal; no service-specific filtering or data logic. See API docs. Previous source locks remain intact.
