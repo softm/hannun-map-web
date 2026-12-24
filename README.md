@@ -99,3 +99,5 @@ Optional shared road Directions adapter, visit PDF report, saved order handles a
 0.4.25 adds optional saved collection tabs, comparison reports and mobile filter shortcuts. See docs/API.md.
 
 0.4.26 supports fallback card images and consistent floating saved navigation.
+
+0.4.27 adds comparison highlights, PDF row emphasis and exact straight-line visit ordering through 16 stops.

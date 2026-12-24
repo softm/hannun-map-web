@@ -4,7 +4,7 @@ import {mapIcon} from './icons.mjs'
 
 // Semantic table keeps a fixed attribute column and facility headers. Domain
 // values, links, comparison limits and persistence are supplied by the host.
-export function renderComparisonTable(host,{items=[],fields=[],image,id=row=>row.id,name=row=>row.name,badge=()=>'',onRemove,onSelect,onMove,empty='비교할 장소를 담아 주세요.',valueText=v=>v==null||String(v).trim()===''?'정보 없음':String(v)}={}){
+export function renderComparisonTable(host,{items=[],fields=[],showDifferences=false,image,id=row=>row.id,name=row=>row.name,badge=()=>'',onRemove,onSelect,onMove,empty='비교할 장소를 담아 주세요.',valueText=v=>v==null||String(v).trim()===''?'정보 없음':String(v)}={}){
  if(!host?.ownerDocument)throw TypeError('comparison host required')
  const doc=host.ownerDocument,scroll=[host.scrollLeft,host.scrollTop]
  const el=(tag,cls,txt)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=String(txt);return n}
@@ -31,9 +31,29 @@ export function renderComparisonTable(host,{items=[],fields=[],image,id=row=>row
      else td.textContent=valueText(v)
      row.append(td)
    }
+   if(showDifferences&&items.length>1){
+     const values=Array.from(row.children).slice(1).map(cell=>cell.querySelector('a')?.href||cell.textContent.trim())
+     row.dataset.diff=String(new Set(values.map(String)).size>1)
+   }
    body.append(row)
  }
- table.append(body);host.replaceChildren(table);host.scrollLeft=scroll[0];host.scrollTop=scroll[1]
+ table.append(body)
+ if(showDifferences&&items.length>1){
+   const bar=el('div','hn-diff-bar'),button=el('button',null,'차이만 보기')
+   button.type='button'
+   const different=body.querySelectorAll('[data-diff=true]').length
+   bar.append(el('strong',null,items.length+'곳 비교 · 다른 항목 '+different+'개'),button)
+   function apply(only){
+     button.setAttribute('aria-pressed',String(only))
+     button.textContent=only?'전체 보기':'차이만 보기'
+     for(const row of body.children)row.hidden=only&&row.dataset.diff==='false'
+   }
+   button.disabled=!different
+   apply(different>0&&host.querySelector('.hn-diff-bar button')?.getAttribute('aria-pressed')==='true')
+   button.onclick=()=>apply(button.getAttribute('aria-pressed')!=='true')
+   host.replaceChildren(bar,table)
+ }else host.replaceChildren(table)
+ host.scrollLeft=scroll[0];host.scrollTop=scroll[1]
 }
 
 // This component lives inside the existing map/section; no additional data store.
