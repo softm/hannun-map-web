@@ -341,3 +341,6 @@ mountResultLayout(ui, options) opts a workspace into desktop search and three re
 
 ## 0.4.25
 mountSavedWorkspace supports collections [{key,label}], onCollection(key), onReport and update({selected,counts,savedCount,compareCount,emptyText}). Supply savedCount for the active list and compareCount for report/table membership. Keep collection IDs and storage in the host. mountMapUI accepts savedLabel, openSaved(api) and mobileFilters [{icon,label,run(api,button)}]. All options are opt-in. Roll back with the host adapter and the 0.4.24 source lock.
+
+## 0.4.26
+cardPhoto(row) accepts a URL or up to four ordered HTTPS candidates from the same record. Broken thumbnails retry unique alternatives without credentials in the URL. The floating saved action preserves the configured label and returns to search while in saved mode.

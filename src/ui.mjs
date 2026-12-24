@@ -103,7 +103,7 @@ export function mountMapUI(host, {
     shareNode=doc.createElement('div');shareNode.className='hn-share';get('stage').append(shareNode)
     filterRow=doc.createElement('div');filterRow.className='hn-filterrow';get('stage').append(filterRow)
     float=doc.createElement('div');float.className='hn-float';get('stage').append(float)
-    float.append(iconButton('list','목록 열기',()=>setSheet(sheet.state()==='focus'?'split':'focus'),'목록'),iconButton('saved',options.savedLabel||'담은 장소',()=>options.openSaved?options.openSaved(api):setWorkspace(workspace==='saved'?'search':'saved'),options.savedLabel||'담은 장소'),iconButton('more','더보기',()=>showMenu(nav.hidden),'더보기'))
+    float.append(iconButton('list','목록 열기',()=>setSheet(sheet.state()==='focus'?'split':'focus'),'목록'),iconButton('saved',options.savedLabel||'담은 장소',()=>workspace==='saved'?setWorkspace('search'):options.openSaved?options.openSaved(api):setWorkspace('saved'),options.savedLabel||'담은 장소'),iconButton('more','더보기',()=>showMenu(nav.hidden),'더보기'))
     float.children[1].hidden=!options.onWorkspace&&!controls.saved
     bottom=doc.createElement('nav');bottom.className='hn-bottomnav';bottom.setAttribute('aria-label','주요 메뉴');root.append(bottom)
     for(const action of options.bottomNav??[])bottom.append(iconButton(action.icon??'more',action.label,()=>action.run(api),action.label))
@@ -231,7 +231,7 @@ export function mountMapUI(host, {
   function layout(){
     root.dataset.mode=mode
     root.dataset.reading=mode==='list'?reading:'expanded'
-    if(enhanced){root.dataset.surface=surface;root.dataset.workspace=workspace;float.children[1].setAttribute('aria-pressed',String(workspace==='saved'));float.children[1].lastChild.textContent=workspace==='saved'?'검색 결과':'담은 장소'}
+    if(enhanced){root.dataset.surface=surface;root.dataset.workspace=workspace;float.children[1].setAttribute('aria-pressed',String(workspace==='saved'));const savedText=workspace==='saved'?'검색 결과':options.savedLabel||'담은 장소';float.children[1].lastChild.textContent=savedText;float.children[1].setAttribute('aria-label',savedText)}
     root.dataset.sheet=sheet.state()
     root.dataset.view=view
     if(enhanced){for(const b of segment.children)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));float.hidden=!mobile.matches||mode==='list';float.firstElementChild.lastChild.textContent='목록 '+rows.length;root.dataset.menu=String(!nav.hidden)}
@@ -535,16 +535,24 @@ export function mountMapUI(host, {
         b.dataset.id=row.id
         b.className='hn-row'
         fill(b,row,card)
-        const photoURL=options.cardPhoto?.(row)
-        if(photoURL){
-          let url
-          try{url=new URL(photoURL)}catch{}
-          if(url?.protocol==='https:'&&!url.username&&!url.password){
-            const image=doc.createElement('img')
+        const supplied=options.cardPhoto?.(row)
+        if(supplied){
+          const candidates=new Set()
+          for(const entry of (Array.isArray(supplied)?supplied:[supplied]).slice(0,4)){
+            try{
+              const url=new URL(entry)
+              if(url.protocol==='https:'&&!url.username&&!url.password)candidates.add(url.href)
+            }catch{}
+          }
+          if(candidates.size){
+            const image=doc.createElement('img'),urls=[...candidates]
             image.className='hn-card-photo';image.alt=''
             image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer'
-            image.onerror=()=>image.remove()
-            image.src=url.href;b.append(image)
+            image.onerror=()=>{
+              if(!urls.length||!image.isConnected){image.remove();return}
+              image.src=urls.shift()
+            }
+            image.src=urls.shift();b.append(image)
           }
         }
         buttons.set(row.id,b)
