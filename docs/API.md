@@ -290,3 +290,8 @@ mountDetailTools supports click or Enter/Space to enlarge, previous/next,
 left/right arrows and horizontal swipes of at least 50 CSS pixels. Pinch and
 vertical scroll stay native. Closing with Escape, the close button or map
 handleBack restores the same slide in the original detail. No new exports.
+
+## 0.4.13
+mountMapUI accepts optional cardPhoto(row) returning a public HTTPS URL or null.
+Decorative previews are lazy, use no referrer, hide outside card view and
+collapse on failure. Arrow keys work from the viewer's initial close button.
