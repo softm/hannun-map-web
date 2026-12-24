@@ -338,3 +338,6 @@ The viewer filters navigation by category, uses 1–4× zoom, resets zoom on sli
 
 ### 0.4.24
 mountResultLayout(ui, options) opts a workspace into desktop search and three result presentations over 1000 CSS px. Pass regions, sort and type as {source:select,label} descriptors (regions is an array), actions as {label,icon,workspace,run}, optional locate, toggle with checked(), comparison with label() and count(), share, and six columns for name/four metrics/action. Call update(total, [[label,value],...]) after filtering, selection or option changes and destroy() before unmounting. Values are plain text. The original controls own all state. Existing layouts are unchanged without opt-in.
+
+## 0.4.25
+mountSavedWorkspace supports collections [{key,label}], onCollection(key), onReport and update({selected,counts,savedCount,compareCount,emptyText}). Supply savedCount for the active list and compareCount for report/table membership. Keep collection IDs and storage in the host. mountMapUI accepts savedLabel, openSaved(api) and mobileFilters [{icon,label,run(api,button)}]. All options are opt-in. Roll back with the host adapter and the 0.4.24 source lock.

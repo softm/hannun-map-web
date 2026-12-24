@@ -804,3 +804,27 @@ button[data-filter-count]:not([data-filter-count="0"]){background:#a9f0e7!import
  [data-results=rich][data-mode=map][data-workspace=search] .hn-sidebar-controls [data-hn-filter-container]{display:contents}
  [data-results=rich][data-mode=map] [data-hn-filter-container]>*:not([data-hn-filter-trigger]){grid-column:1/-1}
 }
+
+/* Optional collection switch and mobile search shortcuts */
+.hn-saved-tabs{display:flex;gap:5px}
+.hn-saved-tabs button{flex:1;min-height:40px;border:1px solid #b7d9d2;border-radius:12px;background:#fff;color:#184a42;font:inherit;font-size:14px;font-weight:700}
+.hn-saved-tabs button[aria-pressed=true]{background:var(--hn-primary,#004541);color:#fff}
+[data-profile=hannun] .hn-filterrow .hn-mobile-filter{display:none}
+@media(max-width:1000px){
+ [data-profile=hannun][data-mode=map][data-workspace=search][data-sheet=focus] .hn-filterrow:has(.hn-mobile-filter){
+   max-width:calc(100% - 82px);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
+   justify-content:flex-start;scroll-padding:6px;flex-wrap:nowrap
+ }
+ [data-profile=hannun][data-mode=map][data-workspace=search][data-sheet=focus] .hn-filterrow .hn-mobile-filter{display:inline-flex}
+ [data-profile=hannun] .hn-filterrow:has(.hn-mobile-filter) button{flex:none;white-space:nowrap;min-height:40px}
+ .hn-saved-workspace:has(.hn-saved-tabs){gap:5px;padding:6px;max-width:100%;min-width:0}
+ .hn-saved-workspace:has(.hn-saved-tabs) .hn-saved-actions{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;min-width:0}
+ .hn-saved-workspace:has(.hn-saved-tabs) .hn-saved-actions button{white-space:nowrap;flex:none}
+ .hn-saved-workspace:has(.hn-saved-tabs) .hn-saved-heading{display:none}
+ .hn-saved-workspace:has(.hn-saved-tabs) .hn-saved-actions button:first-child{order:2}
+ .hn-comparison-dialog .hn-comparison-actions{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+}
+@media(max-width:1000px) and (orientation:portrait){
+ [data-profile=hannun][data-mode=map][data-sheet=focus][data-workspace=search]:not([data-menu=true]) .hn-filterrow:has(.hn-mobile-filter){display:flex;left:60px;right:62px}
+ [data-profile=hannun] .hn-filterrow:has(.hn-mobile-filter) button{border-radius:22px;background:#fff;padding-inline:11px}
+}
