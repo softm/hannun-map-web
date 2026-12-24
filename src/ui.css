@@ -665,3 +665,13 @@ button.hn-comparison-title{border:0;background:none;padding:0;text-decoration:un
 button[data-filter-count]:not([data-filter-count="0"]){background:#a9f0e7!important;color:#003f3b!important}
 
 .hn-marker-metric{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);width:max-content;padding:4px 7px;border:1px solid white;border-radius:7px;background:#064b43;color:white;font:700 12px/1.25 "Hannun Pretendard",sans-serif;white-space:nowrap;box-shadow:0 1px 4px #0003;pointer-events:none}
+
+.hn-thumb{display:grid;place-items:center;position:relative;overflow:hidden;border-radius:8px;background:#e4efeb;color:#36564f;font:600 12px/1.2 sans-serif}
+.hn-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hn-collection-list li:has(.hn-thumb){display:flow-root}
+.hn-collection-list .hn-thumb{float:left;width:80px;height:60px;margin-right:10px}
+.hn-comparison-table th .hn-thumb{width:100%;height:84px;margin:0 0 6px}
+.hn-marker-metric.hn-metric-placed{box-sizing:border-box;transform:none;width:120px;height:32px;border:2px solid #fff;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:5px;padding:2px;background:#063e38;color:#fff;font:750 13px/1.2 "Hannun Pretendard",sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 2px 6px #001e1b55}
+.hn-marker-metric.hn-metric-photo{width:164px;height:48px}
+.hn-metric-photo .hn-thumb{width:40px;height:38px;flex:none}
+.selected-marker .hn-metric-placed{background:#114991;outline:2px solid #fff}

@@ -221,3 +221,16 @@ export function createMediaCard(doc,{title,subtitle,value,image,alt='',fallback=
  bar.append(...actions);card.append(media,body,bar)
  return card
 }
+
+export function createThumbnail(doc,src,alt=''){
+ const frame=doc.createElement('span'),url=https(src)
+ frame.className='hn-thumb'
+ frame.textContent='사진 없음'
+ if(url){
+   const img=doc.createElement('img')
+   img.alt=alt;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer'
+   img.onerror=()=>img.remove()
+   frame.append(img);img.src=url
+ }
+ return frame
+}

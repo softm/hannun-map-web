@@ -1,9 +1,10 @@
+import {createThumbnail} from './detail-tools.mjs'
 import {createSavedOrderHandle} from './saved-order.mjs'
 import {mapIcon} from './icons.mjs'
 
 // Semantic table keeps a fixed attribute column and facility headers. Domain
 // values, links, comparison limits and persistence are supplied by the host.
-export function renderComparisonTable(host,{items=[],fields=[],id=row=>row.id,name=row=>row.name,badge=()=>'',onRemove,onSelect,onMove,empty='비교할 장소를 담아 주세요.',valueText=v=>v==null||String(v).trim()===''?'정보 없음':String(v)}={}){
+export function renderComparisonTable(host,{items=[],fields=[],image,id=row=>row.id,name=row=>row.name,badge=()=>'',onRemove,onSelect,onMove,empty='비교할 장소를 담아 주세요.',valueText=v=>v==null||String(v).trim()===''?'정보 없음':String(v)}={}){
  if(!host?.ownerDocument)throw TypeError('comparison host required')
  const doc=host.ownerDocument,scroll=[host.scrollLeft,host.scrollTop]
  const el=(tag,cls,txt)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=String(txt);return n}
@@ -12,6 +13,7 @@ export function renderComparisonTable(host,{items=[],fields=[],id=row=>row.id,na
  const table=el('table','hn-comparison-table'),head=el('thead'),tr=el('tr'),first=el('th',null,'비교 항목');first.scope='col';tr.append(first)
  for(const item of items){
    const th=el('th');th.scope='col';const label=name(item),type=badge(item)
+   if(image)th.append(createThumbnail(doc,image(item),label))
    if(type)th.append(el('span','hn-comparison-badge',type))
    const title=el(onSelect?'button':'strong','hn-comparison-title',label)
    if(onSelect){title.type='button';title.onclick=()=>onSelect(id(item),item)}
