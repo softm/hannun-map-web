@@ -23,3 +23,5 @@ export * from './report.mjs'
 export {mountFilterPopup} from './filter-popup.mjs'
 
 export {mountCompareTray} from './compare-tray.mjs'
+export {renderComparisonTable,mountSavedWorkspace} from './comparison-workspace.mjs'
+export {normalizeSavedData,planSavedSync,mountSavedSync} from './saved-sync.mjs'

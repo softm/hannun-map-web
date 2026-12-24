@@ -247,6 +247,7 @@ export function mountMapUI(host, {
     const previous=snapshot()
     if(dialog.open)closeDetail()
     workspace=next
+    refreshRowActions()
     controller.setScope(next==='saved'?'saved':'query')
     layout()
     if(options.onWorkspace)options.onWorkspace(next,api,previous)
@@ -502,9 +503,12 @@ export function mountMapUI(host, {
   }
   // A sibling action keeps the row a native button (no nested interactive elements).
   function refreshRowActions(){
-    if(!options.rowAction)return
+    if(!options.rowAction&&!options.favoriteAction)return
     for(const row of rows){
-      const action=buttons.get(row.id)?.parentElement?.querySelector('.hn-row-action')
+      const wrap=buttons.get(row.id)?.parentElement
+      const favorite=wrap?.querySelector('.hn-row-favorite')
+      if(favorite){const chosen=!!options.favoriteAction.selected(row);favorite.hidden=workspace!=='saved';favorite.setAttribute('aria-pressed',String(chosen));favorite.setAttribute('aria-label',row.name+' '+(chosen?'즐겨찾기 해제':'즐겨찾기 추가'));favorite.title=chosen?'즐겨찾기 해제':'즐겨찾기 추가'}
+      const action=wrap?.querySelector('[data-hn-action=compare]')
       if(!action)continue
       const selected=!!options.rowAction.selected(row)
       action.replaceChildren(mapIcon(doc,selected?'minus':'plus'))
@@ -526,16 +530,16 @@ export function mountMapUI(host, {
         b.className='hn-row'
         fill(b,row,card)
         buttons.set(row.id,b)
-        if(options.rowAction){
-          const wrap=doc.createElement('div');wrap.className='hn-row-wrap';wrap.dataset.id=row.id
-          const action=button('');action.className='hn-row-action';action.dataset.hnAction='compare'
-          action.onclick=()=>{options.rowAction.toggle(row);refreshRowActions()}
-          wrap.append(b,action);fragment.append(wrap)
+        if(options.rowAction||options.favoriteAction){
+          const wrap=doc.createElement('div');wrap.className='hn-row-wrap';wrap.dataset.id=row.id;wrap.append(b)
+          if(options.rowAction){const action=button('');action.className='hn-row-action';action.dataset.hnAction='compare';action.onclick=()=>{options.rowAction.toggle(row);refreshRowActions()};wrap.append(action)}
+          if(options.favoriteAction){const favorite=button('');favorite.className='hn-row-action hn-row-favorite';favorite.dataset.hnAction='favorite';favorite.append(mapIcon(doc,'saved'));favorite.onclick=()=>{options.favoriteAction.toggle(row);refreshRowActions()};wrap.append(favorite)}
+          fragment.append(wrap)
         }else fragment.append(b)
       }
       if(!rows.length){
         const empty=doc.createElement('p')
-        empty.textContent='검색 결과가 없습니다. 다른 검색어나 지역을 선택하세요.'
+        empty.textContent=workspace==='saved'&&options.savedEmptyText?options.savedEmptyText:'검색 결과가 없습니다. 다른 검색어나 지역을 선택하세요.'
         fragment.append(empty)
       }
       list.replaceChildren(fragment)
