@@ -327,3 +327,7 @@ mountFilterSummary(host,{triggers,reset}) renders grouped removable conditions a
 ### 0.4.21
 - createMarkerMetric(doc, {value,count,label}) returns a text-only span below a positioned marker or null when both display strings are absent. Supply formatted values including units. Zero is visible. Include label in the parent accessible name. Recreate when the values change.
 - mountSavedSync accepts optional formatSummary(data) returning preview text. mountCollectionShare accepts itemLabel and unit strings for list descriptions. No storage, URL or default behavior changes.
+
+### 0.4.22
+createThumbnail(doc,src,alt) returns a lazy HTTPS thumbnail with a missing-image placeholder. renderComparisonTable accepts image(item), and mountCollectionShare accepts row.image. No images are serialized into share URLs.
+placeMarkerMetrics(points,{width,height,obstacles}) takes key, x, y, selected and image in viewport CSS pixels. Returns a Map keyed by placed items only, preferring selection, then center. Pass placement and image to createMarkerMetric. Recalculate on viewport changes. When space runs out, omit the photo first and retain the interactive pin even without a label. Existing options are unchanged.

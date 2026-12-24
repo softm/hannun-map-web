@@ -1,3 +1,4 @@
+import {createThumbnail} from './detail-tools.mjs'
 import {mapIcon} from './icons.mjs'
 const validId=id=>typeof id==='string'&&/^[\p{L}\p{N}:._-]{1,160}$/u.test(id)
 const kinds=['favorites','comparison']
@@ -52,7 +53,7 @@ export function mountCollectionShare(doc,{site,href=()=>doc.location.href,rows,o
    return {d,list,status,action}
  }
  const lookup=()=>new Map((rows?.()??[]).map(r=>[r.id,r]))
- function fill(list,ids){const m=lookup();for(const id of ids){const r=m.get(id),li=el('li');li.append(el('strong',r?.name??id));if(r?.address)li.append(el('small',r.address));list.append(li)}}
+ function fill(list,ids){const m=lookup();for(const id of ids){const r=m.get(id),li=el('li');if(r&&'image' in r)li.append(createThumbnail(doc,r.image,r.name));li.append(el('strong',r?.name??id));if(r?.address)li.append(el('small',r.address));list.append(li)}}
  function open(kind,ids){
    const p=panel(kind==='comparison'?'비교함 공유':(itemLabel==='시설'?'':itemLabel+' ')+'즐겨찾기 공유','공유하는 '+itemLabel+' ID는 링크를 받은 사람에게 공개됩니다. 계정·현재 위치·검색 기록은 포함하지 않습니다.')
    let url

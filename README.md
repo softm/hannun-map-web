@@ -92,3 +92,4 @@ Optional shared road Directions adapter, visit PDF report, saved order handles a
 0.4.20 · 적용 조건 요약, 조건별 삭제, 개수 배지 및 조건 초기화 UI.
 
 0.4.21 adds optional marker metrics and customizable saved list descriptions. Consumers can revert to the previous pin without migrating data.
+0.4.22 adds opt-in photo previews and collision-aware marker metrics. Revert the consumer pin and integration together.
