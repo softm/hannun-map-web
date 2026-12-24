@@ -497,6 +497,19 @@ export function mountMapUI(host, {
       })
     })
   }
+  // A sibling action keeps the row a native button (no nested interactive elements).
+  function refreshRowActions(){
+    if(!options.rowAction)return
+    for(const row of rows){
+      const action=buttons.get(row.id)?.parentElement?.querySelector('.hn-row-action')
+      if(!action)continue
+      const selected=!!options.rowAction.selected(row)
+      action.replaceChildren(mapIcon(doc,selected?'minus':'plus'))
+      action.setAttribute('aria-pressed',String(selected))
+      action.setAttribute('aria-label',row.name+' '+(selected?'담기 해제':'담기'))
+      action.title=selected?'담기 해제':'담기'
+    }
+  }
   function render(state){
     lastState=state
     if(rows!==state.items){
@@ -510,7 +523,12 @@ export function mountMapUI(host, {
         b.className='hn-row'
         fill(b,row,card)
         buttons.set(row.id,b)
-        fragment.append(b)
+        if(options.rowAction){
+          const wrap=doc.createElement('div');wrap.className='hn-row-wrap';wrap.dataset.id=row.id
+          const action=button('');action.className='hn-row-action';action.dataset.hnAction='compare'
+          action.onclick=()=>{options.rowAction.toggle(row);refreshRowActions()}
+          wrap.append(b,action);fragment.append(wrap)
+        }else fragment.append(b)
       }
       if(!rows.length){
         const empty=doc.createElement('p')
@@ -518,6 +536,7 @@ export function mountMapUI(host, {
         fragment.append(empty)
       }
       list.replaceChildren(fragment)
+      refreshRowActions()
       if(enhanced&&anchor?.id&&buttons.has(anchor.id))rebase(anchor);else list.scrollTop=state.reason==='restore'?state.scrollTop:0
       get('count').textContent=rows.length.toLocaleString('ko-KR')+'건'+(state.partial?' · 일부':'')
     }
@@ -645,6 +664,6 @@ export function mountMapUI(host, {
     controller.destroy()
     root.remove()
   }
-  const api={root,controller,ready,handleBack,setLocation:point=>!dead&&(map.setLocation?.(point)??false),search,setMode,setView,setSheet,setSurface,setWorkspace,share,saveReturn:()=>returnStore?.save(snapshot())??null,restoreReturn:async token=>{const data=returnStore?.consume(token);return data?restore(data):null},setScope:controller.setScope,setTheme,syncMapType,toast,confirm,closeDetail,snapshot,restore,destroy}
+  const api={root,controller,ready,refreshRowActions,handleBack,setLocation:point=>!dead&&(map.setLocation?.(point)??false),search,setMode,setView,setSheet,setSurface,setWorkspace,share,saveReturn:()=>returnStore?.save(snapshot())??null,restoreReturn:async token=>{const data=returnStore?.consume(token);return data?restore(data):null},setScope:controller.setScope,setTheme,syncMapType,toast,confirm,closeDetail,snapshot,restore,destroy}
   return api
 }
