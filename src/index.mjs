@@ -29,3 +29,4 @@ export {createCollectionShareUrl,readCollectionShareUrl,clearCollectionShareUrl,
 export {planVisitRoute,resolveVisitRoute,visitLegNavigation,mountVisitPlanner,createNaverVisitOverlay,createDirectionsProvider,visitRouteSummary,openVisitRouteReport} from './visit-route.mjs'
 export {moveSavedItem,createSavedOrderHandle,savedMarkerBadge} from './saved-order.mjs'
 export {mountDetailTools} from './detail-tools.mjs'
+export * from './discovery-tools.mjs'

@@ -401,6 +401,8 @@ export function mountMapUI(host, {
     if(historyClosing)return true // consume repeated native Back until popstate settles
     const viewer=root.querySelector('.hn-photo-viewer[open]')
     if(viewer){viewer.close();return true}
+    const album=root.querySelector('.hn-photo-album[open]')
+    if(album){album.close();return true}
     if(options.onBack?.()===true)return true
     if(confirmBox.open){confirmBox.close('0');return true}
     if(doc.activeElement?.matches('input,textarea,[contenteditable=true]')&&root.contains(doc.activeElement)){doc.activeElement.blur();return true}

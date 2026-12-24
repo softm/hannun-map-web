@@ -295,3 +295,10 @@ handleBack restores the same slide in the original detail. No new exports.
 mountMapUI accepts optional cardPhoto(row) returning a public HTTPS URL or null.
 Decorative previews are lazy, use no referrer, hide outside card view and
 collapse on failure. Arrow keys work from the viewer's initial close button.
+
+## 0.4.14
+- districtName(address) returns a Korean city/county/ward or an empty string. districtOptions(rows,getAddress) uses dependentOptions with counts and 미분류.
+- createPlaceSearch({getMaps,local}) returns an async address query. The local provider returns {label,point} entries in degrees. Up to 15 unique candidates. offline means only local addresses were searched.
+- mountSearchTools(document,{search,onPlace,onVoice}) exposes open(initialText,listen), close and destroy. Voice runs only on an explicit user action. No audio or recognition results persisted by this module.
+- photoCategory(label,rules,fallback) evaluates ordered [category,predicate] pairs. mountDetailTools accepts optional photoGrid and photos[].category. Back closes the viewer, then the grid, then the detail.
+- mountPwaGuide(document,{registration,notify}) accepts a service worker registration or promise and exposes open, close and destroy. Host handles HN_ACTIVATE_UPDATE with skipWaiting. Only an explicit activation request reloads on controllerchange. Existing installations without that message handler need all old tabs closed once.
