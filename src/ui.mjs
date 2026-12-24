@@ -667,7 +667,7 @@ export function mountMapUI(host, {
       if(enhanced)await options.onRestoreWorkspace?.(workspace,data)
       if(dead||token!==version)return {cancelled:true}
       const result=await controller.restore(data.controller)
-      if(!result.cancelled && token===version){rebase(data.anchor);if(enhanced&&data.detailId)controller.select(data.detailId,'detail')}
+      if(!result.cancelled && token===version){rebase(data.anchor);if(enhanced&&data.detailId){controller.select(data.detailId,'detail');rebase(data.anchor)}}
       return result
     }finally{restoring=false}
   }
@@ -693,4 +693,80 @@ export function mountMapUI(host, {
   }
   const api={root,controller,ready,refreshRowActions,handleBack,setLocation:point=>!dead&&(map.setLocation?.(point)??false),search,setMode,setView,setSheet,setSurface,setWorkspace,share,saveReturn:()=>returnStore?.save(snapshot())??null,restoreReturn:async token=>{const data=returnStore?.consume(token);return data?restore(data):null},setScope:controller.setScope,setTheme,syncMapType,toast,confirm,closeDetail,snapshot,restore,destroy}
   return api
+}
+
+// Desktop controls mirror the original form. All filtering and navigation
+// remain with the host, including dependent options and login state.
+export function mountResultLayout(ui,{regions=[],sort,type,toggle,actions=[],columns=[],locate,comparison,share=ui.share}={}){
+ const {root}=ui,doc=root.ownerDocument
+ const el=(tag,cls,text)=>{const n=doc.createElement(tag);n.className=cls;if(text!=null)n.textContent=text;return n}
+ const make=({icon,label,run})=>{
+   const b=el('button','hn-result-action',typeof label==='function'?label():label)
+   b.type='button';b.onclick=run
+   if(icon)b.prepend(mapIcon(doc,icon))
+   return b
+ }
+ const copies=[]
+ function proxy(source,label){
+   const n=el('select','hn-quick-select')
+   n.setAttribute('aria-label',label)
+   n.onchange=()=>{source.value=n.value;source.dispatchEvent(new doc.defaultView.Event('change',{bubbles:true}))}
+   let last=''
+   copies.push(()=>{
+     const options=source.innerHTML
+     if(options!==last){n.replaceChildren(...Array.from(source.options,o=>o.cloneNode(true)));last=options}
+     n.value=source.value;n.disabled=source.disabled
+   })
+   return n
+ }
+ const select=opts=>proxy(opts.source,opts.label)
+ const submit=root.querySelector('.hn-search button[type=submit]'),previousLabel=submit.textContent
+ submit.textContent='조회'
+ root.dataset.results='rich'
+ const sidebar=root.querySelector('.hn-sidebar-controls'),tools=root.querySelector('.hn-tools')
+ const nav=el('nav','hn-result-nav')
+ nav.setAttribute('aria-label','주요 탐색 메뉴')
+ const tabs=actions.map(action=>make(action))
+ nav.append(...tabs)
+ const brand=root.querySelector('.hn-brand')
+ brand.after(nav)
+ if(type){const n=select(type);n.classList.add('hn-result-type');brand.after(n)}
+ const quick=el('div','hn-regions')
+ quick.append(...regions.map(select));sidebar.prepend(quick)
+ if(locate){const b=make(locate);b.classList.add('hn-rail-locate');sidebar.append(b)}
+ const title=el('strong','hn-result-title')
+ tools.prepend(title)
+ const shareButton=make({label:'목록 공유',icon:'share',run:()=>share()})
+ shareButton.classList.add('hn-list-share')
+ tools.querySelector('.hn-views').before(shareButton)
+ if(sort)shareButton.after(select(sort))
+ const strip=el('div','hn-result-strip')
+ if(toggle){
+   const b=make(toggle);b.setAttribute('role','switch')
+   copies.push(()=>b.setAttribute('aria-checked',String(toggle.checked())))
+   strip.append(b)
+ }
+ if(comparison){
+   const b=make(comparison)
+   copies.push(()=>{b.textContent=comparison.label();b.disabled=!comparison.count()})
+   strip.append(b)
+ }
+ const analysis=el('details','hn-analysis'),stats=el('div','hn-stats')
+ analysis.open=true;analysis.append(el('summary','','검색 결과 분석'),stats)
+ const head=el('div','hn-result-columns')
+ for(const label of columns)head.append(el('span','',label))
+ tools.after(strip,analysis,head)
+ const syncNav=()=>tabs.forEach((b,i)=>{if(actions[i].workspace)b.setAttribute('aria-pressed',String(actions[i].workspace===root.dataset.workspace))})
+ const observer=new doc.defaultView.MutationObserver(syncNav)
+ observer.observe(root,{attributes:true,attributeFilter:['data-workspace']})
+ syncNav()
+ function update(total,items=[]){
+   title.textContent='검색 결과 '+total.toLocaleString('ko-KR')+'곳'
+   stats.replaceChildren(...items.map(([label,value])=>{
+     const cell=el('div','',label);cell.prepend(el('b','',value));return cell
+   }))
+   for(const sync of copies)sync()
+   syncNav()
+ }
+ return {update,destroy(){submit.textContent=previousLabel;observer.disconnect();for(const n of [nav,quick,title,strip,analysis,head,shareButton,...root.querySelectorAll('.hn-quick-select,.hn-rail-locate')])n.remove();delete root.dataset.results}}
 }

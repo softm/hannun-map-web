@@ -94,3 +94,4 @@ Optional shared road Directions adapter, visit PDF report, saved order handles a
 0.4.21 adds optional marker metrics and customizable saved list descriptions. Consumers can revert to the previous pin without migrating data.
 0.4.22 adds opt-in photo previews and collision-aware marker metrics. Revert the consumer pin and integration together.
 0.4.23 extends the photo viewer and adds optional card activation. Revert the consumer pin and integration together. No storage changes.
+0.4.24 adds an optional desktop results rail, header actions and four-metric result layouts. Revert host integration and pin together.
