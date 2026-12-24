@@ -204,3 +204,20 @@ export function mountDetailCatalog(host,{title,load,source,sourceLabel='출처',
  host.replaceChildren(root)
  return root
 }
+
+// Presentation only. The host supplies actions, labels and selection state.
+export function createMediaCard(doc,{title,subtitle,value,image,alt='',fallback='사진 없음',actions=[]}){
+ const el=(tag,text)=>{const node=doc.createElement(tag);if(text!=null)node.textContent=text;return node}
+ const card=el('article'),media=el('div',fallback),body=el('div'),bar=el('div')
+ card.className='hn-media-card';media.className='hn-media-cover';body.className='hn-media-body';bar.className='hn-media-actions'
+ const url=https(image)
+ if(url){
+   const img=el('img')
+   img.loading='lazy';img.decoding='async';img.alt=alt;img.referrerPolicy='no-referrer'
+   img.onerror=()=>{media.textContent=fallback}
+   media.replaceChildren(img);img.src=url
+ }
+ body.append(el('strong',title),el('small',subtitle),el('b',value))
+ bar.append(...actions);card.append(media,body,bar)
+ return card
+}
