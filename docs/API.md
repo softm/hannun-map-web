@@ -315,3 +315,7 @@ mountLocationHelp(button,retry) observes permission when supported, with setDeni
 ### 0.4.18
 
 createMediaCard(doc,{title,subtitle,value,image,alt,fallback,actions}) returns an unattached article with a lazy HTTPS image, text fallback on failure, caller-formatted values and caller-owned action nodes. No persistence or domain filters. Additive API.
+
+### 0.4.19
+
+createLocationViewport({enabled,apply,clock}) wraps createViewportResearch. Call attach(adapter) for gesture/zoom/drag/idle events or moved(bounds) for explicit user moves on custom maps. After 650 ms of settling, apply(bounds,reason) receives the latest west/south/east/north in degrees. The host clears its radius and applies inclusive bounds, retaining other filters. Focus and plain resize do not trigger queries. enabled() must indicate an active location search. cancel() clears pending work, detach() also unsubscribes. Existing manual behavior stays unchanged unless opted in.
