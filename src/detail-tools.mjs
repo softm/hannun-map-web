@@ -25,6 +25,53 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
    credit.target='_blank';credit.rel='noopener noreferrer';credit.textContent='사진 출처'
    let index=0,photo=el('img')
    gallery.append(photo,prev,caption,next,credit)
+   let viewer=null,start=null
+   function move(delta){
+     const i=index+delta
+     if(i>=0&&i<entries.length)show(i)
+   }
+   function expand(){
+     if(viewer)return
+     const dialog=el('dialog'),close=el('button','닫기')
+     if(typeof dialog.showModal!=='function')return
+     dialog.className='hn-photo-viewer'
+     dialog.onkeydown=e=>{if(e.key==="Escape")e.stopPropagation()}
+     dialog.setAttribute('aria-label',name+' 사진 크게 보기')
+     close.type='button';close.autofocus=true
+     close.onclick=()=>dialog.close()
+     const heading=el('header')
+     heading.append(el('strong',name),close)
+     root.append(dialog);dialog.append(heading,gallery);viewer=dialog
+     dialog.onclose=()=>{
+       root.insertBefore(gallery,bar);dialog.remove();viewer=null;start=null
+       if(root.isConnected)(photo.hidden?credit:photo).focus({preventScroll:true})
+     }
+     dialog.showModal()
+   }
+   gallery.onkeydown=e=>{
+     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+       e.preventDefault();e.stopPropagation()
+       const focused=doc.activeElement===photo
+       move(e.key==='ArrowLeft'?-1:1)
+       if(focused)photo.focus({preventScroll:true})
+     }
+   }
+   gallery.ontouchstart=e=>{
+     const t=e.touches[0]
+     start=e.touches.length===1?{id:t.identifier,x:t.clientX,y:t.clientY}:null
+   }
+   gallery.ontouchcancel=()=>{start=null}
+   gallery.ontouchend=e=>{
+     const a=start;start=null
+     if(!a||e.touches.length||win?.visualViewport?.scale>1.01)return
+     const t=Array.from(e.changedTouches).find(t=>t.identifier===a.id)
+     if(!t)return
+     const dx=t.clientX-a.x,dy=t.clientY-a.y
+     if(Math.abs(dx)>=50&&Math.abs(dx)>1.4*Math.abs(dy)){
+       if(e.cancelable)e.preventDefault()
+       move(dx<0?1:-1)
+     }
+   }
    function show(i){
      const {src,label,source}=entries[i]
      index=i
@@ -36,6 +83,12 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
      else credit.removeAttribute('href')
      const current=el('img')
      current.alt=[name,label||'사진'].filter(Boolean).join(' ')
+     current.tabIndex=0;current.setAttribute('role','button')
+     current.setAttribute('aria-label',current.alt+' 크게 보기 또는 닫기')
+     current.onclick=()=>viewer?viewer.close():expand()
+     current.onkeydown=e=>{
+       if(e.key==='Enter'||e.key===' '){e.preventDefault();current.click()}
+     }
      current.loading='lazy';current.referrerPolicy='no-referrer'
      current.onerror=()=>{
        if(photo!==current)return

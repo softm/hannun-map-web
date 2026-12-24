@@ -13,3 +13,19 @@ test('mixed photos retain attribution and ignore stale failures',()=>{
  gallery.children[0].onerror();assert.match(caption.textContent,/불러올/)
  prev.onclick();assert.equal(gallery.children[0].src,a)
 })
+
+test('gallery swipe ignores vertical and zoomed gestures and supports arrows',()=>{
+ const doc={defaultView:{visualViewport:{scale:1}},createElement:()=>({children:[],append(...nodes){this.children.push(...nodes);for(const n of nodes)n.parent=this},setAttribute(){},removeAttribute(k){delete this[k]},replaceWith(n){const a=this.parent.children;a[a.indexOf(this)]=n;n.parent=this.parent}})}
+ const host={ownerDocument:doc,replaceChildren(){}}
+ const a='https://example.org/a',b='https://example.org/b'
+ const g=mountDetailTools(host,{photos:[a,b]}).children[0]
+ const swipe=y=>{
+   g.ontouchstart({touches:[{identifier:1,clientX:100,clientY:0}]})
+   g.ontouchend({touches:[],changedTouches:[{identifier:1,clientX:10,clientY:y}]})
+ }
+ swipe(150);assert.equal(g.children[0].src,a)
+ doc.defaultView.visualViewport.scale=2;swipe(0);assert.equal(g.children[0].src,a)
+ doc.defaultView.visualViewport.scale=1;swipe(0);assert.equal(g.children[0].src,b)
+ g.onkeydown({key:'ArrowLeft',preventDefault(){},stopPropagation(){}})
+ assert.equal(g.children[0].src,a)
+})
