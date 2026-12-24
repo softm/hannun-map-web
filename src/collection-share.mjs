@@ -36,7 +36,7 @@ export async function shareCollectionLink({url,title},env=globalThis){
  try{if(typeof env.navigator?.share==='function'){await env.navigator.share({url,title});return 'shared'}}catch(e){if(e?.name==='AbortError')return 'cancelled'}
  try{await env.navigator.clipboard.writeText(url);return 'copied'}catch{return 'manual'}
 }
-export function mountCollectionShare(doc,{site,href=()=>doc.location.href,rows,onView,onImport,onRoute,onCompare,maxItems=500}={}){
+export function mountCollectionShare(doc,{site,href=()=>doc.location.href,rows,onView,onImport,onRoute,onCompare,itemLabel='시설',unit='곳',maxItems=500}={}){
  const win=doc.defaultView,el=(tag,txt)=>{const n=doc.createElement(tag);if(txt!=null)n.textContent=String(txt);return n}
  let dialog
  function panel(title,note){
@@ -54,18 +54,18 @@ export function mountCollectionShare(doc,{site,href=()=>doc.location.href,rows,o
  const lookup=()=>new Map((rows?.()??[]).map(r=>[r.id,r]))
  function fill(list,ids){const m=lookup();for(const id of ids){const r=m.get(id),li=el('li');li.append(el('strong',r?.name??id));if(r?.address)li.append(el('small',r.address));list.append(li)}}
  function open(kind,ids){
-   const p=panel(kind==='comparison'?'비교함 공유':'즐겨찾기 공유','공유하는 시설 ID는 링크를 받은 사람에게 공개됩니다. 계정·현재 위치·검색 기록은 포함하지 않습니다.')
+   const p=panel(kind==='comparison'?'비교함 공유':(itemLabel==='시설'?'':itemLabel+' ')+'즐겨찾기 공유','공유하는 '+itemLabel+' ID는 링크를 받은 사람에게 공개됩니다. 계정·현재 위치·검색 기록은 포함하지 않습니다.')
    let url
    try{const state=payload({site,kind,ids},{maxItems});url=createCollectionShareUrl(href(),state,{maxItems});fill(p.list,state.ids)
      const input=el('textarea');input.readOnly=true;input.value=url;input.rows=2;input.setAttribute('aria-label','공유 링크');p.list.after(input)
-     p.action('카카오톡 등 공유',async()=>{const method=await shareCollectionLink({url,title:(kind==='comparison'?'비교함':'즐겨찾기')+' '+state.ids.length+'곳'},win);p.status.textContent=({shared:'공유 요청을 완료했습니다.',cancelled:'공유를 취소했습니다.',copied:'링크를 복사했습니다. 카카오톡에 붙여넣으세요.',manual:'링크를 직접 선택해 복사해 주세요.','native-requested':'기기 공유창을 요청했습니다.'})[method]},'share')
+     p.action('카카오톡 등 공유',async()=>{const method=await shareCollectionLink({url,title:(kind==='comparison'?'비교함':'즐겨찾기')+' '+state.ids.length+unit},win);p.status.textContent=({shared:'공유 요청을 완료했습니다.',cancelled:'공유를 취소했습니다.',copied:'링크를 복사했습니다. 카카오톡에 붙여넣으세요.',manual:'링크를 직접 선택해 복사해 주세요.','native-requested':'기기 공유창을 요청했습니다.'})[method]},'share')
      p.action('링크 복사',async()=>{try{await win.navigator.clipboard.writeText(url);p.status.textContent='링크를 복사했습니다.'}catch{input.focus();input.select();p.status.textContent='선택된 링크를 복사해 주세요.'}},'share')
    }catch(e){p.status.textContent=e.message}
    p.d.showModal()
  }
  function receive(incoming){
    if(!incoming)return false
-   const p=panel('공유받은 '+(incoming.kind==='comparison'?'비교함':'즐겨찾기'),incoming.error??('공유 시설 '+incoming.ids.length+'곳'+(incoming.missing?' · 현재 데이터에서 확인되지 않는 '+incoming.missing+'곳 제외':'')+'. 내 기기 목록은 자동으로 변경되지 않습니다.'))
+   const p=panel('공유받은 '+(incoming.kind==='comparison'?'비교함':'즐겨찾기'),incoming.error??('공유 '+itemLabel+' '+incoming.ids.length+unit+(incoming.missing?' · 현재 데이터에서 확인되지 않는 '+incoming.missing+unit+' 제외':'')+'. 내 기기 목록은 자동으로 변경되지 않습니다.'))
    if(!incoming.error&&incoming.ids.length){
      fill(p.list,incoming.ids)
      if(onView)p.action('지도·목록에서 보기',()=>{p.d.close();onView(incoming)},'map')

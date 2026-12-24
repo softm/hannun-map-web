@@ -21,3 +21,13 @@ export function savedMarkerBadge({saved=0,compared=0}={}){
  const s=Number.isInteger(saved)&&saved>0?saved:0,c=Number.isInteger(compared)&&compared>0?compared:0
  return {text:s?'★':c?'+':'',label:[s?'즐겨찾기 '+s+'곳':'',c?'비교함 '+c+'곳':''].filter(Boolean).join(' · ')}
 }
+
+export function createMarkerMetric(doc,{value,count,label}={}){
+ const text=[value,count].filter(v=>v!=null&&v!=='').join(' · ')
+ if(!text)return null
+ const node=doc.createElement('span')
+ node.className='hn-marker-metric'
+ node.textContent=text
+ node.title=label||text
+ return node
+}
