@@ -104,3 +104,5 @@ Optional shared road Directions adapter, visit PDF report, saved order handles a
 0.4.28 adds optional saved cards and compares up to three road ETAs. Roll back with the complete 0.4.27 manifest.
 0.4.29 keeps the saved action dock independent of desktop sidebar relocation.
 0.4.30 optional account icon mode and comparison briefing in saved list, table and PDF. Rollback: 0.4.29.
+
+0.4.31 · 담은 카드 및 비교표 순번, 세 곳 단위 PDF와 별도 비교 브리핑. 소비 서비스 롤백은 직전 0.4.30 고정 SHA와 잠금 파일을 함께 복원한다.

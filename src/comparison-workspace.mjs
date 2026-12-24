@@ -12,9 +12,10 @@ export function renderComparisonTable(host,{items=[],fields=[],showDifferences=f
  host.classList.add('hn-comparison-scroll');host.setAttribute('tabindex','0')
  if(!items.length){host.replaceChildren(el('p','hn-comparison-empty',empty));return}
  const table=el('table','hn-comparison-table'),head=el('thead'),tr=el('tr'),first=el('th',null,'비교 항목');first.scope='col';tr.append(first)
- for(const item of items){
+ for(const [index,item] of items.entries()){
    const th=el('th');th.scope='col';const label=name(item),type=badge(item)
    if(image)th.append(createThumbnail(doc,image(item),label))
+   if(showDifferences)th.append(el('span','hn-compare-rank',index+1))
    if(type)th.append(el('span','hn-comparison-badge',type))
    const title=el(onSelect?'button':'strong','hn-comparison-title',label)
    if(onSelect){title.type='button';title.onclick=()=>onSelect(id(item),item)}
