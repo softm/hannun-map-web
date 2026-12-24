@@ -273,7 +273,10 @@ export function mountMapUI(host, {
     rebase(anchor)
   }
   for(const [i,label] of ['카드형','목록형','간단형'].entries()){
-    const b=button(label)
+    const b=button(label),icon=['cards','rows','compact'][i]
+    const caption=doc.createElement('span');caption.textContent=label
+    b.replaceChildren(mapIcon(doc,icon),caption)
+    b.setAttribute('aria-label',label);b.title=label
     b.dataset.view=views[i]
     on(b,'click',()=>setView(views[i]))
     get('views').append(b)

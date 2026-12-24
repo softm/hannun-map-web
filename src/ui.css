@@ -478,3 +478,37 @@
 .hn-filter-close{min-width:44px;background:#f0f6f3;color:#173f35;font-size:23px}
 .hn-filter-done{flex:1;background:var(--hn-primary,#176248);color:white;font-weight:700}
 @media(max-width:600px){.hn-filter-dialog{width:calc(100% - 16px);max-height:90vh;max-height:90dvh;border-radius:15px}.hn-filter-dialog .hn-filter-body{padding:8px 10px}.hn-filter-dialog>header,.hn-filter-dialog>footer{padding-inline:10px}}
+
+/* Care reference list-view selector and comparison dock. Existing modes/data unchanged. */
+[data-hannun-map] .hn-views{display:flex;align-items:center;gap:3px;padding:3px;border:1px solid #d4e3dc;border-radius:10px;background:#fff;max-width:100%;flex-shrink:0}
+[data-hannun-map] .hn-views button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:5px 10px;border:0;border-radius:7px;background:transparent;color:#4a6259;font:inherit;font-size:12px;font-weight:650;white-space:nowrap}
+[data-hannun-map] .hn-views button[aria-pressed=true]{color:#fff;background:var(--hn-primary)}
+[data-hannun-map] .hn-views button:focus-visible{outline:3px solid #4a9584;outline-offset:2px}
+[data-hannun-map] .hn-views svg{width:17px;height:17px;flex:0 0 17px;stroke-width:1.7}
+@media(max-width:1000px){[data-hannun-map] .hn-views button{min-height:40px;padding:5px 7px}}
+@media(max-width:360px){[data-hannun-map] .hn-views button{width:40px;padding:0}[data-hannun-map] .hn-views button span{display:none}}
+[data-hannun-map] .hn-compare-tray,[data-hannun-map] .hn-compare-restore{position:absolute;z-index:35;box-sizing:border-box;font:inherit}
+[data-hannun-map] :is(.hn-compare-tray,.hn-compare-restore)[hidden]{display:none!important}
+[data-hannun-map] .hn-compare-tray{left:var(--hn-tray-left,12px);bottom:16px;width:var(--hn-tray-width,min(460px,calc(100% - 24px)));display:grid;gap:10px;padding:12px 16px;border-radius:20px;background:#2c2823;color:#fff;box-shadow:0 6px 24px #0003}
+[data-hannun-map] .hn-compare-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+[data-hannun-map] .hn-compare-count{font-size:15px}
+[data-hannun-map] .hn-compare-tray button{font:inherit;cursor:pointer;min-height:44px;padding:8px 12px;border:0;border-radius:12px;font-size:14px;font-weight:700}
+[data-hannun-map] .hn-compare-tray .hn-compare-close{min-height:32px;min-width:32px;padding:0;background:transparent;color:#fff;font-size:23px}
+[data-hannun-map] .hn-compare-names{display:flex;gap:8px;overflow:auto;overscroll-behavior:contain;max-width:100%;scrollbar-width:thin}
+[data-hannun-map] .hn-compare-item{display:flex;align-items:center;gap:5px;flex:none;max-width:160px}
+[data-hannun-map] .hn-compare-badge{border-radius:12px;padding:3px 6px;background:#216c59;color:#fff;font-size:11px;white-space:nowrap}
+[data-hannun-map] .hn-compare-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f4eee6;font-size:12px}
+[data-hannun-map] .hn-compare-actions{display:flex;gap:8px}
+[data-hannun-map] .hn-compare-open{flex:1;background:#fff;color:#2c2823}
+[data-hannun-map] .hn-compare-clear{background:transparent;color:#fff;border:1px solid #81776b!important}
+[data-hannun-map] .hn-compare-restore{left:16px;bottom:16px;display:flex;align-items:center;gap:8px;min-height:52px;padding:10px 18px;border:2px solid #fff;border-radius:28px;background:#00695c;color:#fff;font-weight:800;box-shadow:0 5px 20px #00454155;cursor:pointer}
+[data-hannun-map] .hn-compare-restore svg{width:20px;height:20px;flex:none}
+[data-hannun-map][data-compare-tray=true] .hn-list{padding-bottom:160px;scroll-padding-bottom:160px}
+@media(max-width:1000px){
+ [data-hannun-map] .hn-compare-restore{left:0;top:34%;bottom:auto;transform:translateY(-50%);min-height:96px;width:30px;padding:10px 4px;border-radius:0 14px 14px 0;writing-mode:vertical-rl;font-size:12px;gap:6px}
+ [data-hannun-map] .hn-compare-restore svg{width:18px;height:18px}
+ [data-hannun-map] .hn-compare-tray{left:0;top:max(12px,calc(34% - 100px));bottom:auto;width:min(320px,calc(100% - 56px));max-height:calc(100% - 100px);overflow:auto;border-radius:0 18px 18px 0;background:#164d45}
+ [data-hannun-map] .hn-compare-names{flex-direction:column;max-height:25vh}
+ [data-hannun-map] .hn-compare-item{max-width:100%}
+ [data-hannun-map][data-compare-tray=true] .hn-list{padding-bottom:0;scroll-padding-bottom:0}
+}

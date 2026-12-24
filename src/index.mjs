@@ -21,3 +21,5 @@ export * from './explore.mjs'
 export * from './report.mjs'
 
 export {mountFilterPopup} from './filter-popup.mjs'
+
+export {mountCompareTray} from './compare-tray.mjs'
