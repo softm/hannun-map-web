@@ -284,3 +284,9 @@ mountDetailTools accepts a mixed array of HTTPS strings and {url,label,source}.
 The first valid entry per URL wins. Optional HTTPS source opens in a new tab.
 Labels are plain text. A failed image leaves navigation and credit available.
 Straight-only PDF notes omit road estimates. No change to routing requests or exports.
+
+## 0.4.12
+mountDetailTools supports click or Enter/Space to enlarge, previous/next,
+left/right arrows and horizontal swipes of at least 50 CSS pixels. Pinch and
+vertical scroll stay native. Closing with Escape, the close button or map
+handleBack restores the same slide in the original detail. No new exports.
