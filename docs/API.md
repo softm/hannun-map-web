@@ -236,3 +236,9 @@ The method does not change map type, fetch tiles, or persist anything.
 - menu item optional icon: workspace menus render the semantic mapIcon plus accessible text. New names: phone, directions, bed, users, price, info.
 - .hn-metric[data-tone=accent|muted] is optional styling; the host owns actual data. Detail actions respect hidden unavailable actions.
 - Mobile focus marker/detail uses partial sheet; list selection retains larger reading detail; explicit expand uses full viewport.
+
+### 0.4.4 탐색·보고서 공통 기능
+- `mountMapUI({rowAction:{selected(row),toggle(row)}})`: 각 목록 항목 오른쪽 독립 +/− 버튼. 담기 동작은 서비스가 소유하며 상세 진입을 일으키지 않는다. 외부 변경 시 `ui.refreshRowActions()` 호출.
+- `dependentOptions(rows, choices, classify, {allLabel})`: 상위 지역 등으로 제한한 데이터에서 실제 하위 선택지 및 건수 계산. 없는 분류는 제외.
+- `fitPointView(points,{width,height,padding,minZoom,maxZoom})`: 유효 좌표의 경계를 화면에 맞춰 지도 중심/줌 계산. 빈 좌표는 null.
+- `openMapReport(document,{title,items,fields,note,comparison})`: 서비스의 사실 기반 필드만 표시, 보고서 미리보기 및 브라우저 인쇄/PDF 저장. 서버 전송 없음. Android 인쇄 지원은 호스트에 따름.
