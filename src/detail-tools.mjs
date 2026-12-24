@@ -143,3 +143,45 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
  }else gallery.append(el('span','등록된 사진 없음'))
  root.append(gallery,bar);host.replaceChildren(root);return root
 }
+
+// One independent, lazy catalogue per detail. Remounting detaches pending results.
+export function mountDetailCatalog(host,{title,load,source,sourceLabel='출처',empty='등록된 항목이 없습니다.',failure='불러오지 못했습니다. 다시 열어 주세요.'}){
+ const doc=host.ownerDocument
+ const el=(tag,text)=>{const node=doc.createElement(tag);if(text!=null)node.textContent=text;return node}
+ const root=el('details'),summary=el('summary',title),body=el('div'),status=el('p')
+ root.className='hn-detail-catalog'
+ status.setAttribute('role','status')
+ root.append(summary,status,body)
+ const url=https(source)
+ if(url){
+   const link=el('a',sourceLabel)
+   link.href=url;link.target='_blank';link.rel='noopener noreferrer';root.append(link)
+ }
+ let busy=false,done=false
+ root.ontoggle=async()=>{
+   if(!root.open||busy||done)return
+   busy=true;status.textContent='불러오는 중…'
+   try{
+     const {items,note}=await load()
+     if(root.parentNode!==host)return
+     if(!items.length){status.textContent=empty;return}
+     const select=el('select'),panel=el('div')
+     select.setAttribute('aria-label',title)
+     for(const item of items)select.append(el('option',item.label))
+     function render(){
+       const item=items[select.selectedIndex],fields=el('dl'),media=el('div')
+       for(const [key,value] of item.fields)fields.append(el('dt',key),el('dd',value))
+       panel.replaceChildren(fields)
+       if(item.photos?.length){
+         panel.append(media)
+         mountDetailTools(media,{name:item.label,photos:item.photos,photoGrid:true})
+       }
+     }
+     select.onchange=render;body.replaceChildren(select,panel);render()
+     summary.textContent=title+' ('+items.length+')';status.textContent=note||'';done=true
+   }catch{body.replaceChildren();status.textContent=failure}
+   finally{busy=false}
+ }
+ host.replaceChildren(root)
+ return root
+}
