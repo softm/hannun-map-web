@@ -74,7 +74,7 @@ export function visitRouteSummary(plan){
 }
 export function openVisitRouteReport(doc,plan){
  const fields=plan.stops.map((stop,i)=>({label:(i+1)+'. '+stop.name,value:()=>[stop.address,plan.legs[i].hasLeg?'구간 직선거리 '+plan.legs[i].km.toFixed(1)+'km':'출발'].filter(Boolean).join(' · ')}))
- return openMapReport(doc,{title:'방문 경로 보고서',items:[{name:'방문 일정'}],fields:[{label:'전체 경로',value:()=>visitRouteSummary(plan)},...fields],note:'방문 순서는 좌표 기준 제안이며 도로 거리·시간은 전체 경로 기준입니다. 실제 교통 상황에 따라 달라질 수 있습니다.'})
+ return openMapReport(doc,{title:'방문 경로 보고서',items:[{name:'방문 일정'}],fields:[{label:'전체 경로',value:()=>visitRouteSummary(plan)},...fields],note:plan.kind==='road'?'도로 거리와 예상 시간은 전체 경로 기준입니다. 구간별 거리는 직선거리입니다.':'직선거리만 표시합니다. 실제 도로 거리와 예상 이동시간은 확인되지 않았습니다.'})
 }
 export function mountVisitPlanner(doc,{items=()=>[],getOrigin=()=>null,onDraw,provider,limit=16}={}){
  let dialog,abort,sequence=0

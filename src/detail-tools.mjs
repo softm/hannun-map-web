@@ -10,12 +10,43 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
  if(onReport)button('report','보고서',onReport)
  if(onShare)button('share','공유',onShare)
  if(onExpand)button('fit','전체 상세 보기 / 축소',onExpand)
- const images=[...new Set((Array.isArray(photos)?photos:[]).map(https).filter(Boolean))]
+ const images=new Map()
+ for(const item of Array.isArray(photos)?photos:[]){
+   const src=https(typeof item==='string'?item:item?.url)
+   if(!src||images.has(src))continue
+   images.set(src,{src,label:String(item?.label||'').trim(),source:https(item?.source)})
+ }
+ const entries=[...images.values()]
  const gallery=el('div');gallery.className='hn-photo-gallery'
- let index=0
- if(images.length){const photo=el('img');photo.alt=name+' 사진';photo.loading='lazy';photo.referrerPolicy='no-referrer';const caption=el('span');const prev=el('button','이전'),next=el('button','다음');prev.type=next.type='button'
- const show=()=>{photo.src=images[index];caption.textContent=(index+1)+' / '+images.length;prev.disabled=index===0;next.disabled=index===images.length-1}
- prev.onclick=()=>{if(index>0){index--;show()}};next.onclick=()=>{if(index<images.length-1){index++;show()}};photo.onerror=()=>{caption.textContent='사진을 불러올 수 없습니다.'};gallery.append(photo,prev,caption,next);show()
+ if(entries.length){
+   const prev=el('button','이전'),next=el('button','다음'),caption=el('span'),credit=el('a')
+   prev.type=next.type='button'
+   caption.setAttribute('aria-live','polite')
+   credit.target='_blank';credit.rel='noopener noreferrer';credit.textContent='사진 출처'
+   let index=0,photo=el('img')
+   gallery.append(photo,prev,caption,next,credit)
+   function show(i){
+     const {src,label,source}=entries[i]
+     index=i
+     const count=(i+1)+' / '+entries.length
+     caption.textContent=[label,count].filter(Boolean).join(' · ')
+     prev.disabled=i===0;next.disabled=i===entries.length-1
+     credit.hidden=!source
+     if(source)credit.href=source
+     else credit.removeAttribute('href')
+     const current=el('img')
+     current.alt=[name,label||'사진'].filter(Boolean).join(' ')
+     current.loading='lazy';current.referrerPolicy='no-referrer'
+     current.onerror=()=>{
+       if(photo!==current)return
+       current.hidden=true
+       caption.textContent=count+' · 사진을 불러올 수 없습니다.'
+     }
+     photo.replaceWith(current);photo=current;current.src=src
+   }
+   prev.onclick=()=>{if(index>0)show(index-1)}
+   next.onclick=()=>{if(index<entries.length-1)show(index+1)}
+   show(0)
  }else gallery.append(el('span','등록된 사진 없음'))
  root.append(gallery,bar);host.replaceChildren(root);return root
 }
