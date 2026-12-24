@@ -450,3 +450,16 @@
 .hn-report .hn-report-scroll{overflow-x:auto}
 .hn-report[data-comparison=true] table{min-width:480px}
 @media print{body:has(> .hn-report[open])>*:not(.hn-report[open]){display:none!important}body:has(> .hn-report[open]){overflow:visible!important;height:auto!important}.hn-report[open]{position:static!important;display:block!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;border:0!important;padding:0!important;margin:0!important;color:#111!important}.hn-report[open] header{position:static}.hn-report button{display:none!important}.hn-report .hn-report-scroll{overflow:visible}.hn-report[data-comparison=true] table{min-width:0}.hn-report tr{break-inside:avoid}.hn-report::backdrop{display:none}}
+
+/* Service adapters assign tokens returned by facilityMarkerStyle. */
+.hn-facility-marker{--hn-marker-color:#176747;--hn-marker-radius:50%;background:var(--hn-marker-color)!important;border-radius:var(--hn-marker-radius)!important;color:white!important;overflow:visible!important}
+.hn-facility-marker[data-hn-marker-color=blue]{--hn-marker-color:#2168ac}
+.hn-facility-marker[data-hn-marker-color=green]{--hn-marker-color:#19804e}
+.hn-facility-marker[data-hn-marker-color=purple]{--hn-marker-color:#7848a7}
+.hn-facility-marker[data-hn-marker-color=amber]{--hn-marker-color:#a66b16}
+.hn-facility-marker[data-hn-marker-color=gray]{--hn-marker-color:#626d7c}
+.hn-facility-marker[data-hn-marker-shape=rounded]{--hn-marker-radius:8px}
+.hn-facility-marker[data-hn-marker-shape=square]{--hn-marker-radius:3px}
+.hn-facility-marker.selected-marker{outline:3px solid #fff!important;box-shadow:0 0 0 5px #246ce1,0 2px 6px #0005!important}
+.hn-facility-label{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);width:max-content;max-width:180px;padding:4px 7px;border:1px solid var(--hn-marker-color);border-radius:6px;background:#fff;color:#18392d;font:600 12px/1.25 "Hannun Pretendard",sans-serif;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;box-shadow:0 2px 5px #0004;pointer-events:none}
+.hn-facility-marker.selected-marker .hn-facility-label{border:2px solid #246ce1;font-weight:750;color:#174e86;z-index:2}
