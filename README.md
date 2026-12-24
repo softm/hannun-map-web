@@ -95,3 +95,5 @@ Optional shared road Directions adapter, visit PDF report, saved order handles a
 0.4.22 adds opt-in photo previews and collision-aware marker metrics. Revert the consumer pin and integration together.
 0.4.23 extends the photo viewer and adds optional card activation. Revert the consumer pin and integration together. No storage changes.
 0.4.24 adds an optional desktop results rail, header actions and four-metric result layouts. Revert host integration and pin together.
+
+0.4.25 adds optional saved collection tabs, comparison reports and mobile filter shortcuts. See docs/API.md.

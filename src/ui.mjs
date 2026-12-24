@@ -103,7 +103,7 @@ export function mountMapUI(host, {
     shareNode=doc.createElement('div');shareNode.className='hn-share';get('stage').append(shareNode)
     filterRow=doc.createElement('div');filterRow.className='hn-filterrow';get('stage').append(filterRow)
     float=doc.createElement('div');float.className='hn-float';get('stage').append(float)
-    float.append(iconButton('list','목록 열기',()=>setSheet(sheet.state()==='focus'?'split':'focus'),'목록'),iconButton('saved','담은 장소',()=>setWorkspace(workspace==='saved'?'search':'saved'),'담은 장소'),iconButton('more','더보기',()=>showMenu(nav.hidden),'더보기'))
+    float.append(iconButton('list','목록 열기',()=>setSheet(sheet.state()==='focus'?'split':'focus'),'목록'),iconButton('saved',options.savedLabel||'담은 장소',()=>options.openSaved?options.openSaved(api):setWorkspace(workspace==='saved'?'search':'saved'),options.savedLabel||'담은 장소'),iconButton('more','더보기',()=>showMenu(nav.hidden),'더보기'))
     float.children[1].hidden=!options.onWorkspace&&!controls.saved
     bottom=doc.createElement('nav');bottom.className='hn-bottomnav';bottom.setAttribute('aria-label','주요 메뉴');root.append(bottom)
     for(const action of options.bottomNav??[])bottom.append(iconButton(action.icon??'more',action.label,()=>action.run(api),action.label))
@@ -591,6 +591,10 @@ export function mountMapUI(host, {
     action(shareNode,'share','share','지도 공유 (지도 중심 포함)',()=>share())
     action(filterRow,'filter','filter','필터',null,'필터')
     action(filterRow,'search','search','검색',()=>{root.dataset.search='true';input.focus()},'검색')
+    for(const item of options.mobileFilters??[]){
+      const b=iconButton(item.icon,item.label,()=>item.run(api,b),item.label)
+      b.classList.add('hn-mobile-filter');filterRow.append(b)
+    }
     action(filterRow,'layers','layers','지도 유형',map.setMapType?()=>{map.setMapType(map.getMapType?.()==='normal'?'hybrid':'normal');syncMapType()}:null)
     if(options.searchInput){input.replaceWith(options.searchInput);input=options.searchInput}
   }
