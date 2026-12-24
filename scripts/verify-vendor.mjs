@@ -9,7 +9,7 @@ const manifest=JSON.parse(readFileSync(manifestFile,'utf8')),root=resolve(dir)
 const allowed=['package.json',...readdirSync(join(root,'src')).map(f=>'src/'+f)].sort()
 assert.deepEqual(Object.keys(manifest.files).sort(),allowed,'Unexpected/missing runtime file')
 for(const path of allowed){
- assert.ok(path==='package.json'||/^src\/[a-z-]+\.(mjs|css)$/.test(path),'Unexpected path: '+path)
+ assert.ok(path==='package.json'||/^src\/[a-z-]+\.(mjs|css)$/.test(path)||['src/pretendard-variable.woff2','src/pretendard-license.txt'].includes(path),'Unexpected path: '+path)
  const b=readFileSync(join(root,path)),entry=manifest.files[path]
  assert.equal(b.length,entry.bytes,path+' size')
  assert.equal(createHash('sha256').update(b).digest('hex'),entry.sha256,path+' SHA-256')

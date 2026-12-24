@@ -59,8 +59,13 @@ function createMap(host){
   }
 }
 let saved,failed=false,workspace="search"
+const ws=new URL(location.href).searchParams.has('workspace')
+const sampleSlot=document.createElement('div');sampleSlot.textContent='숲길 탐색 · 예제';document.body.append(sampleSlot)
+if(!ws)sampleSlot.remove()
+else {const m=matchMedia('(max-width:1000px)');const sync=()=>sampleSlot.hidden=m.matches;m.addEventListener('change',sync);sync()}
 const ui=mountMapUI(document.querySelector('main'),{
   interactionProfile:new URL(location.href).searchParams.get('profile')==='hannun'?'hannun':undefined,
+  workspaceLayout:ws?{header:sampleSlot}:undefined,
   policy:{pullRefresh:true},onRefresh:async app=>{window.refreshCount=(window.refreshCount||0)+1;await app.search(app.controller.snapshot().query,{scope:app.controller.snapshot().scope,preserveSelection:true})},
   controls:{locate:app=>app.setLocation(rows[0].point),fit:app=>app.search(),saved:app=>app.toast('담은 장소 예제'),filter:app=>app.root.querySelector('.hn-search input').focus()},
   bottomNav:[{icon:'search',label:'장소 찾기',run:app=>app.setMode('map')},{icon:'saved',label:'담은 장소',run:app=>app.toast('담은 장소 예제')}],

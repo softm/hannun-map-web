@@ -217,3 +217,22 @@ The sample CI installs Korean fonts and captures details as well as maps/menus.
 
 ## 릴리스 호환성
 42개 공개 함수와 패키지 엔트리는 release/0.4.2.json에 고정한다. 0.4.1 API 34개 및 snapshot v1 양방향 호환, 기존 기본 profile은 별도 compatibility CI에서 검사한다. render state에 scope가 추가되며 기존 enabled 콜백에는 추가 reason 인수가 전달될 수 있으므로 정확한 객체 키/인수 개수에 의존하지 않는다. 서비스 filter, share 및 계정 권한은 host 책임이다. [릴리스 기준](RELEASE-0.4.2.md) · [Android 호스트](ANDROID-WEBVIEW.md) · [서비스 템플릿](../templates/README.md).
+
+### 0.4.3: desktop workspace composition (opt-in)
+
+Pass `workspaceLayout: {header, sidebarTop, sidebarExtra, mapInfo, detailActions}` with `interactionProfile: 'hannun'`. Each supplied value is a service-owned DOM node. The first three nodes and the original search form move into desktop header/sidebar slots on widths above 1000px; the original nodes return on mobile or destroy, preserving listeners. `mapInfo` and `detailActions` occupy dedicated map and detail slots (map info hidden on mobile). The host must fill its available viewport, with no outer max-width or fixed minimum height. `theme['detail-width']` optionally overrides the responsive detail width. Default 0.4.2 layout remains unchanged when omitted. Metric cards use `.hn-card-metrics`, `.hn-metric`; card content is service-owned and must not contain nested buttons. The non-modal detail remains independently scrollable. The SDK adapter rejects non-finite or implausibly distant inverse-projection results during camera transitions; this is a defensive correction, not a guarantee against network tile outages.
+
+### Workspace visual refinement (0.4.3 draft)
+The opt-in workspace now uses consistent 44–48px control targets, stronger
+card hierarchy, a Korean-first font fallback (no network font request), and
+a desktop detail panel inset that preserves the map chrome. Existing profiles
+without workspaceLayout keep their previous styles. An additional instance
+method `syncMapType()` refreshes the layer button's pressed state and root
+`data-map-type` after a host asynchronously replaces or initializes its adapter.
+The method does not change map type, fetch tiles, or persist anything.
+
+## 0.4.3 workspace design refinement
+- Optional workspaceLayout uses locally hosted Pretendard Variable 1.3.9 (45–920, font-display: swap); theme.font still overrides it. Legacy layouts retain their font. Vendor both src/pretendard-variable.woff2 and src/pretendard-license.txt.
+- menu item optional icon: workspace menus render the semantic mapIcon plus accessible text. New names: phone, directions, bed, users, price, info.
+- .hn-metric[data-tone=accent|muted] is optional styling; the host owns actual data. Detail actions respect hidden unavailable actions.
+- Mobile focus marker/detail uses partial sheet; list selection retains larger reading detail; explicit expand uses full viewport.

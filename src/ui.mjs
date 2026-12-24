@@ -22,7 +22,7 @@ export function mountMapUI(host, {
   history=false, href=host.ownerDocument.location.href, ...options
 }) {
   if (host.querySelector(':scope > [data-hannun-map]')) throw Error('Already mounted')
-  const enhanced=options.interactionProfile==='hannun', policy=options.policy??{}, controls=options.controls??{}
+  const enhanced=options.interactionProfile==='hannun', workspaceLayout=enhanced&&options.workspaceLayout, policy=options.policy??{}, controls=options.controls??{}
   const doc=host.ownerDocument, win=doc.defaultView
   const life=new win.AbortController()
   const on=(node,type,fn,opts={})=>node.addEventListener(type,fn,{...opts,signal:life.signal})
@@ -82,7 +82,7 @@ export function mountMapUI(host, {
   let rows=[], buttons=new Map(), selected=null, trigger, position, touch, drag
   let dead=false, version=0, toastTimer, resolveConfirm, restoring=false, lastState
   function setTheme(values) {
-    for(const key of ['primary','accent','surface','text','radius','sidebar','font']) {
+    for(const key of ['primary','accent','surface','text','radius','sidebar','font','detail-width']) {
       if(Object.hasOwn(values,key))root.style.setProperty('--hn-'+key,values[key])
     }
   }
@@ -107,6 +107,34 @@ export function mountMapUI(host, {
     for(const action of options.bottomNav??[])bottom.append(iconButton(action.icon??'more',action.label,()=>action.run(api),action.label))
     bottom.hidden=!bottom.children.length
   }
+  // Optional full-width desktop workspace. Move the original nodes (not clones)
+  // so service listeners, form state, keyboard focus and mobile layout survive.
+  if(workspaceLayout){
+    root.dataset.layout='workspace'
+    const slots=workspaceLayout
+    const sidebar=doc.createElement('div');sidebar.className='hn-sidebar-controls';panel.insertBefore(sidebar,get('tools'))
+    const header=get('header'), searchForm=get('search')
+    const moves=[]
+    function relocate(node,dest,before=null){
+      if(!node)return
+      const anchor=doc.createComment('hn-workspace-slot');node.before(anchor)
+      moves.push({node,anchor,dest,before})
+    }
+    relocate(slots.header,header,segment)
+    relocate(slots.sidebarTop,sidebar)
+    relocate(searchForm,sidebar)
+    relocate(slots.sidebarExtra,sidebar)
+    function refreshWorkspace(){
+      for(const {node,anchor,dest,before} of moves){
+        if(mobile.matches){if(node.parentNode!==anchor.parentNode)anchor.after(node)}
+        else if(node.parentNode!==dest)dest.insertBefore(node,before)
+      }
+    }
+    refreshWorkspace();on(mobile,'change',refreshWorkspace)
+    life.signal.addEventListener('abort',()=>{for(const {node,anchor} of moves){anchor.after(node);anchor.remove()}},{once:true})
+    if(slots.mapInfo){const info=doc.createElement('div');info.className='hn-map-info';info.append(slots.mapInfo);get('stage').append(info)}
+    if(slots.detailActions){const actions=doc.createElement('div');actions.className='hn-detail-actions';get('foot').before(actions);actions.append(slots.detailActions)}
+  }
   function button(text) {
     const b=doc.createElement('button')
     b.type='button'
@@ -122,6 +150,7 @@ export function mountMapUI(host, {
   const actions=menu.length?menu:[{label:'지도 보기',run:()=>setMode('map')},{label:'목록 보기',run:()=>setMode('list')}]
   for(const action of actions) {
     const b=button(action.label)
+    if(workspaceLayout&&action.icon)b.prepend(mapIcon(doc,action.icon))
     on(b,'click',()=>{showMenu(false);toggle.focus();action.run(api)})
     nav.append(b)
   }
@@ -540,6 +569,7 @@ export function mountMapUI(host, {
     if(dead)return
     mapReady=true
     get('research').disabled=false
+    if(enhanced)syncMapType()
     if(lastState)controller.redraw()
   }).catch(error=>{if(!dead)options.onError?.(error)})
 
@@ -555,7 +585,13 @@ export function mountMapUI(host, {
   on(get('search'),'submit',e=>{e.preventDefault();if(enhanced&&options.onSearch)options.onSearch(input.value,api);else search()})
   on(get('feedback').lastElementChild,'click',()=>search())
   on(get('research'),'click',()=>controls.research?controls.research(api):controller.research())
-  function syncMapType(){const b=root.querySelector('[data-action=layers]');if(b)b.setAttribute('aria-pressed',String(map.getMapType?.()==='hybrid'))}
+  function syncMapType(){
+    const type=map.getMapType?.()
+    if(type==='normal'||type==='hybrid')root.dataset.mapType=type
+    else delete root.dataset.mapType
+    const b=root.querySelector('[data-action=layers]')
+    if(b)b.setAttribute('aria-pressed',String(type==='hybrid'))
+  }
   async function share(){
     const state=controller.snapshot(), extra=options.shareState?.()??{}
     const url=createMapShareUrl(options.shareHref??doc.location.href,{mode,listView:view,mapType:map.getMapType?.(),center:state.view.center,zoom:state.view.zoom,id:dialog.open?selected:null,filters:extra.filters},{includeCenter:true,filterKeys:options.shareFilterKeys??[]})
@@ -609,6 +645,6 @@ export function mountMapUI(host, {
     controller.destroy()
     root.remove()
   }
-  const api={root,controller,ready,handleBack,setLocation:point=>!dead&&(map.setLocation?.(point)??false),search,setMode,setView,setSheet,setSurface,setWorkspace,share,saveReturn:()=>returnStore?.save(snapshot())??null,restoreReturn:async token=>{const data=returnStore?.consume(token);return data?restore(data):null},setScope:controller.setScope,setTheme,toast,confirm,closeDetail,snapshot,restore,destroy}
+  const api={root,controller,ready,handleBack,setLocation:point=>!dead&&(map.setLocation?.(point)??false),search,setMode,setView,setSheet,setSurface,setWorkspace,share,saveReturn:()=>returnStore?.save(snapshot())??null,restoreReturn:async token=>{const data=returnStore?.consume(token);return data?restore(data):null},setScope:controller.setScope,setTheme,syncMapType,toast,confirm,closeDetail,snapshot,restore,destroy}
   return api
 }
