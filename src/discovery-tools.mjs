@@ -183,3 +183,47 @@ export function mountPwaGuide(doc,{registration,notify=()=>{}}={}){
   }
   return {open(){render();dialog.showModal()},close(){if(!dialog.open)return false;dialog.close();return true},destroy(){life.abort();dialog.remove()}}
 }
+
+export function mountFieldDialog(doc,{title,fields=[],submitLabel='조회',onSubmit}){
+ const {el,panel}=controls(doc),dialog=panel(title),form=el('form'),inputs={},content=el('div')
+ form.className='hn-fields'
+ for(const f of fields){
+   const label=el('label',f.label),input=el(f.options?'select':'input')
+   if(f.options)for(const [value,text] of f.options){
+     const option=el('option',text);option.value=value;input.append(option)
+   }
+   else input.type=f.type||'text'
+   for(const k of ['min','max','step','placeholder','value','required'])if(f[k]!=null)input[k]=f[k]
+   input.name=f.key;inputs[f.key]=input;label.append(input);form.append(label)
+ }
+ const submit=el('button',submitLabel);submit.type='submit';form.append(submit)
+ form.onsubmit=e=>{e.preventDefault();onSubmit?.(Object.fromEntries(new doc.defaultView.FormData(form)))}
+ dialog.append(form,content)
+ return {dialog,inputs,content,submit,open(){dialog.showModal()},close(){if(!dialog.open)return false;dialog.close();return true},destroy(){dialog.remove()}}
+}
+
+export function mountLocationHelp(button,retry){
+ const doc=button.ownerDocument,{panel,el}=controls(doc),dialog=panel('현재 위치 설정')
+ const again=el('button','현재 위치 다시 찾기')
+ dialog.append(el('p','브라우저 주소창의 사이트 설정에서 위치 권한을 허용하세요. 휴대전화는 기기 위치 서비스와 앱의 위치 권한도 확인하세요.'),again)
+ again.onclick=()=>{dialog.close();retry()}
+ const original=button.getAttribute('aria-label')
+ let permission,dead=false
+ function setDenied(denied){
+   if(dead)return
+   button.classList.toggle('hn-denied',denied)
+   button.title=denied?'위치 권한 꺼짐 · 설정 안내':original||'현재 위치'
+   button.setAttribute('aria-label',button.title)
+ }
+ function sync(){setDenied(permission.state==='denied')}
+ function click(e){if(button.classList.contains('hn-denied')){e.stopImmediatePropagation();dialog.showModal()}}
+ button.addEventListener('click',click,true)
+ async function watch(){
+   try{
+     permission=await doc.defaultView.navigator.permissions.query({name:'geolocation'})
+     if(!dead){sync();permission.addEventListener('change',sync)}
+   }catch{/* Permission API is optional. */}
+ }
+ watch()
+ return {setDenied,close(){if(!dialog.open)return false;dialog.close();return true},destroy(){dead=true;permission?.removeEventListener('change',sync);button.removeEventListener('click',click,true);dialog.remove()}}
+}
