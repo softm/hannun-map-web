@@ -1,8 +1,9 @@
+import {createSavedOrderHandle} from './saved-order.mjs'
 import {mapIcon} from './icons.mjs'
 
 // Semantic table keeps a fixed attribute column and facility headers. Domain
 // values, links, comparison limits and persistence are supplied by the host.
-export function renderComparisonTable(host,{items=[],fields=[],id=row=>row.id,name=row=>row.name,badge=()=>'',onRemove,onSelect,empty='비교할 장소를 담아 주세요.',valueText=v=>v==null||String(v).trim()===''?'정보 없음':String(v)}={}){
+export function renderComparisonTable(host,{items=[],fields=[],id=row=>row.id,name=row=>row.name,badge=()=>'',onRemove,onSelect,onMove,empty='비교할 장소를 담아 주세요.',valueText=v=>v==null||String(v).trim()===''?'정보 없음':String(v)}={}){
  if(!host?.ownerDocument)throw TypeError('comparison host required')
  const doc=host.ownerDocument,scroll=[host.scrollLeft,host.scrollTop]
  const el=(tag,cls,txt)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=String(txt);return n}
@@ -16,6 +17,7 @@ export function renderComparisonTable(host,{items=[],fields=[],id=row=>row.id,na
    if(onSelect){title.type='button';title.onclick=()=>onSelect(id(item),item)}
    th.append(title)
    if(onRemove){const remove=el('button','hn-comparison-remove');remove.type='button';remove.setAttribute('aria-label',label+' 비교함에서 빼기');remove.append(mapIcon(doc,'close'),doc.createTextNode(' 빼기'));remove.onclick=()=>onRemove(id(item),item);th.append(remove)}
+   if(onMove){th.dataset.hnOrderId=id(item);th.append(createSavedOrderHandle(doc,{id:id(item),name:label,onMove,getIds:()=>items.map(id),selector:'th[data-hn-order-id]'}))}
    tr.append(th)
  }
  head.append(tr);table.append(head)

@@ -77,3 +77,6 @@ Opt-in desktop header/sidebar composition, slim non-modal detail, map status ove
 
 ### 0.4.6 source candidate
 - Opt-in `mountFilterPopup` uses existing filter elements in a responsive native modal; no service-specific filtering or data logic. See API docs. Previous source locks remain intact.
+
+### 0.4.10
+Optional shared road Directions adapter, visit PDF report, saved order handles and badge, detail tools and photo gallery. See [API](docs/API.md).

@@ -1,3 +1,4 @@
+import {createSavedOrderHandle} from './saved-order.mjs'
 import { createMapShareUrl, createReturnStore } from './session.mjs'
 import { mapIcon } from './icons.mjs'
 import { createMapController } from './controller.mjs'
@@ -531,10 +532,11 @@ export function mountMapUI(host, {
         b.className='hn-row'
         fill(b,row,card)
         buttons.set(row.id,b)
-        if(options.rowAction||options.favoriteAction){
+        if(options.rowAction||options.favoriteAction||options.savedOrder){
           const wrap=doc.createElement('div');wrap.className='hn-row-wrap';wrap.dataset.id=row.id;wrap.append(b)
           if(options.rowAction){const action=button('');action.className='hn-row-action';action.dataset.hnAction='compare';action.onclick=()=>{options.rowAction.toggle(row);refreshRowActions()};wrap.append(action)}
           if(options.favoriteAction){const favorite=button('');favorite.className='hn-row-action hn-row-favorite';favorite.dataset.hnAction='favorite';favorite.append(mapIcon(doc,'saved'));favorite.onclick=()=>{options.favoriteAction.toggle(row);refreshRowActions()};wrap.append(favorite)}
+          if(options.savedOrder&&workspace==='saved'){wrap.dataset.hnOrderId=row.id;wrap.append(createSavedOrderHandle(doc,{id:row.id,name:row.name,onMove:options.savedOrder.move,getIds:()=>rows.map(r=>r.id)}))}
           fragment.append(wrap)
         }else fragment.append(b)
       }

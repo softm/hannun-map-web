@@ -16,6 +16,7 @@ const paths={
  directions:'m22 2-7 20-4-9-9-4 20-7Z',bed:'M3 18V6m0 8h18v4m-18-5h4V8H5m2 5h14V9h-8v4',users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m7-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm9 10v-2a4 4 0 0 0-3-4m0-12a4 4 0 0 1 0 8',
  price:'M3 6l4 12 5-12 5 12 4-12M2 10h20M2 14h20',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-10v6m0-10h.01',
  report:'M6 3h9l4 4v14H6Zm9 0v5h4M9 12h7m-7 4h7',
+ copy:'M8 8h12v12H8zM4 16V4h12',external:'M13 3h8v8m0-8L10 14M19 13v8H3V5h8',
  chevron:'m8 10 4 4 4-4'
 }
 export function mapIcon(doc,name){

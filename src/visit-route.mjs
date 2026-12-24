@@ -1,3 +1,4 @@
+import {openMapReport} from './report.mjs'
 import {distance} from './geo.mjs'
 import {navigationLinks} from './navigation.mjs'
 import {mapIcon} from './icons.mjs'
@@ -50,13 +51,38 @@ export function visitLegNavigation(from,stop){
  const radius=6378137,place=(p,name)=>[radius*p.lng*Math.PI/180,radius*Math.log(Math.tan(Math.PI/4+p.lat*Math.PI/360)),encodeURIComponent(name), '', 'ADDRESS_POI'].join(',')
  return 'https://map.naver.com/p/directions/'+place(from,'출발지')+'/'+place(stop.point,stop.name)+'/-/car'
 }
+// The server holds API credentials. Endpoint is supplied by the consuming service.
+export function createDirectionsProvider({endpoint,fetcher=globalThis.fetch,timeoutMs=15000}={}){
+ const url=new URL(endpoint);if(url.protocol!=='https:'||url.username||url.password)throw Error('HTTPS directions endpoint required')
+ return async ({start,goal,waypoints=[],signal})=>{
+  if(![start,goal,...waypoints].every(valid)||waypoints.length>15)throw Error('invalid coordinates')
+  const controller=new AbortController(),cancel=()=>controller.abort();if(signal?.aborted)cancel();signal?.addEventListener('abort',cancel,{once:true})
+  const timer=setTimeout(cancel,timeoutMs)
+  try{
+   const res=await fetcher(url.href,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({start,goal,waypoints,option:'traoptimal'}),signal:controller.signal,credentials:'omit'})
+   if(!res.ok)throw Error('도로 경로 응답 오류')
+   const data=await res.json()
+   if(!Array.isArray(data.path))throw Error('도로 경로 누락')
+   const metres=data.summary?.distance??data.distance,ms=data.summary?.duration??data.duration
+   if(!Number.isFinite(metres)||!Number.isFinite(ms))throw Error('도로 경로 요약 누락')
+   return {path:data.path.map(p=>Array.isArray(p)?{lng:p[0],lat:p[1]}:p),distanceMeters:metres,durationSeconds:ms/1000}
+  }finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel)}
+ }
+}
+export function visitRouteSummary(plan){
+ return plan.kind==='road'?'도로 거리 '+(plan.distanceMeters/1000).toFixed(1)+'km · 약 '+Math.round(plan.durationSeconds/60)+'분':'직선거리 합계 '+plan.distanceKm.toFixed(1)+'km (도로 거리 아님)'
+}
+export function openVisitRouteReport(doc,plan){
+ const fields=plan.stops.map((stop,i)=>({label:(i+1)+'. '+stop.name,value:()=>[stop.address,plan.legs[i].hasLeg?'구간 직선거리 '+plan.legs[i].km.toFixed(1)+'km':'출발'].filter(Boolean).join(' · ')}))
+ return openMapReport(doc,{title:'방문 경로 보고서',items:[{name:'방문 일정'}],fields:[{label:'전체 경로',value:()=>visitRouteSummary(plan)},...fields],note:'방문 순서는 좌표 기준 제안이며 도로 거리·시간은 전체 경로 기준입니다. 실제 교통 상황에 따라 달라질 수 있습니다.'})
+}
 export function mountVisitPlanner(doc,{items=()=>[],getOrigin=()=>null,onDraw,provider,limit=16}={}){
  let dialog,abort,sequence=0
  const el=(tag,txt)=>{const n=doc.createElement(tag);if(txt!=null)n.textContent=String(txt);return n}
  function open(input=items()){
    dialog?.close();dialog?.remove();const d=el('dialog');dialog=d;d.className='hn-visit-dialog';d.setAttribute('aria-label','선택 시설 방문 경로')
    const heading=el('header'),h=el('h2','방문 경로'),close=el('button','닫기');close.type='button';close.onclick=()=>d.close();heading.append(h,close)
-   const note=el('p','시설 2~'+limit+'곳을 선택하세요. 직선거리 기준 방문 순서를 제안하며 실제 도로 거리·시간은 네이버 지도에서 확인합니다.')
+   const note=el('p','시설 2~'+limit+'곳을 선택하세요. 방문 순서를 제안하고 도로 API 응답이 있으면 실제 도로 거리·예상시간을 표시합니다. 실패 시 직선거리만 표시합니다.')
    const options=el('div');options.className='hn-visit-options';const selectOrigin=el('select')
    for(const [v,txt] of [['first','첫 시설부터'],['location','확인한 현재 위치부터']]){const opt=el('option',txt);opt.value=v;selectOrigin.append(opt)}
    selectOrigin.options[1].disabled=!valid(getOrigin());selectOrigin.setAttribute('aria-label','출발지')
@@ -66,19 +92,19 @@ export function mountVisitPlanner(doc,{items=()=>[],getOrigin=()=>null,onDraw,pr
    const status=el('p');status.setAttribute('role','status')
    const result=el('div');result.className='hn-visit-result'
    const actions=el('div');actions.className='hn-collection-actions'
-   const compute=el('button','방문 순서 계산'),draw=el('button','지도에 방문 순서 표시');compute.type=draw.type='button';draw.disabled=true;actions.append(compute);if(onDraw)actions.append(draw)
+   const compute=el('button','방문 순서 계산'),draw=el('button','지도에 방문 순서 표시');compute.type=draw.type='button';draw.disabled=true;actions.append(compute);if(onDraw)actions.append(draw);const report=el('button','경로 보고서');report.type='button';report.disabled=true;report.onclick=()=>{if(plan)openVisitRouteReport(doc,plan)};actions.append(report)
    let plan=null
-   function dirty(){sequence++;abort?.abort();plan=null;draw.disabled=true;result.replaceChildren();status.textContent='선택 '+chosen.size+'곳';compute.disabled=false}
+   function dirty(){sequence++;abort?.abort();plan=null;draw.disabled=report.disabled=true;result.replaceChildren();status.textContent='선택 '+chosen.size+'곳';compute.disabled=false}
    function render(){list.replaceChildren();order.forEach((r,i)=>{const li=el('li'),label=el('label'),check=el('input');check.type='checkbox';check.checked=chosen.has(r.id);check.onchange=()=>{if(check.checked&&chosen.size>=limit){check.checked=false;status.textContent='최대 '+limit+'곳까지 선택할 수 있습니다.';return}check.checked?chosen.add(r.id):chosen.delete(r.id);dirty()};label.append(check,el('span',r.name));li.append(label)
      for(const [delta,txt] of [[-1,'위로'],[1,'아래로']]){const b=el('button',delta<0?'↑':'↓');b.type='button';b.setAttribute('aria-label',r.name+' '+txt);b.disabled=i+delta<0||i+delta>=order.length;b.onclick=()=>{const j=i+delta;[order[i],order[j]]=[order[j],order[i]];opt.checked=false;dirty();render()};li.append(b)}
      list.append(li)})
    }
    selectOrigin.onchange=opt.onchange=dirty;render();dirty()
-   compute.onclick=async()=>{const token=++sequence;abort?.abort();abort=new AbortController();const signal=abort.signal;draw.disabled=true;compute.disabled=true
+   compute.onclick=async()=>{const token=++sequence;abort?.abort();abort=new AbortController();const signal=abort.signal;draw.disabled=report.disabled=true;compute.disabled=true
      try{const start=selectOrigin.value==='location'?getOrigin():null;if(selectOrigin.value==='location'&&!valid(start))throw Error('현재 위치를 다시 확인해 주세요.')
        const base=planVisitRoute(order.filter(r=>chosen.has(r.id)),{origin:start,optimize:opt.checked,limit});const next=await resolveVisitRoute(base,{provider,signal});if(token!==sequence||!d.open)return;plan=next;result.replaceChildren()
-       result.append(el('strong',next.kind==='road'?'도로 거리 '+(next.distanceMeters/1000).toFixed(1)+'km · 약 '+Math.round(next.durationSeconds/60)+'분':'직선거리 합계 '+next.distanceKm.toFixed(1)+'km (도로 거리 아님)'))
-       const ol=el('ol');next.stops.forEach((r,i)=>{const li=el('li'),leg=next.legs[i];li.append(el('strong',r.name),el('small',leg.hasLeg?'직선 '+leg.km.toFixed(1)+'km':'첫 방문지 · 출발'));const a=el('a','네이버 지도 길찾기');a.target='_blank';a.rel='noopener noreferrer';a.href=leg.hasLeg?visitLegNavigation(leg.from,r):navigationLinks(r).web;li.append(a);ol.append(li)});result.append(ol);draw.disabled=false;status.textContent=next.roadUnavailable?'도로 정보 확인 실패 · 직선거리 순서 표시':'방문 순서를 확인하세요.'
+       result.append(el('strong',visitRouteSummary(next)))
+       const ol=el('ol');next.stops.forEach((r,i)=>{const li=el('li'),leg=next.legs[i];li.append(el('strong',r.name),el('small',leg.hasLeg?'직선 '+leg.km.toFixed(1)+'km':'첫 방문지 · 출발'));const a=el('a','네이버 지도 길찾기');a.target='_blank';a.rel='noopener noreferrer';a.href=leg.hasLeg?visitLegNavigation(leg.from,r):navigationLinks(r).web;li.append(a);ol.append(li)});result.append(ol);draw.disabled=report.disabled=false;status.textContent=next.roadUnavailable?'도로 정보 확인 실패 · 직선거리 순서 표시':'방문 순서를 확인하세요.'
      }catch(e){if(token===sequence)status.textContent=e.message||'방문 순서를 계산할 수 없습니다.'}
      finally{if(token===sequence)compute.disabled=false}
    }
