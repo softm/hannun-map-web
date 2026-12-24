@@ -331,3 +331,7 @@ mountFilterSummary(host,{triggers,reset}) renders grouped removable conditions a
 ### 0.4.22
 createThumbnail(doc,src,alt) returns a lazy HTTPS thumbnail with a missing-image placeholder. renderComparisonTable accepts image(item), and mountCollectionShare accepts row.image. No images are serialized into share URLs.
 placeMarkerMetrics(points,{width,height,obstacles}) takes key, x, y, selected and image in viewport CSS pixels. Returns a Map keyed by placed items only, preferring selection, then center. Pass placement and image to createMarkerMetric. Recalculate on viewport changes. When space runs out, omit the photo first and retain the interactive pin even without a label. Existing options are unchanged.
+
+### 0.4.23
+openPhotoViewer(host,{name,photos,opener}) opens the same modal as mountDetailTools and returns its dialog, or null without usable HTTPS photos or modal support. Each photo takes url, category, label and source. Close before unmounting the host. The dialog restores focus to opener. createMediaCard optionally calls onImage(button) when a valid cover is activated.
+The viewer filters navigation by category, uses 1–4× zoom, resets zoom on slide change, and pans while magnified. At 1×, a horizontal pointer displacement of at least 50 CSS pixels and more than 1.4 times the vertical displacement changes slides. No wrap. Inline image behavior remains independent.

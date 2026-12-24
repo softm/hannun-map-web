@@ -26,7 +26,10 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
    let index=0,photo=el('img')
    gallery.append(photo,prev,caption,next,credit)
    let viewer=null,start=null
-   let album=null,opener=null
+   let album=null,opener=null,stage=null,filter=null,scope='',zoom=null
+   const categories=['',...new Set(entries.map(p=>p.category))]
+   const indices=key=>entries.flatMap((p,i)=>!key||p.category===key?[i]:[])
+   const categoryLabel=key=>(key||'전체')+' '+indices(key).length
    if(photoGrid){
      const all=el('button','사진 모아보기 '+entries.length)
      all.type='button';all.className='hn-photo-all';gallery.append(all)
@@ -59,7 +62,7 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
                tile.type='button';thumb.loading='lazy';thumb.alt=''
                thumb.referrerPolicy='no-referrer';thumb.onerror=()=>thumb.remove()
                thumb.src=src;tile.append(thumb,el('span',label||'사진 '+(i+1)))
-               tile.onclick=()=>{opener=tile;show(i);expand()}
+               tile.onclick=()=>{opener=tile;scope=category;show(i);expand()}
                grid.append(tile)
              })
              more.hidden=seen<=limit
@@ -72,8 +75,8 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
              observer.observe(more)
            }
          }
-         for(const key of ['',...new Set(entries.map(p=>p.category))]){
-           const b=el('button',(key||'전체')+' '+entries.filter(p=>!key||p.category===key).length)
+         for(const key of categories){
+           const b=el('button',categoryLabel(key))
            b.type='button';b.value=key;b.onclick=()=>select(key);choices.append(b)
          }
          album.append(head,choices,grid,more);root.append(album);select('')
@@ -83,24 +86,41 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
      }
    }
    function move(delta){
-     const i=index+delta
-     if(i>=0&&i<entries.length)show(i)
+     const list=indices(scope),i=list[list.indexOf(index)+delta]
+     if(i!==undefined)show(i)
    }
    function expand(){
      if(viewer)return
      const dialog=el('dialog'),close=el('button','닫기')
      if(typeof dialog.showModal!=='function')return
      dialog.className='hn-photo-viewer'
-     dialog.onkeydown=e=>{if(e.key==="Escape")e.stopPropagation();else if(!gallery.contains(e.target))gallery.onkeydown(e)}
+     dialog.onkeydown=e=>{
+       if(e.key==='Escape'){e.stopPropagation();return}
+       if(e.target===filter)return
+       if(!gallery.contains(e.target))gallery.onkeydown(e)
+     }
      dialog.setAttribute('aria-label',name+' 사진 크게 보기')
      close.type='button';close.autofocus=true
      close.onclick=()=>dialog.close()
      const all=gallery.querySelector('.hn-photo-all');if(all)all.hidden=true
      const heading=el('header')
      heading.append(el('strong',name),close)
-     root.append(dialog);dialog.append(heading,gallery);viewer=dialog
+     filter=el('select');filter.setAttribute('aria-label','사진 분류')
+     for(const key of categories){
+       const option=el('option',categoryLabel(key));option.value=key;filter.append(option)
+     }
+     filter.value=scope
+     filter.onchange=()=>{scope=filter.value;show(indices(scope)[0])}
+     stage=el('div');stage.className='hn-photo-stage'
+     photo.before(stage);stage.append(photo)
+     const tools=el('div');tools.className='hn-photo-zoom'
+     tools.append(filter)
+     zoom=photoZoom(stage,tools,()=>photo,move)
+     root.append(dialog);dialog.append(heading,tools,gallery);viewer=dialog
      dialog.onclose=()=>{
        if(all)all.hidden=false
+       stage.replaceWith(photo);stage=null;filter=null;zoom=null;scope=''
+       photo.style.transform='';show(index)
        root.insertBefore(gallery,bar);dialog.remove();viewer=null;start=null
        if(root.isConnected)(album?.open&&opener?opener:photo.hidden?next:photo).focus({preventScroll:true})
        opener=null
@@ -116,6 +136,7 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
      }
    }
    gallery.ontouchstart=e=>{
+     if(viewer)return
      const t=e.touches[0]
      start=e.touches.length===1?{id:t.identifier,x:t.clientX,y:t.clientY}:null
    }
@@ -134,17 +155,18 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
    function show(i){
      const {src,label,source}=entries[i]
      index=i
-     const count=(i+1)+' / '+entries.length
+     const list=indices(scope),pos=list.indexOf(i),count=(pos+1)+' / '+list.length
      caption.textContent=[label,count].filter(Boolean).join(' · ')
-     prev.disabled=i===0;next.disabled=i===entries.length-1
+     prev.disabled=pos===0;next.disabled=pos===list.length-1
      credit.hidden=!source
      if(source)credit.href=source
      else credit.removeAttribute('href')
      const current=el('img')
      current.alt=[name,label||'사진'].filter(Boolean).join(' ')
      current.tabIndex=0;current.setAttribute('role','button')
-     current.setAttribute('aria-label',current.alt+' 크게 보기 또는 닫기')
-     current.onclick=()=>viewer?viewer.close():expand()
+     current.setAttribute('aria-label',current.alt+' 확대 또는 축소')
+     current.draggable=false
+     current.onclick=()=>{if(viewer)zoom.toggle();else expand()}
      current.onkeydown=e=>{
        if(e.key==='Enter'||e.key===' '){e.preventDefault();current.click()}
      }
@@ -154,10 +176,10 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
        current.hidden=true
        caption.textContent=count+' · 사진을 불러올 수 없습니다.'
      }
-     photo.replaceWith(current);photo=current;current.src=src
+     photo.replaceWith(current);photo=current;zoom?.reset();current.src=src
    }
-   prev.onclick=()=>{if(index>0)show(index-1)}
-   next.onclick=()=>{if(index<entries.length-1)show(index+1)}
+   prev.onclick=()=>move(-1)
+   next.onclick=()=>move(1)
    show(0)
  }else gallery.append(el('span','등록된 사진 없음'))
  root.append(gallery,bar);host.replaceChildren(root);return root
@@ -206,7 +228,7 @@ export function mountDetailCatalog(host,{title,load,source,sourceLabel='출처',
 }
 
 // Presentation only. The host supplies actions, labels and selection state.
-export function createMediaCard(doc,{title,subtitle,value,image,alt='',fallback='사진 없음',actions=[]}){
+export function createMediaCard(doc,{title,subtitle,value,image,alt='',fallback='사진 없음',actions=[],onImage}){
  const el=(tag,text)=>{const node=doc.createElement(tag);if(text!=null)node.textContent=text;return node}
  const card=el('article'),media=el('div',fallback),body=el('div'),bar=el('div')
  card.className='hn-media-card';media.className='hn-media-cover';body.className='hn-media-body';bar.className='hn-media-actions'
@@ -215,7 +237,12 @@ export function createMediaCard(doc,{title,subtitle,value,image,alt='',fallback=
    const img=el('img')
    img.loading='lazy';img.decoding='async';img.alt=alt;img.referrerPolicy='no-referrer'
    img.onerror=()=>{media.textContent=fallback}
-   media.replaceChildren(img);img.src=url
+   if(onImage){
+     const open=el('button');open.type='button';open.className='hn-media-open'
+     open.setAttribute('aria-label',title+' 사진 크게 보기')
+     open.onclick=()=>onImage(open);open.append(img);media.replaceChildren(open)
+   }else media.replaceChildren(img)
+   img.src=url
  }
  body.append(el('strong',title),el('small',subtitle),el('b',value))
  bar.append(...actions);card.append(media,body,bar)
@@ -233,4 +260,77 @@ export function createThumbnail(doc,src,alt=''){
    frame.append(img);img.src=url
  }
  return frame
+}
+
+// Pointer tracking belongs to one open viewer. Inline images keep native vertical scroll.
+function photoZoom(stage,tools,current,move){
+ const points=new Map()
+ let scale=1,x=0,y=0,origin=null,span=0,dragged=false
+ const clamp=(v,max)=>Math.min(max,Math.max(-max,v))
+ function draw(value){
+   scale=Math.max(1,Math.min(4,value))
+   const img=current(),w=stage.clientWidth,h=stage.clientHeight
+   const ratio=Math.min(w/img.naturalWidth,h/img.naturalHeight)
+   const limit=(size,frame)=>Math.max(0,((size*ratio||frame)*scale-frame)/2)
+   x=clamp(x,limit(img.naturalWidth,w));y=clamp(y,limit(img.naturalHeight,h))
+   img.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')'
+   img.style.cursor=scale===1?'zoom-in':'grab'
+   reset.textContent=Math.round(scale*100)+'%'
+   minus.disabled=scale<=1;plus.disabled=scale>=4
+ }
+ function control(label,txt,action){
+   const b=tools.ownerDocument.createElement('button')
+   b.type='button';b.textContent=txt;b.setAttribute('aria-label',label);b.onclick=action;tools.append(b);return b
+ }
+ const minus=control('사진 축소','−',()=>draw(scale-.5))
+ const reset=control('원래 크기','100%',()=>draw(1))
+ const plus=control('사진 확대','+',()=>draw(scale+.5))
+ const distance=()=>{const [a,b]=points.values();return Math.hypot(a.x-b.x,a.y-b.y)}
+ stage.onpointerdown=e=>{
+   if(e.button!==0)return
+   e.target.setPointerCapture(e.pointerId)
+   points.set(e.pointerId,{x:e.clientX,y:e.clientY})
+   if(points.size===1){origin={x:e.clientX,y:e.clientY};dragged=false}
+   else{origin=null;dragged=true;span=distance()}
+ }
+ stage.onpointermove=e=>{
+   const p=points.get(e.pointerId)
+   if(!p)return
+   const dx=e.clientX-p.x,dy=e.clientY-p.y
+   p.x=e.clientX;p.y=e.clientY
+   if(points.size===2){
+     const next=distance()
+     if(span&&next)draw(scale*next/span)
+     span=next
+   }else if(points.size===1){
+     if(origin&&Math.hypot(p.x-origin.x,p.y-origin.y)>6)dragged=true
+     if(scale>1){x+=dx;y+=dy;draw(scale)}
+   }
+ }
+ stage.onpointerup=e=>{
+   if(!points.delete(e.pointerId)||!origin)return
+   const dx=e.clientX-origin.x,dy=e.clientY-origin.y
+   origin=null
+   if(scale===1&&Math.abs(dx)>=50&&Math.abs(dx)>Math.abs(dy)*1.4){dragged=true;move(dx<0?1:-1)}
+ }
+ stage.onpointercancel=stage.onlostpointercapture=e=>{
+   if(points.delete(e.pointerId)){origin=null;dragged=true}
+ }
+ stage.addEventListener('click',e=>{if(dragged){e.stopPropagation();dragged=false}},true)
+ stage.onwheel=e=>{if(!e.ctrlKey&&e.deltaY){e.preventDefault();draw(scale+(e.deltaY<0 ? .5 : -.5))}}
+ draw(1)
+ return {reset:()=>draw(1),toggle:()=>draw(scale===1?2:1)}
+}
+
+// Open the same viewer without requiring a permanent inline gallery.
+export function openPhotoViewer(host,{name,photos,opener}){
+ const mount=host.ownerDocument.createElement('div')
+ const root=mountDetailTools(mount,{name,photos})
+ const image=root.querySelector('.hn-photo-gallery img')
+ if(!image)return null
+ host.append(mount);image.click()
+ const viewer=root.querySelector('dialog')
+ if(!viewer){mount.remove();return null}
+ viewer.addEventListener('close',()=>{mount.remove();opener?.focus({preventScroll:true})},{once:true})
+ return viewer
 }
