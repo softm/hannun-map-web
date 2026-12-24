@@ -323,3 +323,7 @@ createLocationViewport({enabled,apply,clock}) wraps createViewportResearch. Call
 ### 0.4.20
 
 mountFilterSummary(host,{triggers,reset}) renders grouped removable conditions and a count on each trigger. Call update([{label,remove}]) after host state changes. Empty arrays hide summary and counts. Host supplies plain text labels and owns all mutation callbacks. destroy() removes summary and badges. Opt-in, no storage.
+
+### 0.4.21
+- createMarkerMetric(doc, {value,count,label}) returns a text-only span below a positioned marker or null when both display strings are absent. Supply formatted values including units. Zero is visible. Include label in the parent accessible name. Recreate when the values change.
+- mountSavedSync accepts optional formatSummary(data) returning preview text. mountCollectionShare accepts itemLabel and unit strings for list descriptions. No storage, URL or default behavior changes.
