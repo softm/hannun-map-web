@@ -278,3 +278,9 @@ List view buttons retain `cards`, `rows`, `compact`, scroll restoration, ARIA st
 - `moveSavedItem(ids,from,to)` returns a new ordered array (unknown IDs no-op). `createSavedOrderHandle(doc,{id,name,onMove,getIds,selector})` supports pointer drag and directional keys. `mountMapUI` accepts optional `savedOrder:{move(from,to)}` in saved workspace only; `renderComparisonTable` accepts optional `onMove(from,to)`. Host persists order, including IDs missing from its current data. `savedMarkerBadge({saved,compared})` returns safe text/label for marker or cluster, host decides membership.
 - `mountDetailTools(host,{name,address,officialUrl,photos,onShare,onReport,onExpand,onStatus})` replaces the supplied host with address copy, validated HTTPS external link, optional report/share/full controls and gallery for supplied HTTPS photo URLs. No fabricated images; empty state when none. Share, popup state and restoration stay with the host.
 - Existing calls to these components are unchanged when new options are omitted. No vendor credentials, photo collection, account storage or external service deployment in this release.
+
+## 0.4.11
+mountDetailTools accepts a mixed array of HTTPS strings and {url,label,source}.
+The first valid entry per URL wins. Optional HTTPS source opens in a new tab.
+Labels are plain text. A failed image leaves navigation and credit available.
+Straight-only PDF notes omit road estimates. No change to routing requests or exports.

@@ -603,3 +603,4 @@ button.hn-comparison-title{border:0;background:none;padding:0;text-decoration:un
 .hn-detail-tool-bar>*{display:grid;place-items:center;width:40px;height:40px;border:1px solid #d3e2dd;border-radius:10px;background:#eff7f3;color:#155e52;text-decoration:none}
 .hn-detail-tool-bar svg{width:21px;height:21px}.hn-photo-gallery{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;background:#eff5f2;border-radius:12px;padding:8px;color:#4c655a}
 .hn-photo-gallery img{display:block;width:100%;max-height:300px;object-fit:contain;border-radius:8px}.hn-photo-gallery button{min-height:36px}
+.hn-photo-gallery [hidden]{display:none}.hn-photo-gallery span{overflow-wrap:anywhere}
