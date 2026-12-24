@@ -649,3 +649,11 @@ button.hn-comparison-title{border:0;background:none;padding:0;text-decoration:un
 .hn-photo-album .hn-photo-grid img{height:auto;aspect-ratio:auto;object-fit:contain}
 [data-hannun-map] button.hn-denied{position:relative}
 [data-hannun-map] button.hn-denied::after{content:"!";position:absolute;right:0;top:0;border-radius:50%;background:#ae301d;color:white;font:bold 13px/18px sans-serif;width:18px;text-align:center}
+
+.hn-media-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1px solid #d2e1de;border-radius:14px;background:#fff;color:#173830;overflow-wrap:anywhere}
+.hn-media-cover{display:grid;place-items:center;aspect-ratio:16/10;background:#e6efec;color:#46665e;font-size:14px;overflow:hidden}
+.hn-media-cover img{width:100%;height:100%;min-height:0;object-fit:cover}
+.hn-media-body{display:grid;gap:6px;padding:12px}
+.hn-media-body b{color:var(--hn-primary,#005749);font-size:19px}
+.hn-media-body small{color:#526761;line-height:1.5}
+.hn-media-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:auto;padding:0 12px 12px}

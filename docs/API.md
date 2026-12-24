@@ -311,3 +311,7 @@ mountDetailCatalog(host,{title,load,source,sourceLabel,empty,failure}) returns a
 
 mountFieldDialog(doc,{title,fields,submitLabel,onSubmit}) renders native inputs or selects from key, label and optional [value,label] options. Numeric min and max are inclusive in caller units. Valid submission passes string values. Returns dialog, inputs, content, submit, open, close and destroy. No application rules or requests.
 mountLocationHelp(button,retry) observes permission when supported, with setDenied(boolean) for host errors, close and destroy. No location request until explicit retry. Both APIs are opt-in. Photo grids append ten images at a time and preserve original proportions.
+
+### 0.4.18
+
+createMediaCard(doc,{title,subtitle,value,image,alt,fallback,actions}) returns an unattached article with a lazy HTTPS image, text fallback on failure, caller-formatted values and caller-owned action nodes. No persistence or domain filters. Additive API.
