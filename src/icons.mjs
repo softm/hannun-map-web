@@ -1,5 +1,6 @@
 // Semantic icons, authored static paths only; caller supplies the accessible label.
 const paths={
+ check:'M4 12l5 5L20 5',trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7',
  mic:"M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8",
  cards:'M3 3h6v6H3zM13 3h6v6h-6zM3 13h6v6H3zM13 13h6v6h-6z',rows:'M3 4h5v5H3zM11 5h9M11 8h6M3 13h5v5H3zM11 14h9M11 17h6',compact:'M3 5h17M3 11h17M3 17h17',compare:'M3 4h7v16H3zM14 4h7v16h-7z',
  menu:'M4 6h16M4 12h16M4 18h16',list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',

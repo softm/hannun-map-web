@@ -57,7 +57,7 @@ export function renderComparisonTable(host,{items=[],fields=[],showDifferences=f
 }
 
 // This component lives inside the existing map/section; no additional data store.
-export function mountSavedWorkspace(host,{onFind,onCompare,onSync,onShare,onRoute,onReport,collections=[],onCollection,label='담은 장소',empty='담은 장소가 없습니다.'}={}){
+export function mountSavedWorkspace(host,{savedCards=false,onClear,onFind,onCompare,onSync,onShare,onRoute,onReport,collections=[],onCollection,label='담은 장소',empty='담은 장소가 없습니다.'}={}){
  if(!host?.ownerDocument)throw TypeError('saved host required')
  const doc=host.ownerDocument,node=doc.createElement('section');node.className='hn-saved-workspace';node.hidden=true
  const title=doc.createElement('strong');title.textContent=label
@@ -79,16 +79,31 @@ export function mountSavedWorkspace(host,{onFind,onCompare,onSync,onShare,onRout
  if(onSync)btn('refresh','계정 동기화',onSync)
  const share=onShare?btn('share','공유',onShare):null
  const route=onRoute?btn('directions','방문 경로',onRoute):null
+ const panel=savedCards&&host.closest('.hn-panel')
+ const dock=doc.createElement('div')
+ const clear=onClear?btn('trash','비교함 비우기',onClear):null
+ if(panel){
+   panel.dataset.savedCards='true'
+   dock.className='hn-saved-actions hn-saved-dock'
+   for(const [b,text] of [[compare,'비교하기'],[route,'경로탐색'],[report,'보고서']]){
+     if(b){b.lastChild.textContent=' '+text;dock.append(b)}
+   }
+   for(const b of [clear,share])if(b){
+     b.title=b.textContent.trim();b.setAttribute('aria-label',b.title);b.lastChild.remove();heading.append(b)
+   }
+   panel.append(dock)
+ }
  const msg=doc.createElement('p');msg.className='hn-saved-empty';msg.textContent=empty
  node.append(heading,...(choices.length?[tabs]:[]),actions,msg);host.append(node)
  function update({active=false,savedCount=0,compareCount=0,selected,counts={},emptyText=empty}={}){
-   node.hidden=!active
+   node.hidden=dock.hidden=!active
+   if(clear)clear.disabled=!compareCount
    for(const sync of choices)sync(selected,counts)
    count.textContent=' '+savedCount+'곳';msg.hidden=savedCount!==0;msg.textContent=emptyText
-   if(compare){compare.disabled=!compareCount;compare.lastChild.textContent=' 비교표 '+compareCount+'곳'}
+   if(compare){compare.disabled=!compareCount;if(!panel)compare.lastChild.textContent=' 비교표 '+compareCount+'곳'}
    if(report)report.disabled=!compareCount
    if(share)share.disabled=!savedCount
    if(route)route.disabled=savedCount<2
  }
- return Object.freeze({element:node,update,destroy(){node.remove()}})
+ return Object.freeze({element:node,update,destroy(){dock.remove();if(panel)delete panel.dataset.savedCards;node.remove()}})
 }
