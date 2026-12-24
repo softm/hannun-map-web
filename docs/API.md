@@ -351,3 +351,6 @@ Call renderComparisonTable(host, {showDifferences:true,...}) for optional differ
 0.4.29 — pass mapRoot:ui.root to mountSavedWorkspace to anchor the actions to the same panel on initial mobile render and resize. Three saved columns start at 1200px.
 0.4.30 — workspaceLayout.accountIconOnly retains softm-site-account and hides redundant [data-account-login-label] when present. mountSavedWorkspace.update, renderComparisonTable and openMapReport accept optional briefing:{title,sections:[{title,lines:string[]}]}. Text only, supplied by the service, captured for PDF.
 renderBriefing(document,briefing) returns a detached details element with non-empty groups, plain text only. Expects a valid document and briefing object.
+
+### 0.4.31
+비교 목록 순번과 비교표 순번이 같은 배열 순서를 따른다. briefing.subtitle은 선택 안내 문구다. createMapReportPdf의 선택 briefing.sections는 제목과 줄 목록으로 구성한다. comparison 모드에서 전체 차이 기준을 유지하며 한 장에 최대 세 곳씩 묶고 긴 행의 다음 페이지에 열 제목을 반복한다. 브리핑은 마지막 별도 면에 한 번 수록한다. 상세 보고서는 그룹화하지 않는다. 이전 호출과 Android 파일 공유 방식은 유지한다.
