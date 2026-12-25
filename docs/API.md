@@ -369,3 +369,5 @@ Use this adapter for native cards with delegated controls. Supply host, title, c
 shortcuts are [label, icon, CSS selector] entries relative to filters. actions are {label,icon,selector,active?,pressed?} targeting existing controls within detail. Missing actions stay hidden. The action bar delegates clicks without copying URLs. The returned ui, scroller and filter() use the same map instance. Call ui.destroy() on teardown. Invalid selectors and invalid DOM arguments throw. Existing mountMapUI options are unchanged. Breakpoint includes 1000 CSS pixels. Verify map, list, detail, saved return, comparison, filter and blocked location on both sides of the breakpoint. Roll back adapter and vendor pin together.
 
 0.4.35 · 서비스 탐색 탭, 선택 상태, 순번과 담기 버튼 및 검색 결과 상태 안내를 공통화했다. 표형 행은 별도 순번이나 절대 위치 버튼을 삽입하지 않는다.
+
+0.4.36 · 비교함은 mountCompareTray(ui.root, {onOpen, onClear, limit: 4})로 한 번 연결한다. limit은 표시용이며 선택 제약과 저장은 서비스가 담당한다. 모바일 지도 모드에서는 왼쪽 지도 도구와 겹치지 않도록 오른쪽에 표시하고 목록에서는 왼쪽에 표시한다.
