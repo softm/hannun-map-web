@@ -110,3 +110,5 @@ Optional shared road Directions adapter, visit PDF report, saved order handles a
 0.4.32 · 모바일 지도 메뉴를 접으면 검색어·필터·스위치 적용 여부를 표시한다. 서비스별 조건은 [API 문서](docs/API.md)의 filtersActive 항목을 참고한다. 이전 버전 복귀 시 0.4.31 소스와 잠금 파일을 함께 복원한다.
 
 0.4.33 · locationFeedback(error, {manual:true})는 위치 권한·정책 제한에 settings, 일시 오류에 toast를 반환한다. 자동 요청과 취소는 silent로 처리하며 기존 위치 API는 유지한다.
+
+0.4.34 · mountServiceWorkspace는 기존 서비스의 지도·목록과 공통 탐색, 검색, 빠른 필터, 담은 목록 복귀 및 상세 하단 액션을 연결한다. 기존 mountMapUI 호출은 유지된다.

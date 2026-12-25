@@ -361,3 +361,9 @@ renderBriefing(document,briefing) returns a detached details element with non-em
 - `ui.search({text,filters})`가 성공하면 공백을 제외한 검색어 또는 활성 필터가 있을 때 표시한다. 실패하거나 취소된 검색은 직전 표시를 유지한다. 향상된 지도 컨트롤러의 렌더 상태에 불리언 `hasConditions`를 추가했다.
 - 기본 필터 판정은 객체의 각 값에서 true, 0이 아닌 유한 수, 비어 있지 않은 배열, 공백 제거 후 빈 문자열·all·0·false 이외의 문자열을 활성으로 본다. 중첩 조건이나 서비스별 기본값은 `mountMapUI` 또는 `mountServiceMap` 옵션 `filtersActive(filters)`에서 판정한다. 전달받은 필터 사본에 대해 동기 불리언을 반환한다. 예외는 검색 실패로 처리된다.
 - 지도 안의 `mountFilterSummary` 트리거 개수와 `.hn-mobile-filter` 버튼의 aria-pressed 또는 aria-checked 상태도 반영한다. 별도 스위치만 관리하는 서비스는 초기 옵션 `extraConditionsActive`와 `ui.setExtraConditionsActive(boolean)`을 사용한다. true일 때만 추가 표시하며 반환값은 없다. 이 메서드는 검색 요청을 발생시키지 않는다.
+
+### 0.4.34 mountServiceWorkspace(options)
+
+Use this adapter for native cards with delegated controls. Supply host, title, canvas, list, input, filters, searchForm and detail DOM nodes, rowSelector, actionSelector, map(), select(id), close(), compare(), saved {label,icon,run}, menu and controls. Call sync(rows, selectedId) in DOM order after replacing results. IDs are strings. A missing primary button skips the row. Use open(id) for marker selection. The service retains its data, SDK, auth, permissions, URL policy and native handlers.
+
+shortcuts are [label, icon, CSS selector] entries relative to filters. actions are {label,icon,selector,active?,pressed?} targeting existing controls within detail. Missing actions stay hidden. The action bar delegates clicks without copying URLs. The returned ui, scroller and filter() use the same map instance. Call ui.destroy() on teardown. Invalid selectors and invalid DOM arguments throw. Existing mountMapUI options are unchanged. Breakpoint includes 1000 CSS pixels. Verify map, list, detail, saved return, comparison, filter and blocked location on both sides of the breakpoint. Roll back adapter and vendor pin together.
