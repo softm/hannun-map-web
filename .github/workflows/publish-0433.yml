@@ -1,0 +1,27 @@
+name: Publish verified map 0.4.33
+on:
+  push:
+    branches: [release/publish-map-0433-001cb99]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'softm/hannun-map-web'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish verified main commit only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: softm/hannun-map-web
+        run: |
+          set -euo pipefail
+          target=001cb9969e3898020e07835bcfb5a3c83f79a512
+          test "$(gh api repos/$GH_REPO/actions/runs/51752463757 --jq '.head_sha+":"+ .conclusion')" = "$target:success"
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/release/0.4.33.json?ref=$target" > manifest.json
+          echo '6555d021c0a4ef5bfa573de6215695667a6377980eef283a45bcd6ba3c53915c  manifest.json' | sha256sum -c -
+          if gh api repos/$GH_REPO/git/ref/tags/v0.4.33 > tag.json 2>/dev/null; then
+            test "$(jq -r .object.sha tag.json)" = "$target"
+          fi
+          gh release create v0.4.33 --target "$target" --title "한눈 공통 지도 v0.4.33" --notes 'locationFeedback으로 자동 위치 조회와 사용자 요청을 구분합니다. 자동 조회 실패와 취소는 조용히 처리하고, 직접 요청 시 권한·정책 제한은 설정 안내로, 그 외 오류는 토스트로 구분합니다. 기존 위치 API와 호환됩니다. 무결성 검증 파일은 release/0.4.33.json입니다.'
+          test "$(gh api repos/$GH_REPO/git/ref/tags/v0.4.33 --jq .object.sha)" = "$target"
+          gh release view v0.4.33 --json url,isDraft,isPrerelease,tagName
