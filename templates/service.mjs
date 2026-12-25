@@ -32,12 +32,12 @@ export function adaptRows(rows,adapt){
 // Host owns filters, accounts, saved data, comparison, live availability, reservation, and errors.
 // queryRows returns {rows,partial} and must honor signal. No network at import/mount until start().
 export function mountServiceMap(host,{service,createMap,queryRows,adapt,card,detail,controls={},bottomNav=[],menu=[],storage,
-  getFilters=()=>({}),restoreFilters,refreshRows,onError=console.error,policy={},shareFilterKeys,cluster=gridCluster(),onBack,onWorkspaceChange,savedEnabled=false}){
+  getFilters=()=>({}),filtersActive,restoreFilters,refreshRows,onError=console.error,policy={},shareFilterKeys,cluster=gridCluster(),onBack,onWorkspaceChange,savedEnabled=false}){
   const preset=servicePreset(service)
   let workspace='search',filterState={}
   const scoped=()=>workspace==='saved'?'saved':'query'
   const ui=mountMapUI(host,{
-    interactionProfile:'hannun',title:preset.title,theme:{primary:preset.primary},history:true,
+    interactionProfile:'hannun',filtersActive,title:preset.title,theme:{primary:preset.primary},history:true,
     policy:{viewport:preset.viewport,initialSheet:'focus',pullRefresh:typeof refreshRows==='function',...policy},
     returnKey:service,storage,storageKey:service+':list:v1',createMap,cluster,card,detail,controls,menu,bottomNav,onBack,onError,
     shareFilterKeys:shareFilterKeys??preset.shareFilterKeys,shareState:()=>({filters:getFilters()}),
