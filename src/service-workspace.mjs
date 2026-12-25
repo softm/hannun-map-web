@@ -12,6 +12,7 @@ export function mountServiceWorkspace({host,title,canvas,list,input,filters,deta
   compareSelector,favoriteSelector,shareKeys=[],onBack,info,extraMenu=[]}) {
   const q=(node,selector)=>node.querySelector(selector);
   const mobile=matchMedia('(max-width:1000px)');
+  const home={listParent:list.parentNode,listNext:list.nextSibling,detailParent:detail.parentNode,detailNext:detail.nextSibling};
   const life=new AbortController();
   const signal=life.signal;
   const mapInfo=document.createElement('span'),actionBar=document.createElement('div');
@@ -38,6 +39,9 @@ export function mountServiceWorkspace({host,title,canvas,list,input,filters,deta
   }
   button('필터',filter);
   [saved.icon,'compare','filter'].forEach((key,i)=>dock.children[i].prepend(icon(key)));
+  const findButton=button(findLabel,()=>goFind(ui));
+  findButton.prepend(icon('search'));findButton.dataset.section='search';
+  savedButton.dataset.section='saved';
   const heading=document.createElement('strong');
   heading.textContent='검색 조건';
   filterDialog.prepend(heading);
@@ -77,11 +81,23 @@ export function mountServiceWorkspace({host,title,canvas,list,input,filters,deta
     }
     actionBar.parentElement.hidden=![...actionBar.children].some(el=>!el.hidden);
   }
-  function decorate(card){
+  function decorate(card,index){
     card.classList.add('hn-service-card');
+    if(card.tagName!=='TR'){
+      const rank=document.createElement('span');rank.className='hn-service-rank';
+      rank.textContent=String(index+1);rank.setAttribute('aria-hidden','true');
+      card.querySelector(':scope > .hn-service-rank')?.remove();
+      card.prepend(rank);
+    }
     for(const [selector,key] of [[compareSelector,'compare'],[favoriteSelector,'favorite']]){
       const control=selector&&card.querySelector(selector);
-      if(control)control.dataset.serviceAction=key;
+      if(!control)continue;
+      control.dataset.serviceAction=key;
+      if(key==='compare'&&card.tagName!=='TR'){
+        // Keep the delegated native handler and accessible text, including updates.
+        control.classList.add('hn-service-add');
+        if(!control.title)control.title='비교함에 담기 또는 빼기';
+      }
     }
   }
 
@@ -148,6 +164,9 @@ export function mountServiceWorkspace({host,title,canvas,list,input,filters,deta
     }
   });
   const {root}=ui;
+  const status=document.createElement('span');
+  status.className='hn-service-status';status.setAttribute('role','status');
+  status.setAttribute('aria-live','polite');mapInfo.append(status);
   const place=document.createElement('div');
   place.hidden=true;host.append(place);
   // Keep existing ad frames connected when the common list swaps row buttons.
@@ -196,11 +215,14 @@ export function mountServiceWorkspace({host,title,canvas,list,input,filters,deta
     if(mode!==next.mode){mode=next.mode;adapt();modeChanged?.(mode);requestAnimationFrame(()=>map()?.resize?.())}
     if(sheet!==next.sheet){sheet=next.sheet;modeChanged?.(next.mode)}
     if(view!==next.view){view=next.view;viewChanged?.(view)}
+    findButton.setAttribute('aria-pressed',String(next.workspace==='search'));
+    const nav=root.querySelectorAll('.hn-bottomnav button');
+    nav.forEach((item,index)=>item.setAttribute('aria-current',(index===0&&next.workspace==='search')||(index===1&&next.workspace==='saved')?'page':'false'));
     savedButton.setAttribute('aria-pressed',String(next.workspace==='saved'));
   }
   const layoutObserver=new MutationObserver(reflect);layoutObserver.observe(root,{attributes:true,attributeFilter:['data-mode','data-view','data-workspace','data-sheet']});
   panel.addEventListener('close',()=>{if(!panel.open){requested=null;close()}});
-  detail.addEventListener('close',()=>{if(!detail.open&&panel.open)ui.closeDetail()});
+  detail.addEventListener('close',()=>{if(!detail.open&&panel.open)ui.closeDetail()},{signal});
   q(root,'.hn-grip').addEventListener('keydown',e=>{
     if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
     e.preventDefault();
@@ -221,8 +243,9 @@ export function mountServiceWorkspace({host,title,canvas,list,input,filters,deta
   function sync(rows,selected){
     const nodes=[...list.querySelectorAll(rowSelector)];
     nodes.forEach(decorate);
-    mapInfo.textContent=info?.()||((root.dataset.workspace==='saved'?saved.label:findLabel)+' · '+rows.length.toLocaleString('ko-KR')+'건');
+    status.textContent=info?.()||((root.dataset.workspace==='saved'?saved.label:findLabel)+' · '+rows.length.toLocaleString('ko-KR')+'건');
     list.toggleAttribute('data-saved-cards',root.dataset.workspace==='saved');
+    list.querySelector(':scope > .hn-service-empty')?.remove();
     if(!nodes.length&&!list.textContent.trim()&&list.childElementCount===0){
       const empty=document.createElement('p');empty.className='hn-service-empty';
       empty.textContent=root.dataset.workspace==='saved'?'저장한 항목이 없습니다.':'검색 조건을 변경해 보세요.';
@@ -254,6 +277,9 @@ export function mountServiceWorkspace({host,title,canvas,list,input,filters,deta
     if(signal.aborted)return;
     life.abort();detailObserver.disconnect();layoutObserver.disconnect();recognition?.abort();
     filterDialog.remove();place.remove();
+    for(const [node,parent,next] of [[list,home.listParent,home.listNext],[detail,home.detailParent,home.detailNext]]){
+      if(parent&&parent!==node)parent.insertBefore(node,next?.parentNode===parent?next:null);
+    }
     if(window.hannunMapHost===bridge)delete window.hannunMapHost;
     destroy();
   };
