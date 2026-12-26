@@ -1,3 +1,4 @@
+import {mountCareTools} from './care-tools.mjs';
 import {mountMapUI} from './ui.mjs';
 
 // Service data, marker rendering, original form listeners and per-card actions
@@ -188,6 +189,7 @@ export function mountServiceWorkspace({host,title,canvas,list,input,filters,deta
   root.classList.add('service-ui');
   root.dataset.serviceWorkspace='true';
   if(care)root.dataset.care='true';
+  const careTools=care?mountCareTools({root,care,title,signal,compare}):null;
   const detailObserver=new MutationObserver(refreshActions);
   detailObserver.observe(detail,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed','disabled','hidden','open'],characterData:true});
   refreshActions();
@@ -254,6 +256,7 @@ export function mountServiceWorkspace({host,title,canvas,list,input,filters,deta
   function sync(rows,selected){
     const nodes=[...list.querySelectorAll(rowSelector)];
     nodes.forEach(decorate);
+    careTools?.update(rows,nodes);
     if(care)done.textContent=(care.count?.()??rows.length).toLocaleString('ko-KR')+'건 결과 보기';
     status.textContent=info?.()||((root.dataset.workspace==='saved'?saved.label:findLabel)+' · '+rows.length.toLocaleString('ko-KR')+'건');
     list.toggleAttribute('data-saved-cards',root.dataset.workspace==='saved');
