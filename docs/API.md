@@ -392,3 +392,9 @@ shortcuts are [label, icon, CSS selector] entries relative to filters. actions a
 
 ### 0.4.45
 `createComparisonView(key?)` creates one transient list per screen. Supply an optional stable ID extractor (identity by default). Pass the current iterable to update(items, active) on each render, including active=false on exit. It returns visible entries including unchecked ones until reset() or exit. Invalid iterables throw TypeError. Never persist or export this projection. Use the live selection for counts, capacity and reports. In dialogs renderComparisonTable accepts optional onRestore(id,item) alongside onRemove. Omit it for immediate removal. No new storage keys. Revert adapter and pin to 0.4.44 together.
+
+### 0.4.46
+
+- linkActionPolicy(env) returns primary (share or copy), available and native. Mobile web and native hosts prefer sharing when supported. Desktop and unsupported clients prefer copying.
+- bindLinkActions({share,copy,input,status,resolve,onResult}) binds adjacent buttons and returns the preferred button. Supply a synchronous resolve() returning an absolute HTTP(S) URL and title as {url,title}. Revalidate private links at click time. Invalid links are blocked. onResult receives shared, copied, cancelled or failed and a status string. Cancellation never writes to the clipboard.
+- openLinkActions(document,{url,title,onResult}) returns a modal dialog. Default map, list and collection controls expose both actions. ui.share(true) opens the menu. Existing programmatic ui.share() and shareCollectionLink remain compatible. Embedded hosts may provide HannunTextShare.postMessage. A successful handoff does not confirm recipient delivery.
