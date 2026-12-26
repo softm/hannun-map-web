@@ -1,0 +1,25 @@
+name: Published link module checks
+on:
+  push:
+    branches: [verify/distribution-046]
+permissions: {}
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: python
+        run: |
+          import hashlib, urllib.request, concurrent.futures
+          targets={"hydrogenstation":"https://softm.github.io/hydrogenstation/vendor/hannun-map/link-actions.mjs","huyanghannun":"https://huyanghannun.softm.net/shared/link-actions.mjs","juyuhannun":"https://softm.github.io/juyuhannun/js/link-actions-0.4.46.js","softm.auctionhannun":"https://softm.github.io/softm.auctionhannun/link-actions-0.4.46.js","softm.tojihannun":"https://tojihannun.designboard.net/link-actions-0.4.46.js","softm.tojiiyonghannun":"https://tojiiyonghannun.designboard.net/link-actions-0.4.46.js","medicalpricehannun":"https://softm.github.io/medicalpricehannun/link-actions-0.4.46.js","matjiphannun":"https://softm.github.io/matjiphannun/lib/link-actions-0.4.46.js","gilchatgihannun":"https://softm.github.io/gilchatgihannun/vendor/link-actions-0.4.46.js","weatherhannun":"https://weather.softm.net/link-actions-0.4.46.js","jusohannun":"https://softm.github.io/jusohannun/link-actions-0.4.46.js","dolbomhannun":"https://dolbomhannun.kr/shared/link-actions.mjs"}
+          def check(item):
+              name,url=item
+              try:
+                  with urllib.request.urlopen(url+'?verify=046', timeout=20) as response:
+                      ok=hashlib.sha256(response.read(50000)).hexdigest()=='04d166bc1adc1f8f1d554c39154720bb8afebf405f03bab1475c5e07f07b53cc' and 'javascript' in response.headers.get_content_type()
+                      print('asset',name,ok,response.geturl(),response.headers.get_content_type())
+                      return ok
+              except Exception as e:
+                  print('asset',name,str(e))
+                  return False
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              assert all(list(pool.map(check,targets.items())))
