@@ -1016,3 +1016,13 @@ dialog.hn-care-filter>button{flex:none}
  [data-care=true] .hn-care-stats b{font-size:13px}
  [data-care=true] .hn-care-stats span:nth-child(n+3){display:none}
 }
+[data-care=true] .hn-care-actions{flex:none;padding:6px;background:white;justify-content:center;grid-area:4/2}
+[data-care=true] .hn-care-actions[hidden]{display:none!important}
+[data-care=true] .hn-care-actions button{flex:1;white-space:nowrap;font-size:13px;padding:8px 4px}
+[data-care=true] .hn-care-actions button:first-child{background:#00534b;color:white}
+[data-care=true] .hn-service-card[data-hn-order-id]{padding-bottom:42px!important}
+[data-care=true] .hn-service-card>.hn-order-handle{position:absolute;bottom:4px;top:auto;left:12px;width:38px;height:34px;touch-action:none;cursor:grab;z-index:4}
+[data-care=true][data-workspace=saved] .hn-panel>.hn-sidebar-controls{display:none!important}
+@media(min-width:1001px){
+ [data-care=true][data-workspace=saved][data-mode=list] .hn-stage .hn-panel{grid-template-columns:0 minmax(0,1fr)}
+}

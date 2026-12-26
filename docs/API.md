@@ -375,3 +375,5 @@ shortcuts are [label, icon, CSS selector] entries relative to filters. actions a
 0.4.37 · mountServiceWorkspace의 care 옵션으로 검색 조건 팝업과 결과 수를 연결한다. 실제 입력 요소는 한 번만 만들고 닫을 때 사이드바에 복귀한다.
 
 0.4.38 · care.record와 care.metrics는 화면에 실제 표시한 레코드를 변환한다. PC 목록은 검색 사이드바와 카드 그리드를 분리한다. 공유는 표시된 항목만 명시적으로 내보낸다.
+
+0.4.39 · 저장 목록은 비교·관리, 순서 변경(드래그 및 방향키), 공유 기능을 제공한다. 순서는 서비스 이름별로 기기에만 저장한다.
