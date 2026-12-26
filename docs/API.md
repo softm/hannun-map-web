@@ -383,3 +383,6 @@ shortcuts are [label, icon, CSS selector] entries relative to filters. actions a
 0.4.41 · mountMapUI의 careLayout 또는 mountServiceWorkspace의 care.layout을 켜면 공통 메뉴, 카드, 보기 전환 및 모바일 하단 필터를 사용한다. 필터 동작이 있고 하단 항목이 찾기·저장·비교 세 개일 때만 필터를 세 번째로 삽입한다. care.cardParts는 title, subtitle, facts, secondary를 기존 카드 내부 선택자로 연결한다. care.quick은 모바일 목록에서 shortcuts로 원본 조건을 열며 적용된 조건은 같은 DOM을 이동한다. 기본값은 기존 화면 유지다.
 
 0.4.42 · toggleCollectionId(ids, id, limit=Infinity)는 전달한 Set 하나만 변경한다. 비어 있지 않은 문자열 ID의 선행 0과 순서를 보존한다. 추가·삭제 시 true, 한도 도달 시 변경 없이 false다. 한도는 0 이상의 안전한 정수 또는 Infinity이고 삭제에는 적용하지 않는다. 형식 오류는 TypeError, 한도 오류는 RangeError다. 즐겨찾기와 비교함은 기존 저장 키를 분리해 유지하며 한쪽에서 다른 쪽을 추론하지 않는다. careLayout 사용 시 검색 카드에서도 별도의 하트와 비교 버튼을 노출한다.
+
+### 0.4.43
+`createCollectionMenu(open)` returns two navigation descriptors in heart and plus order. Calling run() invokes open('favorites') or open('comparison') even for empty or overlapping lists. Invalid callbacks throw TypeError. No storage changes. Use care.collectionMenu with switchSaved and savedKind on service workspaces. Keep the existing compare callback for the full comparison table. Verify both destinations on desktop and mobile, including switching while saved is active. Revert the vendor pin and adapter together to 0.4.42 to roll back.

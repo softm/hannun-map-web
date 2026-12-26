@@ -22,3 +22,13 @@ test('zero slots allow removals but never insertions',()=>{
   assert.throws(()=>toggle(ids,'01',-1),RangeError)
   assert.equal(ids.size,0)
 })
+
+import {createCollectionMenu} from '../src/index.mjs'
+test('heart and plus always open their own lists, even on repeated taps',()=>{
+ const calls=[]
+ const menu=createCollectionMenu(key=>calls.push(key))
+ assert.deepEqual(menu.map(x=>[x.icon,x.label]),[['heart','즐겨찾기'],['plus','비교함']])
+ for(const i of [0,0,1,0,1])menu[i].run()
+ assert.deepEqual(calls,['favorites','favorites','comparison','favorites','comparison'])
+ assert.throws(()=>createCollectionMenu(null),TypeError)
+})
