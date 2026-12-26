@@ -46,3 +46,27 @@ test('collection card preserves zero and uses plain text, with four metrics at m
  assert.equal(result.children[3].children.length,1)
  assert.throws(()=>appendSavedCard(null),TypeError)
 })
+
+import {createComparisonView} from '../src/index.mjs'
+test('a comparison visit retains removed IDs only on screen, including the last ID',()=>{
+ const view=createComparisonView(),live=new Set(['001','002'])
+ assert.deepEqual(view.update(live),['001','002'])
+ live.delete('001')
+ assert.deepEqual(view.update(live),['001','002'])
+ assert.deepEqual([...live],['002'])
+ live.add('001')
+ assert.deepEqual(view.update(live),['001','002'])
+ live.clear()
+ assert.deepEqual(view.update(live),['001','002'])
+ view.update(live,false)
+ assert.deepEqual(view.update(live),[])
+})
+test('retained records are scoped to a single dialog and refreshed by ID',()=>{
+ const a=createComparisonView(row=>row.id),b=createComparisonView()
+ a.update([{id:'01',name:'first'}])
+ assert.equal(a.update([])[0].name,'first')
+ assert.deepEqual(b.update([]),[])
+ assert.equal(a.update([{id:'01',name:'new'}])[0].name,'new')
+ a.reset()
+ assert.deepEqual(a.update([]),[])
+})
