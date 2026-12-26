@@ -386,3 +386,6 @@ shortcuts are [label, icon, CSS selector] entries relative to filters. actions a
 
 ### 0.4.43
 `createCollectionMenu(open)` returns two navigation descriptors in heart and plus order. Calling run() invokes open('favorites') or open('comparison') even for empty or overlapping lists. Invalid callbacks throw TypeError. No storage changes. Use care.collectionMenu with switchSaved and savedKind on service workspaces. Keep the existing compare callback for the full comparison table. Verify both destinations on desktop and mobile, including switching while saved is active. Revert the vendor pin and adapter together to 0.4.42 to roll back.
+
+### 0.4.44
+`appendSavedCard(button,{name,address,metrics,tags})` renders a text-only summary inside an existing opener and returns its span. Pass up to four [label, formatted value] pairs in display order. Zero is preserved and absent values show 미확인. The caller provides units and any availability caveats. Missing button throws TypeError. Service workspaces opt in via care.savedOpener and care.savedCard(row), map workspaces via decorateSavedCard(button,row). The original card remains available in compact, table and map modes. No storage writes or listeners. Verify both collections at mobile and desktop sizes, and roll back the adapter and pinned library together to 0.4.43.

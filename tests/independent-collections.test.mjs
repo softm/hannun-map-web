@@ -32,3 +32,17 @@ test('heart and plus always open their own lists, even on repeated taps',()=>{
  assert.deepEqual(calls,['favorites','favorites','comparison','favorites','comparison'])
  assert.throws(()=>createCollectionMenu(null),TypeError)
 })
+
+import {appendSavedCard} from '../src/index.mjs'
+test('collection card preserves zero and uses plain text, with four metrics at most',()=>{
+ const doc={createElement(){return {ownerDocument:doc,children:[],append(...children){this.children.push(...children)},get childElementCount(){return this.children.length}}}}
+ const button=Object.assign(doc.createElement(),{classList:{add(){}},querySelector:()=>null})
+ const result=appendSavedCard(button,{name:'<name>',metrics:[['대기',0],['요금',null],['a',2],['b',3],['c',4]],tags:['A','A',null]})
+ assert.equal(result.children[0].textContent,'<name>')
+ const cells=result.children[2].children
+ assert.equal(cells.length,4)
+ assert.equal(cells[0].children[1].textContent,'0')
+ assert.equal(cells[1].children[1].textContent,'미확인')
+ assert.equal(result.children[3].children.length,1)
+ assert.throws(()=>appendSavedCard(null),TypeError)
+})
