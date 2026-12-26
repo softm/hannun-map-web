@@ -1,0 +1,68 @@
+name: Care production screenshots
+on:
+  push:
+    branches: [qa/care-040-production]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: python -m pip install playwright
+      - name: Public anonymous sessions
+        run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from shutil import which
+          import json
+          targets={'care':'https://dolbomhannun.kr/?type=daycare&mode=map&share=map&lat=37.4829&lng=126.7892&z=13','forest':'https://huyanghannun.softm.net/','ev':'https://ev.softm.net/','h2':'https://softm.github.io/hydrogenstation/','sale':'https://softm.github.io/bunyanghannun/'}
+          results=[]
+          with sync_playwright() as p:
+            b=p.chromium.launch(executable_path=which('google-chrome'))
+            for width in [390,1440]:
+              for name,url in targets.items():
+                page=b.new_page(viewport={'width':width,'height':844 if width==390 else 900},locale='ko-KR',service_workers='block',is_mobile=width==390,has_touch=width==390)
+                page.set_default_timeout(12000)
+                key=f'{name}-{width}'
+                info={'page':key}
+                results.append(info)
+                try:
+                  info['status']=page.goto(url,wait_until='domcontentloaded',timeout=35000).status
+                  page.locator('#list .row' if name=='care' else '.hn-segment').first.wait_for(state='attached',timeout=30000)
+                  page.wait_for_timeout(3200)
+                  page.screenshot(path=key+'-map.png')
+                  info['url']=page.url.split('?')[0]
+                  info['careTray']=page.locator('.hn-care-tray').count()
+                  switch=page.locator('.hn-segment [data-mode=list]') if name!='care' else page.get_by_role('button',name='목록',exact=True)
+                  if name=='care' and not switch.count(): switch=page.locator('[data-mobile-focus=list], [data-view=list], [data-mode=list]')
+                  switch.first.click(timeout=5000)
+                  page.wait_for_timeout(1700)
+                  page.screenshot(path=key+'-list.png')
+                  info['rows']=page.locator('#list .row,.hn-row').count()
+                  info['overflow']=page.evaluate('document.documentElement.scrollWidth-innerWidth')
+                  if name=='sale':
+                    page.locator('#toggleAdvanced').click()
+                    page.screenshot(path=key+'-advanced.png')
+                  elif name in ['ev','h2']:
+                    page.locator('.station-card [data-service-action=compare]').first.click()
+                    page.locator('.hn-care-tray').wait_for()
+                    page.screenshot(path=key+'-tray.png')
+                except Exception as e:
+                  info['error']=str(e)[:200]
+                  try:page.screenshot(path=key+'-diagnostic.png')
+                  except:pass
+                finally:
+                  print(info,flush=True)
+                  page.close()
+            b.close()
+          open('review.json','w').write(json.dumps(results,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-screen-review
+          retention-days: 5
+          path: |
+            *.png
+            review.json
