@@ -379,3 +379,5 @@ shortcuts are [label, icon, CSS selector] entries relative to filters. actions a
 0.4.39 · 저장 목록은 비교·관리, 순서 변경(드래그 및 방향키), 공유 기능을 제공한다. 순서는 서비스 이름별로 기기에만 저장한다.
 
 0.4.40 · mountCompareTray의 care 옵션은 모바일 추가 시 펼침, 경로와 보고서를 연결한다. 기존 호출은 유지한다. 경로는 좌표가 확인된 항목만 사용한다.
+
+0.4.41 · mountMapUI의 careLayout 또는 mountServiceWorkspace의 care.layout을 켜면 공통 메뉴, 카드, 보기 전환 및 모바일 하단 필터를 사용한다. 필터 동작이 있고 하단 항목이 찾기·저장·비교 세 개일 때만 필터를 세 번째로 삽입한다. care.cardParts는 title, subtitle, facts, secondary를 기존 카드 내부 선택자로 연결한다. care.quick은 모바일 목록에서 shortcuts로 원본 조건을 열며 적용된 조건은 같은 DOM을 이동한다. 기본값은 기존 화면 유지다.
