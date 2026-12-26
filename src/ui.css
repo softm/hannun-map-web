@@ -1026,3 +1026,13 @@ dialog.hn-care-filter>button{flex:none}
 @media(min-width:1001px){
  [data-care=true][data-workspace=saved][data-mode=list] .hn-stage .hn-panel{grid-template-columns:0 minmax(0,1fr)}
 }
+.hn-care-tabs:not([hidden]){display:flex;gap:4px}
+.hn-care-tabs button[aria-pressed=true]{background:#004d47!important;color:white!important}
+[data-hannun-map] .hn-care-tray .hn-compare-actions{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:4px}
+[data-hannun-map] .hn-care-tray .hn-compare-actions button{padding:6px 3px;min-width:0;font-size:13px;background:#fff;color:#004541}
+@media(max-width:1000px){
+ [data-hannun-map][data-mode=list]>.hn-care-tray{left:8px;right:8px;top:auto;bottom:calc(64px + env(safe-area-inset-bottom));border-radius:16px;width:auto;padding:10px}
+ [data-hannun-map][data-mode=list]>.hn-care-tray .hn-compare-names{flex-direction:row;overflow-x:auto}
+ [data-hannun-map][data-mode=list]:has(>.hn-care-tray:not([hidden])) .hn-list{padding-bottom:180px!important}
+ [data-care=true][data-workspace=saved] .hn-care-stats{display:none}
+}

@@ -377,3 +377,5 @@ shortcuts are [label, icon, CSS selector] entries relative to filters. actions a
 0.4.38 · care.record와 care.metrics는 화면에 실제 표시한 레코드를 변환한다. PC 목록은 검색 사이드바와 카드 그리드를 분리한다. 공유는 표시된 항목만 명시적으로 내보낸다.
 
 0.4.39 · 저장 목록은 비교·관리, 순서 변경(드래그 및 방향키), 공유 기능을 제공한다. 순서는 서비스 이름별로 기기에만 저장한다.
+
+0.4.40 · mountCompareTray의 care 옵션은 모바일 추가 시 펼침, 경로와 보고서를 연결한다. 기존 호출은 유지한다. 경로는 좌표가 확인된 항목만 사용한다.

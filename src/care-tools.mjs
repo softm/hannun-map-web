@@ -1,3 +1,5 @@
+import {mountVisitPlanner} from './visit-route.mjs'
+import {openMapReport} from './report.mjs'
 import {moveSavedItem,createSavedOrderHandle} from './saved-order.mjs'
 // Service adapters supply public records. Do not serialize account data or location.
 function el(tag,cls,text){
@@ -26,6 +28,26 @@ export function mountCareTools({root,care,title,signal,compare}){
   const shareList=action('목록 공유',()=>share(title+' · 표시된 목록 '+current.length+'건',current))
   summary.append(facts,shareList)
   tools.after(summary)
+  const planner=mountVisitPlanner(document)
+  signal.addEventListener('abort',()=>planner.close(),{once:true})
+  function route(rows){
+    const valid=rows.filter(r=>Number.isFinite(r.point?.lat)&&Number.isFinite(r.point?.lng))
+    if(valid.length<2)return window.alert('좌표가 확인된 항목을 두 곳 이상 담아 주세요.')
+    if(valid.length<rows.length&&!window.confirm('좌표가 확인된 '+valid.length+'곳으로 경로를 계획할까요?'))return
+    planner.open(valid)
+  }
+  function report(rows){
+    if(!rows.length)return window.alert('먼저 항목을 담아 주세요.')
+    openMapReport(document,{title:title+' 비교 보고서',items:rows,comparison:true,
+      fields:[{label:'주소',value:r=>r.address},{label:'주요 정보',value:r=>r.summary},...(care.fields||[])],
+      note:'현재 표시된 자료입니다. 방문 전 최신 정보를 확인하세요.'})
+  }
+  root.addEventListener('hn-collection',e=>{
+    const rows=care.compared?.()||[]
+    if(e.detail==='route')route(rows)
+    if(e.detail==='report')report(rows)
+    if(e.detail==='share')share(title+' 비교함',rows)
+  },{signal})
   const saved=el('div','hn-care-actions')
   const key=title+':saved-order:v1'
   let order=[]
@@ -36,7 +58,12 @@ export function mountCareTools({root,care,title,signal,compare}){
     const rank=r=>ranks.get(r.item.id)??Infinity
     pairs.sort((a,b)=>rank(a)-rank(b))
     current=pairs.map(v=>v.item)
-    for(const {node} of pairs)if(node?.parentElement)node.parentElement.append(node)
+    if(!pairs.length)return
+    const parent=pairs[0].node.parentElement,after=[...parent.children].filter(n=>n.dataset.hnOrderId).at(-1)?.nextSibling||null
+    pairs.forEach(({node},i)=>{
+      parent.insertBefore(node,after)
+      const rank=node.querySelector('.hn-service-rank');if(rank)rank.textContent=String(i+1)
+    })
   }
   function move(from,to){
     const ids=current.map(v=>v.id)
@@ -46,7 +73,13 @@ export function mountCareTools({root,care,title,signal,compare}){
     pairs.find(v=>v.item.id===from)?.node?.querySelector('.hn-order-handle')?.focus()
   }
   const openCompare=action('비교하기',compare)
-  saved.append(openCompare)
+  saved.append(openCompare,action('경로탐색',()=>route(current)),action('보고서',()=>report(current)))
+  if(care.switchSaved){
+    const tabs=el('div','hn-care-tabs')
+    const choice=(id,label)=>action(label,()=>care.switchSaved(id))
+    tabs.append(choice('compared','비교함'),choice('favorites','즐겨찾기'))
+    summary.prepend(tabs)
+  }
   if(care.manage)saved.append(action('관리',care.manage))
   const panel=root.querySelector('.hn-panel')
   panel.append(saved)
@@ -54,6 +87,15 @@ export function mountCareTools({root,care,title,signal,compare}){
     current=rows.map(care.record)
     const active=root.dataset.workspace==='saved'
     saved.hidden=!active
+    const tabs=summary.querySelector('.hn-care-tabs')
+    if(tabs){
+      tabs.hidden=!active
+      const compareTab=care.savedKind()==='compared'
+      tabs.firstChild.textContent='비교함 '+care.compared().length
+      tabs.lastChild.textContent='즐겨찾기 '+care.favoriteCount()
+      tabs.firstChild.setAttribute('aria-pressed',String(compareTab))
+      tabs.lastChild.setAttribute('aria-pressed',String(!compareTab))
+    }
     pairs=current.map((item,i)=>({item,node:nodes[i]}))
     for(const {item,node} of pairs){
       if(!node)continue
