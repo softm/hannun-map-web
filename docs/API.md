@@ -398,3 +398,10 @@ shortcuts are [label, icon, CSS selector] entries relative to filters. actions a
 - linkActionPolicy(env) returns primary (share or copy), available and native. Mobile web and native hosts prefer sharing when supported. Desktop and unsupported clients prefer copying.
 - bindLinkActions({share,copy,input,status,resolve,onResult}) binds adjacent buttons and returns the preferred button. Supply a synchronous resolve() returning an absolute HTTP(S) URL and title as {url,title}. Revalidate private links at click time. Invalid links are blocked. onResult receives shared, copied, cancelled or failed and a status string. Cancellation never writes to the clipboard.
 - openLinkActions(document,{url,title,onResult}) returns a modal dialog. Default map, list and collection controls expose both actions. ui.share(true) opens the menu. Existing programmatic ui.share() and shareCollectionLink remain compatible. Embedded hosts may provide HannunTextShare.postMessage. A successful handoff does not confirm recipient delivery.
+
+### createResultFit(host, apply, options)
+
+조회 조건 변경 후 전체 결과 좌표를 request(points)로 전달한다. 페이지 제한 전 좌표를 사용한다.
+지도 크기가 0이면 표시될 때 최신 요청만 한 번 적용한다. ResizeObserver 미지원 환경에서는 표시 후 flush()를 호출한다.
+빈 결과나 유효 좌표가 없으면 이동하지 않는다. 기본 padding 100px, 최대 줌 15이며 fitPointView 옵션으로 조정한다.
+지도 이동, 정렬, 데이터 갱신에서는 요청하지 않는다. 직접 위치 이동이나 화면 해제 시 cancel()로 대기를 취소한다.
