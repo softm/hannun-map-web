@@ -1,0 +1,27 @@
+name: Publish verified 0.4.46
+on:
+  push:
+    branches: [release/publish-046-27999d6]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'softm/hannun-map-web'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish verified map release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: softm/hannun-map-web
+        run: |
+          set -euo pipefail
+          target=27999d60bed99e77acd9572eb3976c8090f052ef
+          test "$(gh api repos/$GH_REPO/actions/runs/51964885192 --jq '.head_sha+":"+ .conclusion')" = "$target:success"
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/release/0.4.46.json?ref=$target" > manifest.json
+          echo 'ee87b866d9aed6de8543aea4de5f5583a870ca6cb9676097ada9df5df86e6934  manifest.json' | sha256sum -c -
+          if gh api repos/$GH_REPO/git/ref/tags/v0.4.46 > tag.json 2>/dev/null; then
+            test "$(jq -r .object.sha tag.json)" = "$target"
+          fi
+          gh release create v0.4.46 --target "$target" --title "한눈 공통 지도 v0.4.46" --notes '앱·모바일 웹에서는 링크 공유를, PC에서는 링크 복사를 우선 표시합니다. 지도·목록·비교함의 공유 선택과 취소, 수동 복사를 지원합니다. API는 docs/API.md, 무결성 정보는 release/0.4.46.json을 참고하세요.'
+          test "$(gh api repos/$GH_REPO/git/ref/tags/v0.4.46 --jq .object.sha)" = "$target"
+          gh release view v0.4.46 --json url,isDraft,isPrerelease,tagName
