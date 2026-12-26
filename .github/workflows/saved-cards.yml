@@ -1,0 +1,121 @@
+name: Saved lists production screenshots
+on:
+  push:
+    branches: [qa/saved-cards-044]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - run: python -m pip install playwright
+      - run: sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk
+        continue-on-error: true
+      - name: Public anonymous sessions
+        run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from shutil import which
+          import json
+          targets={'forest':'https://huyanghannun.softm.net/','ev':'https://ev.softm.net/','h2':'https://softm.github.io/hydrogenstation/','sale':'https://softm.github.io/bunyanghannun/'}
+          from playwright.sync_api import expect
+          targets["ev"]=targets.pop("ev")
+          targets["forest"]=targets.pop("forest")
+          results=[]
+          with sync_playwright() as p:
+            b=p.chromium.launch(executable_path=which('google-chrome'))
+            for width in [390,1440]:
+              for name,url in targets.items():
+                page=b.new_page(viewport={'width':width,'height':844 if width==390 else 900},locale='ko-KR',service_workers='block',is_mobile=width==390,has_touch=width==390)
+                page.set_default_timeout(9000)
+                key=f'{name}-{width}'
+                info={'page':key,'states':[]}
+                results.append(info)
+                try:
+                  L=page.locator
+                  def shot(label):
+                    page.wait_for_timeout(1250)
+                    page.screenshot(path=key+'-'+label+'.png',animations='disabled')
+                    info['states'].append(label)
+                  page.goto(url,wait_until='domcontentloaded',timeout=40000)
+                  sel,attr={'forest':('.hn-row-wrap','data-id'),'ev':('.station-card','data-station-id'),'h2':('.station-card','data-id'),'sale':('#noticeGrid .notice-card','data-card-id')}[name]
+                  def ready():
+                    page.locator(sel).first.wait_for(state='attached',timeout=35000)
+                    page.locator('#hannunStartup').wait_for(state='hidden',timeout=30000)
+                    page.wait_for_timeout(4500 if name=='ev' else 1800)
+                    page.locator('.hn-segment [data-mode=list]').first.click()
+                    page.wait_for_timeout(1300)
+                    close()
+                  def close():
+                    t=page.locator('.hn-compare-close:visible').first
+                    if t.is_visible():t.click()
+                  ready()
+                  L('.hn-views [data-view=cards]').first.click()
+                  cards=L(sel+':visible')
+                  cards.first.locator('[data-hn-action=favorite],[data-service-action=favorite]').first.click()
+                  page.wait_for_timeout(700)
+                  cards.nth(1).locator('[data-hn-action=compare],[data-station-compare],[data-add-compare]').first.click()
+                  shot('tray')
+                  close()
+                  nav=L('.hn-bottomnav button:visible' if width==390 else '.hn-header .service-bar button:visible,.hn-result-nav button:visible')
+                  info['nav']=nav.all_text_contents()
+                  heart=nav.filter(has_text='즐겨찾기').first
+                  plus=nav.filter(has_text='비교함').first
+                  tabs=L('.hn-saved-tabs:visible button' if name=='forest' else '.hn-care-tabs:visible button')
+                  def verify(idx):
+                    expect(tabs).to_have_text(['즐겨찾기 1','비교함 1'])
+                    expect(tabs.nth(idx)).to_have_attribute('aria-pressed','true')
+                    expect(tabs.nth(1-idx)).to_have_attribute('aria-pressed','false')
+                    expect([heart,plus][idx]).to_have_attribute('aria-current' if width==390 else 'aria-pressed','page' if width==390 else 'true')
+                    expect(cards).to_have_count(1)
+                    body=cards.first.locator('.hn-saved-body')
+                    expect(body).to_be_visible()
+                    expect(body.locator('.hn-saved-cell:visible')).to_have_count(4)
+                    geometry=body.evaluate("""b=>{
+                      const rect=e=>e.getBoundingClientRect()
+                      const a=rect(b), v=[...b.querySelectorAll('.hn-saved-cell')].map(rect)
+                      const tab=rect(document.querySelector('.hn-care-tabs,.hn-saved-tabs'))
+                      return [Math.round(tab.top),Math.round(a.top),Math.round(a.width),Math.round(a.height),
+                       v[0].top===v[1].top&&v[0].left===v[2].left&&v[2].top>v[0].top,
+                       [...b.querySelectorAll('span')].every(e=>e.scrollWidth<=e.clientWidth+2)]
+                    }""")
+                    info['geometry'+str(idx)]=geometry
+                    assert geometry[0]<geometry[1] and geometry[4] and geometry[5], geometry
+                    h=cards.first.locator('[data-hn-action=favorite],[data-service-action=favorite]').first
+                    c=cards.first.locator('[data-hn-action=compare],[data-station-compare],[data-add-compare]').first
+                    expect(h).to_have_attribute('aria-pressed','false' if idx else 'true')
+                    expect(c).to_have_attribute('aria-pressed','true' if idx else 'false')
+                  heart.click()
+                  verify(0)
+                  shot('favorite')
+                  plus.click()
+                  verify(1)
+                  shot('saved')
+                  tabs.first.click()
+                  verify(0)
+                  tabs.last.click()
+                  verify(1)
+                  heart.click()
+                  verify(0)
+                  heart.click()
+                  verify(0)
+                  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+                except Exception as e:
+                  info['error']=str(e)[:600]
+                  page.screenshot(path=key+'-failed.png')
+                print(info,flush=True)
+                page.close()
+            b.close()
+          open('review.json','w').write(json.dumps(results,ensure_ascii=False))
+          assert len(results)==8 and all('error' not in x for x in results)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-screen-review
+          retention-days: 5
+          path: |
+            *.png
+            review.json
+
