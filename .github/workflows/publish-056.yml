@@ -1,0 +1,30 @@
+name: Publish verified 0.4.56
+on:
+  push:
+    branches: [release/publish-056-c1146b9]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'softm/hannun-map-web'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish verified map release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: softm/hannun-map-web
+        run: |
+          set -euo pipefail
+          target=c1146b9b1ae1c11337e442edce5d9f31010c49f7
+          for run in 52117529998 52117529990; do
+            test "$(gh api repos/$GH_REPO/actions/runs/$run --jq '.head_sha+":"+ .conclusion')" = "bea8c91baab80530238884470da6af9ff34f776e:success"
+          done
+          test "$(gh api repos/$GH_REPO/git/commits/$target --jq .tree.sha)" = "$(gh api repos/$GH_REPO/git/commits/bea8c91baab80530238884470da6af9ff34f776e --jq .tree.sha)"
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/release/0.4.56.json?ref=$target" > manifest.json
+          echo '36966fcccd90b299005fdac9ac0b9e8a88f7fdbbe46531af571dc131e6b61c1a  manifest.json' | sha256sum -c -
+          if gh api repos/$GH_REPO/git/ref/tags/v0.4.56 > tag.json 2>/dev/null; then
+            test "$(jq -r .object.sha tag.json)" = "$target"
+          fi
+          gh release create v0.4.56 --target "$target" --title "한눈 공통 지도 v0.4.56" --notes '최근 탐색 지역 복원, 서울시청 기본 지도, 선택형 지역 팝업. createRegionFallback 및 cityHall API 추가.'
+          test "$(gh api repos/$GH_REPO/git/ref/tags/v0.4.56 --jq .object.sha)" = "$target"
+          gh release view v0.4.56 --json url,isDraft,isPrerelease,tagName
