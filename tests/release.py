@@ -188,6 +188,8 @@ with sync_playwright() as p:
         dock=page.locator('.hn-compare-restore')
         expect(dock).to_be_focused()
         if w<=1000:
+            assert dock.bounding_box()['x']>w/2
+            page.locator('button[data-mode=list]').first.click(timeout=3000)
             assert dock.bounding_box()['x']<2
         dock.click()
         expect(tray).to_be_visible()
