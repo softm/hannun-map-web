@@ -1,0 +1,33 @@
+name: Verify result fit on live sites
+on:
+  push:
+    branches: [verify/distribution-047]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: python
+        run: |
+          import hashlib,urllib.request,concurrent.futures,json,re
+          targets={"dolbomhannun":["https://dolbomhannun.kr/","shared/explore-0.4.47.js","index.html"],"huyanghannun":["https://huyanghannun.softm.net/","shared/explore.mjs","forest-shell.mjs"],"bunyanghannun":["https://softm.github.io/bunyanghannun/","js/vendor/hannun-map-web/src/explore.mjs","js/atlas.js"],"juyuhannun":["https://juyuhannun.softm.net/","js/explore-0.4.47.js","js/app.js"],"softm.auctionhannun":["https://auctionhannun.designboard.net/","explore-0.4.47.js","app.js"],"softm.tojihannun":["https://tojihannun.designboard.net/","explore-0.4.47.js","app.js"],"softm.tojiiyonghannun":["https://tojiiyonghannun.designboard.net/","explore-0.4.47.js","app.js"],"medicalpricehannun":["https://softm.github.io/medicalpricehannun/","explore-0.4.47.js","app.js"],"matjiphannun":["https://softm.github.io/matjiphannun/","lib/explore-0.4.47.js","app.js"],"gilchatgihannun":["https://softm.github.io/gilchatgihannun/","vendor/explore-0.4.47.js","app.js"],"weatherhannun":["https://weather.softm.net/","explore-0.4.47.js","app.js"]}
+          def read(url):
+              with urllib.request.urlopen(url+'?check=fit047',timeout=22) as r:
+                  return r.read(1200000),r.headers.get_content_type()
+          def check(item):
+              name,(base,module,entry)=item
+              try:
+                  if name in ['bunyanghannun','juyuhannun']:
+                      page=read(base)[0].decode()
+                      revision=re.search('data-build="([a-f0-9]+)"',page).group(1)
+                      base+='_app/'+revision+'/'
+                  js,mime=read(base+module)
+                  code=read(base+entry)[0].decode()
+                  ok=hashlib.sha256(js).hexdigest()=='7ff104306c2978d7e82677db29ecac7341e6b64e7d7ad335e811b703eafab4d5' and 'javascript' in mime and 'createResultFit' in code
+                  print("check",name,ok,base+entry)
+                  return ok
+              except Exception as e:
+                  print("check",name,str(e))
+                  return False
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              assert all(list(pool.map(check,targets.items())))
