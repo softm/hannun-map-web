@@ -1,0 +1,17 @@
+name: Publish v0.4.51
+on:
+  push:
+    branches: [release/publish-0.4.51]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish verified main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: softm/hannun-map-web
+        run: |
+          gh release create v0.4.51 --target ae0521b916c0b05d338ac2fd3d222d359b23f4e1 --title "한눈 공통 지도 0.4.51" --notes "지도·목록·보관함과 겹치는 메뉴를 정리하고 서비스 도구와 이용 안내를 구분합니다. mapStartupHTML로 브랜드 시작 화면을 선택 적용할 수 있습니다. 기준 버전 0.4.49, release/0.4.51.json 참조."
+          gh release view v0.4.51 --json url,isDraft,isPrerelease,targetCommitish
