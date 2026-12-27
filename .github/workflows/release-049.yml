@@ -1,0 +1,17 @@
+name: Publish v0.4.49
+on:
+  push:
+    branches: [release/publish-0.4.49]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish verified main merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: softm/hannun-map-web
+        run: |
+          gh release create v0.4.49 --target b19fe4d88fd69ad1fbbc5f90716c22fd65f4dc9d --title "한눈 공통 지도 0.4.49" --notes "모바일 지도 유형과 공유 버튼을 필터 스크롤에서 분리하고, 전체·분할 지도 조작 버튼 배열과 기능별 아이콘 색상을 통일했습니다. 공개 API 변경 없음. release/0.4.49.json에 37개 파일의 검증 정보를 제공합니다."
+          gh release view v0.4.49 --json url,isDraft,isPrerelease,targetCommitish
