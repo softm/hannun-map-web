@@ -415,3 +415,9 @@ createViewportResearch 및 createLocationViewport의 delay는 밀리초 단위�
 ### 0.4.49 모바일 지도 조작 버튼
 
 hannun 프로필은 1000px 이하에서 지도 유형 버튼을 공유 버튼 아래에 배치한다. 필터의 스크롤과 독립적으로 작동하며 화면이 넓어지면 기존 위치로 돌아간다. 호스트는 버튼의 부모 요소 대신 data-action으로 접근한다. 위치, 확대·축소, 전국, 전체 지도, 공유, 지도 유형의 SVG 색상은 각각 --hn-locate-color, --hn-zoom-color, --hn-fit-color, --hn-surface-icon-color, --hn-share-color, --hn-layers-color로 지정할 수 있다. 공개 함수 변경 없음.
+
+### 0.4.51 서비스 메뉴와 시작 화면
+
+mountServiceWorkspace는 지도·목록과 보관함 탭을 메뉴에서 중복 생성하지 않습니다. 검색 조건과 별도 비교표 동작은 유지합니다. menu 항목에 section: 'help'를 지정하면 안내 그룹에 배치합니다. mountMapUI는 전달된 순서를 유지하고 안내 경계를 표시합니다.
+
+mapStartupHTML({title,icon,message})은 첫 화면용 HTML 문자열을 생성합니다. title은 필수이며 icon은 ./로 시작하는 로컬 svg, png, webp 경로입니다. 잘못된 입력은 TypeError로 거절합니다. ui.css를 로드한 뒤 본문 첫 부분에 한 번 넣고 초기 결과 또는 오류가 표시되면 .hn-startup 요소를 제거합니다. 5초 뒤에는 스크립트 오류 시에도 자동으로 숨깁니다. 미사용 호스트의 기존 시작 화면은 그대로 유지됩니다.
