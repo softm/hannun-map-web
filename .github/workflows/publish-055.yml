@@ -1,0 +1,28 @@
+name: Publish verified 0.4.55
+on:
+  push:
+    branches: [release/publish-055-e7b0c09]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'softm/hannun-map-web'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish verified map release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: softm/hannun-map-web
+        run: |
+          set -euo pipefail
+          target=e7b0c09e50468803b58417acbd7f4f3a076c7177
+          test "$(gh api repos/$GH_REPO/actions/runs/52072480265 --jq '.head_sha+":"+ .conclusion')" = "2fa06a6dd20652a889705e799ae23a7e07b3658d:success"
+          test "$(gh api repos/$GH_REPO/git/commits/$target --jq .tree.sha)" = "$(gh api repos/$GH_REPO/git/commits/2fa06a6dd20652a889705e799ae23a7e07b3658d --jq .tree.sha)"
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/release/0.4.55.json?ref=$target" > manifest.json
+          echo 'c54c20654ff7db2cdc4e3f388e71d15e26cfae37b65f70688984beb75af19c7a  manifest.json' | sha256sum -c -
+          if gh api repos/$GH_REPO/git/ref/tags/v0.4.55 > tag.json 2>/dev/null; then
+            test "$(jq -r .object.sha tag.json)" = "$target"
+          fi
+          gh release create v0.4.55 --target "$target" --title "한눈 공통 지도 v0.4.55" --notes '인앱 브라우저 위치 권한 및 오류별 도움말, 명시적 재시도, 외부 브라우저 안내와 링크 복사를 제공합니다. locationGuidance 및 showLocationHelp API 추가.'
+          test "$(gh api repos/$GH_REPO/git/ref/tags/v0.4.55 --jq .object.sha)" = "$target"
+          gh release view v0.4.55 --json url,isDraft,isPrerelease,tagName
