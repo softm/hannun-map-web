@@ -1,0 +1,48 @@
+name: care-region-056
+on:
+  push:
+    branches: [verify/care-region-056]
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: |
+          pip install -q playwright==1.56.0
+          python3 -u - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as pw:
+           b=pw.chromium.launch(channel='chrome',headless=True)
+           ctx=b.new_context(viewport={'width':360,'height':480},is_mobile=True,has_touch=True,user_agent='Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36 TwitterAndroid')
+           p=ctx.new_page()
+           p.on('pageerror',lambda e:print('ERROR',str(e)[:140]))
+           p.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition:(ok,fail)=>setTimeout(()=>fail({code:1}),10)}})""")
+           p.goto("https://dolbomhannun.kr/?type=daycare&mode=map",wait_until="domcontentloaded",timeout=65000)
+           p.wait_for_selector('#careRegionNotice',timeout=65000)
+           print(p.locator('#careRegionNotice').inner_text())
+           assert '서울시청' in p.locator('#careRegionNotice').inner_text()
+           assert not p.locator('.care-region-entry').is_visible()
+           assert p.locator('#naverMap').is_visible()
+           for h in [480,756,390,640]:
+            p.set_viewport_size({'width':360,'height':h})
+            p.locator('[data-pick]').first.click(timeout=9000)
+            p.wait_for_selector('dialog.care-region-entry[open]')
+            p.locator('[data-region-province]').select_option(label='경기도')
+            p.locator('[data-region-city]').select_option(label='광명시')
+            p.locator('[data-region-close]').click()
+            assert not p.locator('.care-region-entry').is_visible()
+            assert '서울시청' in p.locator('#careRegionNotice').inner_text()
+            print('PASS cancel',h)
+           p.locator('#careRegionNotice [data-pick]').click()
+           p.locator('[data-region-province]').select_option(label='경기도')
+           p.locator('[data-region-city]').select_option(label='광명시')
+           p.locator('[data-region-search]').click()
+           p.wait_for_function("JSON.parse(localStorage.getItem('careRecentRegion:v1')||'{}').city==='광명시'",timeout=50000)
+           p.goto("https://dolbomhannun.kr/?type=daycare&mode=map",wait_until='domcontentloaded')
+           p.wait_for_selector('#careRegionNotice',timeout=60000)
+           print(p.locator('#careRegionNotice').inner_text())
+           assert '광명시' in p.locator('#careRegionNotice').inner_text()
+           print('PASS restore')
+           b.close()
+          PY
