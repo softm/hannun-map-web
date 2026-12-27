@@ -411,3 +411,7 @@ createViewportResearch 및 createLocationViewport의 delay는 밀리초 단위�
 자동 검색 서비스는 400을 지정하고 controls.research를 false로 설정해 지도 위 재검색 버튼을 숨긴다.
 직접 이동한 뒤 idle에서 마지막 범위를 조회한다. 조건 재설정, 선택 및 종료 시 cancel로 대기를 취소한다.
 지도 위 fit 버튼은 전국 보기로 연결한다. 실사 지도 호스트에 data-map-type="hybrid"를 적용한다.
+
+### 0.4.49 모바일 지도 조작 버튼
+
+hannun 프로필은 1000px 이하에서 지도 유형 버튼을 공유 버튼 아래에 배치한다. 필터의 스크롤과 독립적으로 작동하며 화면이 넓어지면 기존 위치로 돌아간다. 호스트는 버튼의 부모 요소 대신 data-action으로 접근한다. 위치, 확대·축소, 전국, 전체 지도, 공유, 지도 유형의 SVG 색상은 각각 --hn-locate-color, --hn-zoom-color, --hn-fit-color, --hn-surface-icon-color, --hn-share-color, --hn-layers-color로 지정할 수 있다. 공개 함수 변경 없음.

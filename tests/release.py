@@ -28,6 +28,16 @@ with sync_playwright() as p:
         expect(badge).to_be_hidden()
         page.evaluate("sampleUI.setExtraConditionsActive(true)")
         if w<=1000:
+            # Map type must remain reachable without opening or scrolling filters.
+            assert root.evaluate('''root=>{
+              const buttons=[...root.querySelectorAll('.hn-hud button,.hn-share button')]
+              return buttons.length===7 && buttons.some(b=>b.dataset.action==='layers') &&
+                buttons.every(b=>{
+                  const r=b.getBoundingClientRect()
+                  return r.width>=40 && r.height>=40 &&
+                    b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+                })
+            }'''),(w,h)
             expect(badge).to_be_visible()
             expect(menu).to_have_accessible_name('메뉴, 조회 조건 적용 중')
             assert badge.evaluate('b=>{const r=b.getBoundingClientRect();return r.top>=0&&r.right<=innerWidth&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest(".hn-toggle")===b.parentElement}')
