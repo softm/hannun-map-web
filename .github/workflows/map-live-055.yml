@@ -1,0 +1,51 @@
+name: map-live-055
+on:
+  push:
+    branches: [verify/map-live-055]
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: |
+          
+          python3 -u - <<'PY'
+          import hashlib, urllib.request as req, urllib.parse as url, re, concurrent.futures
+          sites=["https://softm.github.io/hannun-map-web/","https://dolbomhannun.kr/","https://huyanghannun.softm.net/","https://softm.github.io/bunyanghannun/","https://juyuhannun.softm.net/","https://auctionhannun.designboard.net/","https://tojihannun.designboard.net/","https://tojiiyonghannun.designboard.net/","https://softm.github.io/medicalpricehannun/","https://softm.github.io/matjiphannun/","https://softm.github.io/gilchatgihannun/","https://weather.softm.net/","https://seolgyehannun.designboard.net/","https://ev.softm.net/","https://softm.github.io/hydrogenstation/"]
+          def fetch(link):
+           with req.urlopen(req.Request(link,headers={'Cache-Control':'no-cache'}),timeout=35) as r:
+            return r.url,r.read()
+          def check(k):
+           try:
+            base,html=fetch(sites[k]+'?verify=location055')
+            if k==12:
+             srcs=re.findall(r'src="([^"]+\.js)"',html.decode())
+             assert srcs
+             _,data=fetch(url.urljoin(base,srcs[0]))
+             if b'hannunLocationHelp' not in data:
+              chunks=[x.decode() for x in re.findall(rb'[\w-]*NewCaseWizard[\w.-]+\.js',data)]
+              for chunk in chunks[:3]:
+               _,data=fetch(url.urljoin(url.urljoin(base,srcs[0]),chunk))
+               if b'hannunLocationHelp' in data:break
+             assert b'hannunLocationHelp' in data, 'Vite bundle'
+            else:
+             default='location-help-0.4.55.js'
+             target={1:'shared/'+default,2:'shared/location-help.mjs',3:'js/vendor/hannun-map-web/src/location-help.mjs',4:'js/'+default,13:'vendor/hannun-map/location-help.mjs',14:'vendor/hannun-map/location-help.mjs'}.get(k,default)
+             js={1:'index.html',2:'forest-shell.mjs',3:'js/atlas.js',4:'js/app.js',11:'location-manager.js',13:'js/app.js',14:'js/app.js'}.get(k,'app.js')
+             ver=re.search(rb'_app/([\w-]+)/js/app.js',html)
+             prefix='_app/'+ver[1].decode()+'/' if ver else ''
+             _,data=fetch(url.urljoin(base,prefix+target))
+             assert hashlib.sha256(data).hexdigest()=='9907bcafa354b87df18220ec8c478eee0397c0569dee7a3994e5d7e0bdcbc037',target+' hash'
+             _,app=fetch(url.urljoin(base,prefix+js))
+             assert b'location-help' in app or b'showLocationHelp' in app, js+' import'
+            print('PASS',k,base)
+            return True
+           except Exception as e:
+            print('FAIL',k,sites[k],str(e))
+            return False
+          with concurrent.futures.ThreadPoolExecutor(5) as pool:
+           results=list(pool.map(check,[1,4,5,6,7,8,9,10,11,12,14]))
+          print('verified',sum(results))
+          assert all(results)
+          PY
