@@ -1,0 +1,43 @@
+name: map-public-056
+on:
+  push:
+    branches: [verify/map-public-056]
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: |
+          
+          python3 -u - <<'PY'
+          import hashlib, urllib.request as req, urllib.parse as url, re, concurrent.futures
+          sites=["","https://dolbomhannun.kr/","https://huyanghannun.softm.net/","https://softm.github.io/bunyanghannun/","https://juyuhannun.softm.net/","https://auctionhannun.designboard.net/","https://tojihannun.designboard.net/","https://tojiiyonghannun.designboard.net/","https://softm.github.io/medicalpricehannun/","https://softm.github.io/matjiphannun/","https://softm.github.io/gilchatgihannun/","https://weather.softm.net/","","https://ev.softm.net/","https://softm.github.io/hydrogenstation/"]
+          def fetch(link):
+           with req.urlopen(req.Request(link,headers={'Cache-Control':'no-cache'}),timeout=35) as r:
+            return r.url,r.read()
+          def check(k):
+           link=sites[k]
+           try:
+            base,html=fetch(link+'?verify=region056')
+            default='region-fallback-0.4.56.js'
+            target={1:'shared/'+default,2:'shared/region-fallback.mjs',3:'js/vendor/hannun-map-web/src/region-fallback.mjs',4:'js/'+default,13:'vendor/hannun-map/region-fallback.mjs',14:'vendor/hannun-map/region-fallback.mjs'}.get(k,default)
+            js={1:'index.html',2:'forest-shell.mjs',3:'js/atlas.js',4:'js/app.js',11:'app.js',13:'js/app.js',14:'js/app.js'}.get(k,'app.js')
+            ver=re.search(rb'_app/([\w-]+)/js/app.js',html)
+            prefix='_app/'+ver[1].decode()+'/' if ver else ''
+            link=url.urljoin(base,prefix+target)
+            _,data=fetch(link)
+            assert hashlib.sha256(data).hexdigest()=='c6354792d329eb790ccc9405d07566326f885da93f3023e90915a7504df64edf',target+' hash'
+            link=url.urljoin(base,prefix+js)
+            _,app=fetch(link)
+            assert b'region-fallback' in app or b'createRegionFallback' in app, js+' import'
+            print('PASS',k,base)
+            return True
+           except Exception as e:
+            print('FAIL',k,link,str(e))
+            return False
+          with concurrent.futures.ThreadPoolExecutor(5) as pool:
+           results=list(pool.map(check,[1,2,3,4,5,6,7,8,9,10,13,14]))
+          print('verified',sum(results))
+          assert all(results)
+          PY
