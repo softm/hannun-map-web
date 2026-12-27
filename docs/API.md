@@ -443,3 +443,9 @@ locationGuidance(error, ua)는 앱 추정값과 오류 원인, 브라우저 안�
 ## 0.4.56 위치 대체 지도
 
 cityHall은 서울시청 기준점입니다. createRegionFallback({site,host,read,move,choices,retry,help,enabled})는 지도별로 생성합니다. begin() 번호를 restore(token)에 넘기고 수동 이동 및 공유 선택 시 cancel(), 해제 시 destroy()를 호출합니다. 중단 시 null을 반환합니다. recent()는 직접 탐색한 국내 영역(위도 33~39, 경도 124~132 포함)을 최대 30일간 소수 셋째 자리로 저장한 결과를 읽습니다. remember({lat,lng,zoom,name})에는 GPS를 넣지 않습니다. 이동은 move(point,source)로 전달하며 현재 위치 마커를 만들지 마세요. open()은 선택 팝업, notice(label)은 안내만 표시합니다. 기존 API 유지. 롤백은 0.4.55 파일과 호출부 동시 복원.
+
+### watchShellUpdates(win, {staticPage, canReload}) · 0.4.57
+
+앱 시작 시 한 번 호출하고 반환된 함수로 이벤트와 타이머를 정리한다. 기존 등록 범위의 sw.js를 시작·복귀·온라인 전환 및 화면 표시 중 15분 간격으로 확인한다. 60초 안의 중복 조회는 생략한다. 첫 설치는 새로고침하지 않는다. staticPage는 서비스 워커가 없는 정적 사이트에서 공개 index.html의 Last-Modified만 확인한다.
+
+사용자 조작, 공유 주소, 대화상자, 오프라인, 저장소 제한 또는 canReload()가 false인 경우 강제 새로고침을 생략한다. 변경된 워커는 다음 탐색에 사용된다. 실패 시 기존 화면을 유지한다. 캐시 소유권과 설치 완료 후 skipWaiting 및 clients.claim은 각 서비스 워커가 담당한다. 종전 API와 호환된다.
