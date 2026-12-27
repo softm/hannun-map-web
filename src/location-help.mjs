@@ -27,7 +27,7 @@ export function showLocationHelp(error, {retry, env = globalThis} = {}) {
     env.alert?.(info.message+' '+info.help)
     return false
   }
-  dialog.dataset.hannunLocationHelp = '0.4.50'
+  dialog.dataset.hannunLocationHelp = '0.4.55'
   dialog.setAttribute('aria-label','현재 위치 도움말')
   dialog.style.cssText = 'position:fixed;inset:0;margin:auto;width:min(360px,90vw);max-height:80vh;max-height:80dvh;overflow:auto;box-sizing:border-box;padding:20px;border:0;border-radius:18px;background:white;color:#173e39;box-shadow:0 8px 44px #0004;font:16px/1.5 system-ui;word-break:keep-all'
   function add(tag,label) {

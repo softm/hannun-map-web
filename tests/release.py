@@ -164,5 +164,36 @@ with sync_playwright() as p:
     }""")
     assert result=={'active':0,'disposed':12},result
     browser.close()
-server.shutdown()
 print('Release matrix, repeated rotation, template mount and two-instance isolation PASS')
+
+# Exercise the opt-in tray independently of any service's saved data.
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=which('google-chrome') or which('chromium'))
+    for w in (320,390,1440):
+        page=browser.new_page(viewport={'width':w,'height':844})
+        page.goto(url)
+        page.evaluate("""async()=> {
+          const {mountCompareTray}=await import('/src/compare-tray.mjs')
+          const root=document.querySelector('[data-hannun-map]')
+          root.dataset.careLayout='true'
+          root.dataset.layout='workspace'
+          const tray=mountCompareTray(root,{care:true,onOpen(){}})
+          tray.update([])
+          tray.update([{id:'01',name:'테스트'}])
+        }""")
+        tray=page.locator('.hn-compare-tray')
+        expect(tray).to_be_visible()
+        tray.locator('.hn-compare-close').focus()
+        page.keyboard.press('Escape')
+        dock=page.locator('.hn-compare-restore')
+        expect(dock).to_be_focused()
+        if w<=1000:
+            assert dock.bounding_box()['x']>w/2
+            page.locator('button[data-mode=list]').first.click(timeout=3000)
+            assert dock.bounding_box()['x']<2
+        dock.click()
+        expect(tray).to_be_visible()
+        assert tray.evaluate('n=>n.scrollWidth<=n.clientWidth+1')
+        page.close()
+    browser.close()
+server.shutdown()

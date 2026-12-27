@@ -1287,3 +1287,108 @@ dialog.hn-care-filter>button{flex:none}
 @media(max-width:480px), (max-width:1000px) and (orientation:landscape) and (max-height:600px){
  [data-profile=hannun][data-mode=map]:not([data-sheet=focus]) .hn-float button{font-size:0;gap:0;min-width:40px;padding:4px}
 }
+
+/* Static loading cover. The host removes it on readiness or error. */
+.hn-startup{
+ position:fixed;inset:0;z-index:10000;display:grid;align-content:center;justify-items:center;
+ gap:12px;background:linear-gradient(145deg,#f7fbf9,#e6f1ec);color:#153d36;
+ text-align:center;padding:16px;font:500 14px/1.45 system-ui,sans-serif;
+ animation:hn-startup-exit .2s 5s forwards;pointer-events:none
+}
+.hn-startup img{border-radius:20px;box-shadow:0 8px 22px #173f3526}
+.hn-startup strong{font-size:26px;letter-spacing:-.04em}
+.hn-startup span{color:#45645b}
+.hn-startup div{width:min(180px,80%);height:5px;border-radius:8px;background:#17695b20;overflow:hidden}
+.hn-startup div::after{content:"";display:block;width:42%;height:100%;border-radius:inherit;background:#17695b;animation:hn-startup-load 1.2s ease-in-out infinite}
+@keyframes hn-startup-load{from{transform:translateX(-105%)}to{transform:translateX(245%)}}
+@keyframes hn-startup-exit{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.hn-startup div::after{animation:none}.hn-startup{animation-duration:1ms}}
+
+/* Service-owned actions stay separate from the permanent navigation. */
+[data-layout=workspace] .hn-menu{
+ width:min(268px,calc(100% - 16px));min-width:0;max-height:calc(100% - 74px);
+ overflow:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--hn-line)
+}
+[data-layout=workspace] .hn-menu > button{min-height:44px;padding:10px;gap:10px;overflow-wrap:anywhere}
+[data-layout=workspace] .hn-menu > button svg{color:var(--hn-primary)}
+[data-layout=workspace] .hn-menu [data-menu-icon=locate] svg{color:var(--hn-locate-color,#1565c0)}
+[data-layout=workspace] .hn-menu [data-menu-icon=mic] svg{color:var(--hn-surface-icon-color,#6841b8)}
+[data-layout=workspace] .hn-menu [data-menu-section=help] svg{color:#50665e}
+[data-layout=workspace] .hn-menu > button:not([data-menu-section=help]) + [data-menu-section=help]{
+ margin-top:9px;position:relative
+}
+[data-layout=workspace] .hn-menu > button:not([data-menu-section=help]) + [data-menu-section=help]::before{
+ content:"";position:absolute;inset:-5px 8px auto;height:1px;background:var(--hn-line)
+}
+@media(max-width:1000px){
+ [data-layout=workspace][data-profile=hannun][data-mode=map][data-menu=true][data-sheet] .hn-menu{
+   top:64px;left:8px;max-height:calc(100% - 136px - env(safe-area-inset-bottom,0px))
+ }
+ [data-layout=workspace][data-mode=map][data-menu=true] .hn-filterrow{visibility:hidden}
+}
+
+/* Care workspace geometry. Keep service data and actions in their native slots. */
+[data-hannun-map][data-care-layout=true][data-layout=workspace] {
+ & .hn-header :is(.hn-segment,.service-bar,.hn-result-nav){align-items:center;gap:4px}
+ & .hn-header :is(.hn-segment,.service-bar,.hn-result-nav) button{min-height:42px;border-radius:11px}
+ & .hn-float button, & .hn-filterrow button{min-height:40px;white-space:nowrap}
+ & .hn-float{gap:6px;align-items:center}
+ & .hn-panel .hn-sidebar-controls{min-width:0;box-sizing:border-box}
+ & .hn-sidebar-controls .service-controls{min-width:0;max-width:100%;box-sizing:border-box}
+ & .hn-sidebar-controls :is(select,input:not([type=checkbox],[type=radio])){min-width:0;max-width:100%;box-sizing:border-box}
+ & .hn-sidebar-controls select{min-height:40px;border-radius:10px;font-size:13px}
+ & .hn-search{box-sizing:border-box;min-height:42px;gap:4px;max-width:100%}
+ & .hn-search input{flex:1 1 0%;width:0;min-width:0}
+ & .hn-search button{flex-shrink:0;min-height:40px}
+ & .hn-tools{gap:6px;min-width:0}
+ & .hn-detail-actions :is(a,button), & .hn-care-actions button{min-height:46px;border-radius:12px;line-height:1.25;overflow-wrap:anywhere}
+ & .hn-detail-actions>*{gap:6px}
+ & .hn-compare-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
+ & .hn-compare-actions button{padding:6px;min-width:0}
+ & .hn-compare-close{min-width:40px;min-height:40px}
+ & .hn-compare-names{min-width:0}
+ & .hn-compare-tray{overscroll-behavior:contain}
+ &[data-workspace=search] .hn-care-stats>span[data-total]{display:none}
+ &[data-workspace=search][data-view=cards] .hn-list{
+   gap:12px;align-content:start;align-items:start;grid-auto-rows:max-content
+ }
+ &[data-workspace=search][data-view=cards] .hn-list :is(.hn-service-card:not(tr),.hn-row-wrap>.hn-row){
+   border-radius:14px;border-color:var(--care-line);box-shadow:0 2px 5px #103e3610
+ }
+ &[data-workspace=search][data-view=cards] .hn-list .hn-care-facts{font-size:13px;line-height:1.45;padding:8px 10px;gap:6px}
+ @media(min-width:1001px){
+   & .hn-sidebar-controls .service-controls{padding:8px;gap:8px}
+   & .hn-compare-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+   &[data-compare-tray=true] .hn-list{padding-bottom:200px;scroll-padding-bottom:200px}
+ }
+ @media(max-width:1000px){
+   &>.hn-compare-restore:not([hidden]){left:0;right:auto;top:34%;bottom:auto;transform:translateY(-50%);writing-mode:vertical-rl;width:32px;min-width:32px;min-height:96px;padding:10px 4px;border-radius:0 14px 14px 0}
+   &>.hn-compare-tray:not([hidden]){left:0;right:auto;top:max(12px,calc(34% - 100px));bottom:auto;width:min(320px,calc(100% - 56px));border-radius:0 18px 18px 0;max-height:calc(100% - 92px - env(safe-area-inset-bottom));overflow:auto}
+   & .hn-bottomnav button{min-height:52px;gap:4px;line-height:1.2}
+   & .hn-detail-actions :is(a,button){font-size:12px;min-height:52px}
+   &[data-mode=list] .hn-header .hn-search{flex:1 0 100%;width:100%;margin:0}
+   &[data-mode=list] .hn-panel>.hn-tools{min-height:46px;padding:4px 8px}
+   &[data-mode=list] .hn-care-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;box-sizing:border-box;gap:4px}
+   &[data-mode=list] .hn-care-shortcuts button{min-width:0;padding:4px;font-size:13px}
+   &[data-mode=list] .hn-care-stats>span:nth-child(3){display:inline}
+   &[data-mode=list] .hn-care-stats{min-width:0;gap:6px}
+   &[data-mode=list] .hn-care-stats span{white-space:nowrap}
+ }
+ @media(max-width:360px){
+   & .hn-care-shortcuts button svg{display:none}
+   & .hn-tools .hn-views button{font-size:12px;padding-inline:4px}
+   & .hn-tools .hn-views svg{display:none}
+ }
+ @media(max-height:500px) and (orientation:landscape){
+   & .hn-detail-actions :is(a,button){min-height:34px}
+ }
+}
+/* The left edge is occupied by the map zoom rail. Mirror only in map mode. */
+@media(max-width:1000px){
+ [data-hannun-map][data-care-layout=true][data-layout=workspace][data-mode=map]>.hn-compare-restore:not([hidden]){
+   left:auto;right:0;top:clamp(164px,48%,calc(100% - 64px));border-radius:14px 0 0 14px
+ }
+ [data-hannun-map][data-care-layout=true][data-layout=workspace][data-mode=map]>.hn-compare-tray:not([hidden]){
+   left:auto;right:0;border-radius:18px 0 0 18px
+ }
+}

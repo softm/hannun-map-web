@@ -24,3 +24,4 @@ test('manual recovery only, preserve URL and prevent duplicate dialogs',async()=
   items.find(e=>e.textContent==='현재 위치 다시 시도').onclick()
   assert.equal(count,1)
 })
+
