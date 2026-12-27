@@ -20,7 +20,9 @@ async def run():
    async with sem:
     ident=f'{key}-{width}'
     mobile=width<=1000
-    p=await browser.new_page(viewport=dict(width=width,height=844),is_mobile=mobile,has_touch=mobile,service_workers='block',locale='ko-KR')
+    # Give the care reference a reproducible public starting point (Seoul City Hall).
+    location=dict(permissions=['geolocation'],geolocation=dict(latitude=37.5665,longitude=126.9780)) if key=='care' else {}
+    p=await browser.new_page(**location,viewport=dict(width=width,height=844),is_mobile=mobile,has_touch=mobile,service_workers='block',locale='ko-KR')
     p.set_default_timeout(18000)
     async def snap(state):
      await p.screenshot(path=out/f'{ident}-{state}.png',animations='disabled')
@@ -52,6 +54,9 @@ async def run():
      except BrowserTimeout:
       print(ident,'map image readiness not confirmed',flush=True)
      await p.wait_for_timeout(2500)
+     if care:
+      await p.locator('#naverMap').wait_for(state='visible')
+      await p.mouse.move(80,210)
      await switch.click(trial=True)
      await p.evaluate('document.fonts.ready.then(()=>true)')
      await snap('map')
