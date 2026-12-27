@@ -1,0 +1,125 @@
+"""Production smoke and visual regression. No account, writes or API fixtures."""
+import asyncio, os, sys, json, shutil, io
+from pathlib import Path
+from PIL import Image, ImageChops
+from playwright.async_api import async_playwright, TimeoutError as BrowserTimeout
+sites=dict(care='dolbomhannun.kr/?type=facility',forest='huyanghannun.softm.net/',ev='ev.softm.net/',h2='softm.github.io/hydrogenstation/',sale='softm.github.io/bunyanghannun/')
+out=Path('visual')
+out.mkdir(exist_ok=True)
+baseline=Path(__file__).with_name('visual-baseline.json')
+record='--record' in sys.argv
+expected={} if record else json.loads(baseline.read_text())
+observed={}
+errors=[]
+
+async def run():
+ async with async_playwright() as a:
+  browser=await a.chromium.launch(executable_path=os.getenv('CHROMIUM_BIN') or shutil.which('google-chrome') or shutil.which('chromium'),**({'proxy':{'server':os.environ['HTTPS_PROXY']}} if os.getenv('HTTPS_PROXY') else {}))
+  sem=asyncio.Semaphore(5)
+  async def visit(key,width):
+   async with sem:
+    ident=f'{key}-{width}'
+    mobile=width<=1000
+    # Give the care reference a reproducible public starting point (Seoul City Hall).
+    location=dict(permissions=['geolocation'],geolocation=dict(latitude=37.5665,longitude=126.9780)) if key=='care' else {}
+    p=await browser.new_page(**location,viewport=dict(width=width,height=844),is_mobile=mobile,has_touch=mobile,service_workers='block',locale='ko-KR')
+    p.set_default_timeout(18000)
+    async def snap(state):
+     await p.screenshot(path=out/f'{ident}-{state}.png',animations='disabled')
+    async def check(name,selector):
+     item=p.locator(selector+':visible').first
+     data=await item.screenshot(animations='disabled')
+     im=Image.open(io.BytesIO(data)).convert('RGB')
+     small=im.resize((40,12),Image.Resampling.BOX).convert('L')
+     tag=ident+'-'+name
+     observed[tag]=[*im.size,small.tobytes().hex()]
+     if record:return
+     w,h,raw=expected[tag]
+     before=Image.frombytes('L',(40,12),bytes.fromhex(raw))
+     diff=ImageChops.difference(small,before)
+     score=sum(diff.tobytes())/480
+     if abs(w-im.width)>6 or abs(h-im.height)>4 or score>12:
+      diff.resize((400,120),Image.Resampling.NEAREST).save(out/(tag+'-diff.png'))
+      errors.append(f'{tag}: {im.size} vs {(w,h)} mean pixel delta {score:.1f}')
+    try:
+     await p.goto('https://'+sites[key],wait_until='domcontentloaded',timeout=100000)
+     care=key=='care'
+     switch=p.locator(('button[data-care-mode-choice=list]' if care else 'button[data-mode=list]')+':visible').first
+     await switch.wait_for()
+     if not care:
+      await p.locator('.hn-startup:visible').first.wait_for(state='hidden',timeout=45000)
+      await p.wait_for_function("()=>/[1-9]/.test(document.querySelector('.hn-count')?.textContent||'')",timeout=50000)
+     try:
+      await p.wait_for_function('''()=>Array.from(document.querySelectorAll(".hn-canvas img,#naverMap img")).filter(n=>n.complete&&n.naturalWidth>=200).length>=3''',timeout=45000)
+     except BrowserTimeout:
+      print(ident,'map image readiness not confirmed',flush=True)
+     await p.wait_for_timeout(2500)
+     if care:
+      await p.locator('#naverMap').wait_for(state='visible')
+      await p.mouse.move(80,210)
+     await switch.click(trial=True)
+     await p.evaluate('document.fonts.ready.then(()=>true)')
+     await snap('map')
+     await switch.click()
+     await p.wait_for_timeout(1600)
+     if not care:
+      await p.locator('.hn-list .hn-row:visible').first.wait_for(timeout=45000)
+      if key!='forest':assert await p.locator('.hn-care-stats [data-total]').count()==1,'missing shared summary'
+      assert await p.locator('.hn-list').first.evaluate('n=>n.clientHeight>60'),'list collapsed'
+     await snap('list')
+     assert await p.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'horizontal overflow'
+     await check('mode','.care-mode-toggle' if care else '.hn-segment')
+     if care:return
+     await check('views','.hn-views')
+     if mobile:await check('nav','.hn-bottomnav')
+     assert not await p.locator('.hn-care-stats [data-total]:visible').count(),'duplicate count'
+     if key=='h2':assert await p.locator('#reset:visible,.hn-reset-filters:visible').count()<=1,'duplicate reset'
+     if key=='sale':
+      for sel in ['.hn-search input','#quickRegion','#toggleAdvanced','#sortSelect']:
+       el=p.locator(sel+':visible').first
+       await el.scroll_into_view_if_needed()
+       assert await el.evaluate("""n=>{const r=n.getBoundingClientRect();return r.width>=40&&r.left>=-1&&r.right<=innerWidth+1&&n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}"""),sel
+     add=p.locator('.hn-list :is([data-hn-action=compare],[data-station-compare],[data-add-compare]):visible').first
+     await add.click()
+     await p.locator('.hn-compare-tray').wait_for()
+     await snap('tray')
+     await check('actions','.hn-compare-actions')
+     await p.locator('.hn-compare-close').click()
+     dock=p.locator('.hn-compare-restore')
+     await dock.wait_for()
+     if mobile:assert await dock.evaluate('n=>Math.abs(n.getBoundingClientRect().left-n.parentElement.getBoundingClientRect().left)<3'),'list dock'
+     await dock.click()
+     await p.locator('.hn-compare-close').click()
+     await p.locator('.hn-list .hn-row:visible').first.click()
+     await p.locator('.hn-detail[open]').wait_for()
+     await p.wait_for_timeout(650)
+     await snap('detail')
+     await check('close','.hn-detail .hn-close')
+     await p.locator('.hn-detail .hn-close:visible').first.click()
+     await p.locator('button[data-mode=map]:visible').first.click()
+     await dock.wait_for()
+     if mobile:assert (await dock.bounding_box())['x']>width/2,'map dock'
+     await snap('restore')
+    except Exception as e:
+     errors.append(ident+' '+str(e)[:350])
+     try:await snap('error')
+     except Exception:pass
+    finally:
+     print(ident,[e for e in errors if e.startswith(ident)] or 'OK',flush=True)
+     await p.close()
+  await asyncio.gather(*(visit(key,w) for w in [390,1440] for key in sites))
+  await browser.close()
+asyncio.run(run())
+# Build an offline comparison sheet alongside the original full-size captures.
+gallery=['<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>한눈 운영 비교</title><style>body{font:16px system-ui;margin:20px;background:#f2f6f5;color:#143c39}section{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--w)),1fr))}img{display:block;width:100%;margin-top:8px}a{color:inherit;text-decoration:none}</style><h1>돌봄한눈 기준 운영 화면 비교</h1>']
+for w in [390,1440]:
+ for state,label in [('map','지도'),('list','목록'),('tray','비교함'),('detail','상세'),('restore','지도 복귀')]:
+  gallery.append(f'<h2>{w}px · {label}</h2><section style="--w:{210 if w==390 else 510}px">')
+  for key,title in zip(sites,['돌봄','휴양림','충전','수소','분양']):
+   filename=f'{key}-{w}-{state}.png'
+   if (out/filename).exists():gallery.append(f'<a href="{filename}">{title}한눈<img alt="{title} {label}" src="{filename}"></a>')
+  gallery.append('</section>')
+(out/'index.html').write_text(''.join(gallery)+'</html>',encoding='utf8')
+(out/'observed.json').write_text(json.dumps(observed,sort_keys=True,indent=1))
+if errors:raise SystemExit('\n'.join(errors))
+if record:shutil.copyfile(out/'observed.json',baseline)
