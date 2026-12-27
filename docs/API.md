@@ -439,3 +439,7 @@ care 옵션 사용 시 비교표를 열기 전에 요약을 접는다. 닫은 �
 ## 0.4.55 위치 복구 안내
 
 locationGuidance(error, ua)는 앱 추정값과 오류 원인, 브라우저 안내를 반환합니다. UA 미식별은 빈 문자열입니다. showLocationHelp(error, {retry})는 사용자가 요청한 위치 확인 실패 시에만 호출합니다. 대화상자 표시 시 true, 취소·중복·미지원 시 false입니다. 자동 요청은 기존 화면을 유지하고 직접 검색을 허용하세요. 좁은 화면에서는 지역 선택 중 지도 도구를 숨기세요. 권한을 우회하지 않으며 재시도와 외부 열기는 사용자 동작으로만 실행합니다. 종전 API 변경 없음. 복구 시 이전 버전 고정 파일과 호출부를 함께 복원하세요.
+
+## 0.4.56 위치 대체 지도
+
+cityHall은 서울시청 기준점입니다. createRegionFallback({site,host,read,move,choices,retry,help,enabled})는 지도별로 생성합니다. begin() 번호를 restore(token)에 넘기고 수동 이동 및 공유 선택 시 cancel(), 해제 시 destroy()를 호출합니다. 중단 시 null을 반환합니다. recent()는 직접 탐색한 국내 영역(위도 33~39, 경도 124~132 포함)을 최대 30일간 소수 셋째 자리로 저장한 결과를 읽습니다. remember({lat,lng,zoom,name})에는 GPS를 넣지 않습니다. 이동은 move(point,source)로 전달하며 현재 위치 마커를 만들지 마세요. open()은 선택 팝업, notice(label)은 안내만 표시합니다. 기존 API 유지. 롤백은 0.4.55 파일과 호출부 동시 복원.
