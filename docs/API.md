@@ -405,3 +405,9 @@ shortcuts are [label, icon, CSS selector] entries relative to filters. actions a
 지도 크기가 0이면 표시될 때 최신 요청만 한 번 적용한다. ResizeObserver 미지원 환경에서는 표시 후 flush()를 호출한다.
 빈 결과나 유효 좌표가 없으면 이동하지 않는다. 기본 padding 100px, 최대 줌 15이며 fitPointView 옵션으로 조정한다.
 지도 이동, 정렬, 데이터 갱신에서는 요청하지 않는다. 직접 위치 이동이나 화면 해제 시 cancel()로 대기를 취소한다.
+
+### 0.4.48 자동 영역 검색
+createViewportResearch 및 createLocationViewport의 delay는 밀리초 단위이며 기본값은 기존 650이다.
+자동 검색 서비스는 400을 지정하고 controls.research를 false로 설정해 지도 위 재검색 버튼을 숨긴다.
+직접 이동한 뒤 idle에서 마지막 범위를 조회한다. 조건 재설정, 선택 및 종료 시 cancel로 대기를 취소한다.
+지도 위 fit 버튼은 전국 보기로 연결한다. 실사 지도 호스트에 data-map-type="hybrid"를 적용한다.
