@@ -36,3 +36,4 @@ export {linkActionPolicy,bindLinkActions,openLinkActions} from './link-actions.m
 export {mapStartupHTML} from './startup.mjs'
 export {locationGuidance,showLocationHelp} from './location-help.mjs'
 export {cityHall,createRegionFallback} from './region-fallback.mjs'
+export {watchShellUpdates} from './shell-update.mjs'
