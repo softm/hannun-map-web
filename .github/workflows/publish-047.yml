@@ -1,0 +1,27 @@
+name: Publish verified 0.4.47
+on:
+  push:
+    branches: [release/publish-047-b65e187]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'softm/hannun-map-web'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish verified map release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: softm/hannun-map-web
+        run: |
+          set -euo pipefail
+          target=b65e187bd319ba873a7c1a06861bbb33b9d2c389
+          test "$(gh api repos/$GH_REPO/actions/runs/52026123351 --jq '.head_sha+":"+ .conclusion')" = "$target:success"
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/release/0.4.47.json?ref=$target" > manifest.json
+          echo '5932cbade61c3c031d7f30ef2299422e3eaec0257a8c4fea011fb0cbccaf688a  manifest.json' | sha256sum -c -
+          if gh api repos/$GH_REPO/git/ref/tags/v0.4.47 > tag.json 2>/dev/null; then
+            test "$(jq -r .object.sha tag.json)" = "$target"
+          fi
+          gh release create v0.4.47 --target "$target" --title "한눈 공통 지도 v0.4.47" --latest=false --notes '조회 조건을 변경하면 검색 결과에 맞춰 지도 범위를 조정합니다. 숨겨진 지도는 표시 후 맞추며 수동 이동과 상세 선택 시 예약된 이동을 취소할 수 있습니다. createResultFit API 및 release/0.4.47.json 참고.'
+          test "$(gh api repos/$GH_REPO/git/ref/tags/v0.4.47 --jq .object.sha)" = "$target"
+          gh release view v0.4.47 --json url,isDraft,isPrerelease,tagName
