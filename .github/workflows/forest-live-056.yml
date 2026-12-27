@@ -1,0 +1,25 @@
+name: forest-live-056
+on:
+  push:
+    branches: [verify/forest-live-056]
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: |
+          pip install -q playwright
+          python3 -u - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as pw:
+           b=pw.chromium.launch(channel="chrome",headless=True)
+           p=b.new_page(viewport={"width":1360,"height":900},geolocation={"latitude":37.593195,"longitude":127.49145051},permissions=["geolocation"])
+           p.on('pageerror',lambda e: print('ERROR',str(e)[:150]))
+           p.on("response",lambda r:print(r.status,r.url.split("?")[0][:124]) if r.status>=400 else None)
+           p.on("console",lambda c:print(c.type,c.text[:154]) if c.type=="error" else None)
+           p.goto("https://huyanghannun.softm.net/",wait_until="domcontentloaded")
+           p.wait_for_timeout(15000)
+           print(p.locator("body").inner_text()[:320].replace("\n"," "),p.locator(".hn-row").count())
+           b.close()
+          PY
