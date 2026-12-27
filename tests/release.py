@@ -191,6 +191,8 @@ with sync_playwright() as p:
             assert dock.bounding_box()['x']>w/2
             page.locator('button[data-mode=list]').first.click(timeout=3000)
             assert dock.bounding_box()['x']<2
+            if w==320:
+                expect(page.locator('.hn-views button svg:visible')).to_have_count(3)
         dock.click()
         expect(tray).to_be_visible()
         assert tray.evaluate('n=>n.scrollWidth<=n.clientWidth+1')
