@@ -415,3 +415,7 @@ createViewportResearch 및 createLocationViewport의 delay는 밀리초 단위�
 ### 0.4.49 모바일 지도 조작 버튼
 
 hannun 프로필은 1000px 이하에서 지도 유형 버튼을 공유 버튼 아래에 배치한다. 필터의 스크롤과 독립적으로 작동하며 화면이 넓어지면 기존 위치로 돌아간다. 호스트는 버튼의 부모 요소 대신 data-action으로 접근한다. 위치, 확대·축소, 전국, 전체 지도, 공유, 지도 유형의 SVG 색상은 각각 --hn-locate-color, --hn-zoom-color, --hn-fit-color, --hn-surface-icon-color, --hn-share-color, --hn-layers-color로 지정할 수 있다. 공개 함수 변경 없음.
+
+## 0.4.50 위치 복구 안내
+
+locationGuidance(error, ua)는 앱 추정값과 오류 원인, 브라우저 안내를 반환합니다. UA 미식별은 빈 문자열입니다. showLocationHelp(error, {retry})는 사용자가 요청한 위치 확인 실패 시에만 호출합니다. 대화상자 표시 시 true, 취소·중복·미지원 시 false입니다. 자동 요청은 기존 화면을 유지하고 직접 검색을 허용하세요. 좁은 화면에서는 지역 선택 중 지도 도구를 숨기세요. 권한을 우회하지 않으며 재시도와 외부 열기는 사용자 동작으로만 실행합니다. 종전 API 변경 없음. 이전 버전 복구 시 0.4.49 고정 파일과 호출부를 함께 복원하세요.
