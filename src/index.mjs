@@ -40,3 +40,4 @@ export {watchShellUpdates} from './shell-update.mjs'
 
 export {shouldFitResults,updateResultView,mountDiscoveryControls} from './discovery.mjs';
 export {mountResultTools} from './result-tools.mjs';
+export {districtFilter,mountDiscoveryRail,readSearchArea,writeSearchArea} from './discovery-rail.mjs';

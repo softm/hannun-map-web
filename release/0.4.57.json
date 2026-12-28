@@ -37,6 +37,7 @@
     "currentLocationView",
     "dependentOptions",
     "distance",
+    "districtFilter",
     "districtName",
     "districtOptions",
     "facilityMarkerStyle",
@@ -62,6 +63,7 @@
     "mountDetailCatalog",
     "mountDetailTools",
     "mountDiscoveryControls",
+    "mountDiscoveryRail",
     "mountFieldDialog",
     "mountFilterPopup",
     "mountFilterSummary",
@@ -92,6 +94,7 @@
     "pullDistance",
     "readCollectionShareUrl",
     "readMapShareUrl",
+    "readSearchArea",
     "readingStage",
     "renderBriefing",
     "renderComparisonTable",
@@ -110,7 +113,8 @@
     "visibleRect",
     "visitLegNavigation",
     "visitRouteSummary",
-    "watchShellUpdates"
+    "watchShellUpdates",
+    "writeSearchArea"
   ],
   "files": {
     "package.json": {
@@ -153,10 +157,20 @@
       "sha256": "5bdcf3e78e6350f5582967ed55e85b950759456a8ba810d5838f3bdf7b40d4ec",
       "gitBlob": "0876293bbcb97b3690adf1b50e297a5901d591f2"
     },
+    "src/discovery-rail.css": {
+      "bytes": 2803,
+      "sha256": "12c7b0976652721df8f333016ded04748dade2af49972ec6e407a82cbab96626",
+      "gitBlob": "d96d4fc4699d21c21f18027df7092009824a4d73"
+    },
+    "src/discovery-rail.mjs": {
+      "bytes": 7547,
+      "sha256": "1e3e396c4847a11374be735ea62cb360f5565787796666afa16b66e53d302dbd",
+      "gitBlob": "af991753b38639972c935c435737364041910f70"
+    },
     "src/discovery-tools.mjs": {
-      "bytes": 12011,
-      "sha256": "9ae89336db9d82bcd078adbd0aa23344e553ad25e0219524a16685b43f37cc04",
-      "gitBlob": "2d41b6291e25c357eb9d1e43e0853c763f6c4030"
+      "bytes": 11716,
+      "sha256": "84570fbacefc50b2f09013eb579925f02df9eed59959cdc6b00c3abcb45304e9",
+      "gitBlob": "0410cdf7e31bf9e5d524aae824e20f22229748ea"
     },
     "src/discovery.css": {
       "bytes": 837,
@@ -194,9 +208,9 @@
       "gitBlob": "0a2fd0366bdbbfcc1d141c1a9d3129916ad81fdb"
     },
     "src/index.mjs": {
-      "bytes": 2380,
-      "sha256": "b4a466bdd942635180f9d30baa96e97096039c3d7a82328ba2510eb0e7acf005",
-      "gitBlob": "1af174b53f695ac5b51c94aae6b132f8b0e91271"
+      "bytes": 2483,
+      "sha256": "bdc5a65f6c2d4fb4349eeeb3716953d1725899e7c59b48580de25518ba41b086",
+      "gitBlob": "e216b7b4484ddc51d42ba11efb86eb9cddd97729"
     },
     "src/interaction.mjs": {
       "bytes": 1169,

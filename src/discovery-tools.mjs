@@ -1,12 +1,8 @@
 import {dependentOptions} from './explore.mjs'
 import {createGeocoder,normalizeAddressKey} from './geocoder.mjs'
 
-export function districtName(address){
-  const words=String(address??'').normalize('NFKC').trim().split(/\s+/)
-  const i=words.findIndex((w,i)=>i<2&&w!=='대구'&&/^[가-힣]+[시군구]$/.test(w)&&!/(광역시|특별시|자치시)$/.test(w))
-  if(i<0)return ''
-  return words[i].endsWith('시')&&/^[가-힣]+구$/.test(words[i+1])?words[i]+' '+words[i+1]:words[i]
-}
+import {districtName} from './discovery-rail.mjs'
+export {districtName}
 export function districtOptions(rows,getAddress=r=>r.address){
   const key=r=>districtName(getAddress(r))||'미분류'
   const choices=[...new Set(rows.map(key))].sort((a,b)=>a.localeCompare(b,'ko')).map(s=>[s,s])
