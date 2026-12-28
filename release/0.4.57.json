@@ -313,9 +313,9 @@
       "gitBlob": "bda8fce1ae5d4b4e5717f5669b4cad63c57ffd3a"
     },
     "src/service-workspace.mjs": {
-      "bytes": 18796,
-      "sha256": "98f84968c929eb155e65898e43a4acd758e53e02b2d8899ab1820ec90a630e85",
-      "gitBlob": "eee726ac08c24890b748ab67cfc3b2d37a13253f"
+      "bytes": 19271,
+      "sha256": "437b9531dcbe38b20106f24f729b6d23b9ec3e4fb2f128c2ad02407a5dbf8592",
+      "gitBlob": "f5dfb11ee2c60c407242c2dfa63b5fc5c659e165"
     },
     "src/session.mjs": {
       "bytes": 2578,

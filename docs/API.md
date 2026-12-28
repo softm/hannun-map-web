@@ -463,3 +463,7 @@ cityHall은 서울시청 기준점입니다. createRegionFallback({site,host,rea
 - readSearchArea(value) accepts decimal degrees in south,west,north,east order, limited to the NE hemisphere (0–90, 0–180 inclusive), with strictly positive spans. Invalid input returns null. writeSearchArea(URLSearchParams,area) sets area or removes it for an invalid or absent rectangle. No geolocation request. Existing URL formats without area remain valid.
 - districtName remains available at its original discovery-tools path. Include discovery-rail.mjs when consuming the new source tree. Older pinned bundles remain independent.
 - districtFilter(select,initial) exposes value, set(value), update(rows,ready) and select(rows). Requires immutable address records. Only update from a complete loaded collection. A missing district clears after loading. Empty selection includes all records.
+
+### 공유 링크의 화면 복원
+
+`mountServiceWorkspace`의 반환 객체에서 `writeView(url.searchParams)`를 호출한다. 지도와 목록 모드는 `mode`에 기록하며 목록에서만 `listView`에 cards, rows, compact 중 현재 값을 기록한다. 지도 모드에서는 오래된 listView를 지운다. 검색 조건·좌표와 별개로 적용하며 상세 및 보관함 링크에는 사용하지 않는다. 반환값은 없다. 기존 호출부는 변경할 필요가 없다. 초기 목록 렌더링 전에 모드를 전환할 때도 연결된 목록 컨테이너와 광고 프레임을 유지한다.
