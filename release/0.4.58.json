@@ -163,9 +163,9 @@
       "gitBlob": "0876293bbcb97b3690adf1b50e297a5901d591f2"
     },
     "src/discovery-rail.css": {
-      "bytes": 7786,
-      "sha256": "76b18b7304b7510413933283838abdcc768d9d7f2919975b78e882a79215c8f7",
-      "gitBlob": "5f7e296f91ea736b45bc42947529613c92dfe168"
+      "bytes": 8438,
+      "sha256": "3d79a880edd32802aed0d23561add29be7262a0941a78e1f1b8e60cc3f722394",
+      "gitBlob": "91a3fd3cd91f3455256b1a1ae0168006bb5cfc23"
     },
     "src/discovery-rail.mjs": {
       "bytes": 10793,
