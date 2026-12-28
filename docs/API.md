@@ -467,3 +467,7 @@ cityHall은 서울시청 기준점입니다. createRegionFallback({site,host,rea
 ### 공유 링크의 화면 복원
 
 `mountServiceWorkspace`의 반환 객체에서 `writeView(url.searchParams)`를 호출한다. 지도와 목록 모드는 `mode`에 기록하며 목록에서만 `listView`에 cards, rows, compact 중 현재 값을 기록한다. 지도 모드에서는 오래된 listView를 지운다. 검색 조건·좌표와 별개로 적용하며 상세 및 보관함 링크에는 사용하지 않는다. 반환값은 없다. 기존 호출부는 변경할 필요가 없다. 초기 목록 렌더링 전에 모드를 전환할 때도 연결된 목록 컨테이너와 광고 프레임을 유지한다.
+
+### 주소 검색 진입점
+
+`mountSearchTools(doc, {search, onPlace, onVoice, searchForm})`에 선택적으로 공통 검색 폼을 전달한다. 검색어·주소·음성(지원 시)·조회 순서로 배치하고 주소 버튼을 누르면 입력한 검색어로 기존 주소 검색창을 연다. 주소 선택 시 서비스의 onPlace가 지도 이동과 영역 조회를 실행한다. 취소 시 조회 조건은 유지된다. destroy()가 추가한 버튼과 대화상자를 제거한다. searchForm을 생략한 기존 사용법은 유지된다.
