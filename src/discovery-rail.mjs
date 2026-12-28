@@ -64,9 +64,9 @@ export function mountDiscoveryRail(ui,{region,district,sort,input,reset,share,to
   const done=dialog.querySelector(':scope > button:last-child');
   const clear=element('button','hn-discovery-reset','검색 조건 초기화');
   clear.type='button';clear.textContent='초기화';
-  clear.addEventListener('click',()=>{query.value='';input.value='';reset()},options);
+  clear.addEventListener('click',()=>{dirty=false;query.value='';input.value='';reset()},options);
   row.append(clear);
-  const media=win.matchMedia('(max-width:760px)');
+  const media=win.matchMedia('(max-width:1000px)');
   function sync(){
     for(const update of mirrors)update();
     if(total && total!==count)shareButton.title=total.textContent.trim()+' · 현재 지도 공유';
