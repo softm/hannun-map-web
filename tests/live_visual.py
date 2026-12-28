@@ -3,7 +3,7 @@ import asyncio, os, sys, json, shutil, io
 from pathlib import Path
 from PIL import Image, ImageChops
 from playwright.async_api import async_playwright, TimeoutError as BrowserTimeout
-sites=dict(care='dolbomhannun.kr/?type=facility',forest='huyanghannun.softm.net/',ev='ev.softm.net/',h2='softm.github.io/hydrogenstation/',sale='softm.github.io/bunyanghannun/')
+sites=dict(fuel='juyuhannun.softm.net/',care='dolbomhannun.kr/?type=facility',forest='huyanghannun.softm.net/',ev='ev.softm.net/',h2='softm.github.io/hydrogenstation/',sale='softm.github.io/bunyanghannun/')
 out=Path('visual')
 out.mkdir(exist_ok=True)
 baseline=Path(__file__).with_name('visual-baseline.json')
@@ -43,6 +43,19 @@ async def run():
       errors.append(f'{tag}: {im.size} vs {(w,h)} mean pixel delta {score:.1f}')
     try:
      await p.goto('https://'+sites[key],wait_until='domcontentloaded',timeout=100000)
+     if key=='fuel':
+      await p.locator('.results-header [data-hn-discovery=share]').wait_for(state='attached')
+      await p.locator('#hannunStartup').wait_for(state='hidden',timeout=45000)
+      await p.wait_for_timeout(1500)
+      await snap('map')
+      if mobile:
+       await p.locator('#focus-dock-list').click()
+      await p.locator('.results-header').wait_for()
+      for selector in ['#result-count','#sort','.results-header [data-hn-discovery=share]','.hn-result-tools select','.hn-result-tools button']:
+       assert await p.locator(selector+':visible').count()==1,selector
+      assert '현재 지도 ' not in await p.locator('#coverage-hint').text_content(),'duplicate fuel count'
+      await snap('list')
+      return
      care=key=='care'
      switch=p.locator(('button[data-care-mode-choice=list]' if care else 'button[data-mode=list]')+':visible').first
      await switch.wait_for()
@@ -60,6 +73,13 @@ async def run():
      await switch.click(trial=True)
      await p.evaluate('document.fonts.ready.then(()=>true)')
      await snap('map')
+     if care:
+      assert not await p.locator('.stitch-saved-shortcut:visible').count(),'duplicate map saved button'
+     if key in ('ev','h2','sale') and not mobile:
+      assert await p.locator('.hn-tools .hn-discovery-share:visible').count()==1,'missing map share'
+      assert not await p.locator('.hn-share [data-action=share]:visible,.hn-map-info .hn-service-status:visible').count(),'duplicate share or count'
+     if mobile and key in ('ev','h2','forest','sale'):
+      assert await p.locator('.hn-filterrow [data-action=filter]:visible,.hn-bottomnav button[aria-label="필터"]:visible').count()==1,'map filter'
      unified=await p.locator('.hn-unified-search').count()
      if mobile and unified:
       panel=p.locator('dialog.hn-discovery-dialog')
@@ -89,7 +109,18 @@ async def run():
       assert await p.locator('.hn-care-shortcuts button[aria-label^="정렬"]:visible').count()==0,'duplicate sort'
      assert await p.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'horizontal overflow'
      await check('mode','.care-mode-toggle' if care else '.hn-segment')
-     if care:return
+     if care:
+      assert not await p.locator('.stitch-saved-shortcut:visible').count(),'duplicate list saved button'
+      assert await p.locator('#careSavedTab').count()==1,'missing saved tab'
+      return
+     if key=='forest':
+      assert not await p.locator('.hn-result-strip button:not([role=switch]):visible').count(),'duplicate comparison'
+     if mobile and key in ('ev','h2','forest'):
+      assert await p.locator('.hn-care-shortcuts button[aria-label^="필터"]:visible,#pilot-filters:visible,.hn-bottomnav button[aria-label="필터"]:visible').count()==1,'list filter'
+     if unified:
+      assert not await p.locator('.service-controls .hn-result-tools:visible').count(),'duplicate comparison entry'
+      resets=await p.locator('.hn-discovery-reset:visible,#reset:visible,.hn-reset-filters:visible,#resetFiltersButton:visible').count()
+      assert resets<=1 and (mobile or resets==1),'condition reset'
      await check('views','.hn-views')
      if mobile:await check('nav','.hn-bottomnav')
      assert not await p.locator('.hn-care-stats [data-total]:visible').count(),'duplicate count'
@@ -108,6 +139,13 @@ async def run():
      await add.click()
      await p.locator('.hn-compare-tray').wait_for()
      await snap('tray')
+     if key=='sale':
+      assert await p.locator('.hn-compare-actions').evaluate('''n=>{
+       const t=document.querySelector('#toast.show')
+       if(!t)return true
+       const r=t.getBoundingClientRect(),a=n.getBoundingClientRect()
+       return r.bottom<=a.top || r.top>=a.bottom || r.right<=a.left || r.left>=a.right
+      }'''),'toast covers tray'
      await check('actions','.hn-compare-actions')
      await p.locator('.hn-compare-close').click()
      dock=p.locator('.hn-compare-restore')
@@ -140,7 +178,7 @@ gallery=['<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewp
 for w in [390,1440]:
  for state,label in [('map','지도'),('list','목록'),('tray','비교함'),('detail','상세'),('restore','지도 복귀')]:
   gallery.append(f'<h2>{w}px · {label}</h2><section style="--w:{210 if w==390 else 510}px">')
-  for key,title in zip(sites,['돌봄','휴양림','충전','수소','분양']):
+  for key,title in zip(sites,['주유','돌봄','휴양림','충전','수소','분양']):
    filename=f'{key}-{w}-{state}.png'
    if (out/filename).exists():gallery.append(f'<a href="{filename}">{title}한눈<img alt="{title} {label}" src="{filename}"></a>')
   gallery.append('</section>')
