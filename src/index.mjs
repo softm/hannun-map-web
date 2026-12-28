@@ -37,3 +37,6 @@ export {mapStartupHTML} from './startup.mjs'
 export {locationGuidance,showLocationHelp} from './location-help.mjs'
 export {cityHall,createRegionFallback} from './region-fallback.mjs'
 export {watchShellUpdates} from './shell-update.mjs'
+
+export {shouldFitResults,updateResultView,mountDiscoveryControls} from './discovery.mjs';
+export {mountResultTools} from './result-tools.mjs';

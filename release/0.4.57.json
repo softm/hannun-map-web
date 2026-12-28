@@ -61,6 +61,7 @@
     "mountCompareTray",
     "mountDetailCatalog",
     "mountDetailTools",
+    "mountDiscoveryControls",
     "mountFieldDialog",
     "mountFilterPopup",
     "mountFilterSummary",
@@ -68,6 +69,7 @@
     "mountMapUI",
     "mountPwaGuide",
     "mountResultLayout",
+    "mountResultTools",
     "mountSavedSync",
     "mountSavedWorkspace",
     "mountSearchTools",
@@ -97,11 +99,13 @@
     "resolveVisitRoute",
     "savedMarkerBadge",
     "shareCollectionLink",
+    "shouldFitResults",
     "shouldTightenRegionFit",
     "showLocationHelp",
     "simplifyAddress",
     "swipeStep",
     "toggleCollectionId",
+    "updateResultView",
     "viewportItems",
     "visibleRect",
     "visitLegNavigation",
@@ -154,6 +158,16 @@
       "sha256": "9ae89336db9d82bcd078adbd0aa23344e553ad25e0219524a16685b43f37cc04",
       "gitBlob": "2d41b6291e25c357eb9d1e43e0853c763f6c4030"
     },
+    "src/discovery.css": {
+      "bytes": 837,
+      "sha256": "ca128f02e0f7811f4e15ce5af49f9891c7dab3f4cb7bf63ea9f4f0f2bae35672",
+      "gitBlob": "8ed54952a0718c24066837ca85541cff2b471d1d"
+    },
+    "src/discovery.mjs": {
+      "bytes": 1270,
+      "sha256": "91f71eadef1ee6cf95be4d78a3806edab7b9c9b07c798bc30462b022aeb6a2e9",
+      "gitBlob": "0b6b6b7f3d63c7fcf1160175de2dc300b7c302fe"
+    },
     "src/explore.mjs": {
       "bytes": 2616,
       "sha256": "7ff104306c2978d7e82677db29ecac7341e6b64e7d7ad335e811b703eafab4d5",
@@ -180,9 +194,9 @@
       "gitBlob": "0a2fd0366bdbbfcc1d141c1a9d3129916ad81fdb"
     },
     "src/index.mjs": {
-      "bytes": 2236,
-      "sha256": "8110efde19e967b26f4f9817625db43b1bc77680876e9562482e93ece1161385",
-      "gitBlob": "0ac30cb0a8d005b86d820cc975d5a37882c03ec0"
+      "bytes": 2380,
+      "sha256": "b4a466bdd942635180f9d30baa96e97096039c3d7a82328ba2510eb0e7acf005",
+      "gitBlob": "1af174b53f695ac5b51c94aae6b132f8b0e91271"
     },
     "src/interaction.mjs": {
       "bytes": 1169,
@@ -253,6 +267,16 @@
       "bytes": 1476,
       "sha256": "98a635858f6685824e138eae522faca0c4565bbb6449f2dde64f52d98e0052c6",
       "gitBlob": "4c0b5182fbb26c8a31237a7085ebdadaf5cd4616"
+    },
+    "src/result-tools.css": {
+      "bytes": 1450,
+      "sha256": "020947e36daffec20a00751dc7893ed54de59b9724ea332634618c4f9e2b8b39",
+      "gitBlob": "70b730a7aad991072def8d5f3f1333b73291a4ed"
+    },
+    "src/result-tools.mjs": {
+      "bytes": 907,
+      "sha256": "925ac36b92c3f511b062d16c5f46b576ecf8b28262601700d0abe5bc87491845",
+      "gitBlob": "288cb994598ea92d2a99f2cba87d13dc5cadf6be"
     },
     "src/saved-order.mjs": {
       "bytes": 2567,
