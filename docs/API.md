@@ -455,3 +455,5 @@ cityHall은 서울시청 기준점입니다. createRegionFallback({site,host,rea
 - shouldFitResults(intent) returns true only for region, keyword, nationwide, location or selection. Missing and unknown intents, filter, reset and area refresh preserve the viewport. No units or numeric boundaries.
 - updateResultView(intent, cancel, navigate) cancels deferred fits first and calls navigate only for those explicit intents. Returns whether navigation was requested. Callback errors propagate.
 - mountDiscoveryControls(root, {search,filter,heading,submit,count,share}) decorates existing elements by CSS selector and optionally adds a share callback beside count. Missing elements are skipped. Returns undefined. Load discovery.css alongside the module. Mount after UI creation. Existing consumers are unchanged.
+
+- mountResultTools(host,{compare,views,onView}) mounts a sibling toolbar. views are [value,label] tuples. sync(count) takes a nonnegative item count and disables comparison at zero. destroy() removes the toolbar. A DOM host is required. Import result-tools.css explicitly for responsive native controls. No existing mount is changed.
