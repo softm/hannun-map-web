@@ -163,14 +163,14 @@
       "gitBlob": "0876293bbcb97b3690adf1b50e297a5901d591f2"
     },
     "src/discovery-rail.css": {
-      "bytes": 4503,
-      "sha256": "af3deaf1c9f4222a33b846b3657003816676e7316d56ae2d8d66fb37d3a1266a",
-      "gitBlob": "95c0bb07e49488784aed51a68dceaed51c2b15aa"
+      "bytes": 7007,
+      "sha256": "ebd2b657468d3764167f927224f80e03a15c75906e173b8f14717c154b2f516d",
+      "gitBlob": "2b6034e7f38c16937a1b55a1bc0a6a2ccfce274a"
     },
     "src/discovery-rail.mjs": {
-      "bytes": 7547,
-      "sha256": "1e3e396c4847a11374be735ea62cb360f5565787796666afa16b66e53d302dbd",
-      "gitBlob": "af991753b38639972c935c435737364041910f70"
+      "bytes": 10793,
+      "sha256": "e33e3d550e3fcd6c92e73fdc2b03fb84ce1e1f6b293cdfdab34fc93c9b721569",
+      "gitBlob": "06b616802bfdafbef36aff5fee978cbaba36fe02"
     },
     "src/discovery-tools.mjs": {
       "bytes": 12432,
