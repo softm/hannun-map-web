@@ -75,7 +75,12 @@ async def run():
      assert not await p.locator('.hn-care-stats [data-total]:visible').count(),'duplicate count'
      if key=='h2':assert await p.locator('#reset:visible,.hn-reset-filters:visible').count()<=1,'duplicate reset'
      if key=='sale':
-      for sel in ['.hn-search input','#quickRegion','#toggleAdvanced','#sortSelect']:
+      # Desktop uses the region rail. In mobile list mode the region
+      # field is inline. The result toolbar owns the visible sort control.
+      region='#quickRegion' if mobile else '.hn-discovery-region select[aria-label="시도·검색 범위"]'
+      sort='.hn-tools select[aria-label="결과 정렬"]'
+      for sel in ['.hn-search input',region,'#toggleAdvanced',sort]:
+       assert await p.locator(sel+':visible').count()==1,sel
        el=p.locator(sel+':visible').first
        await el.scroll_into_view_if_needed()
        assert await el.evaluate("""n=>{const r=n.getBoundingClientRect();return r.width>=40&&r.left>=-1&&r.right<=innerWidth+1&&n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}"""),sel
