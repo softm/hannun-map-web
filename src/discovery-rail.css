@@ -73,3 +73,14 @@ dialog.hn-discovery-order[open]{display:grid;gap:6px;box-sizing:border-box;posit
 dialog.hn-discovery-order::backdrop{background:#0b242778}
 dialog.hn-discovery-order button{font:inherit;min-height:44px;border:0;border-radius:10px;color:inherit;background:#f0f5f4}
 dialog.hn-discovery-order button[aria-pressed=true]{color:white;background:#004a43}
+
+/* A list tray expands upward from the bottom navigation, clear of the result toolbar. */
+@media(max-width:1000px){
+ [data-hannun-map].hn-unified-search[data-care-layout=true][data-layout=workspace][data-mode=list]>.hn-compare-tray:not([hidden]){
+   top:auto;bottom:calc(66px + env(safe-area-inset-bottom,0px));max-height:min(42dvh,calc(100% - 92px - env(safe-area-inset-bottom,0px)));overflow:auto
+ }
+ [data-hannun-map].hn-unified-search[data-care-layout=true][data-layout=workspace][data-mode=list]>.hn-compare-restore:not([hidden]){
+   top:auto;bottom:calc(70px + env(safe-area-inset-bottom,0px));transform:none
+ }
+ [data-hannun-map].hn-unified-search[data-mode=list][data-compare-tray=true] .hn-list{padding-bottom:min(42dvh,360px);scroll-padding-bottom:min(42dvh,360px)}
+}
