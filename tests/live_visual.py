@@ -60,6 +60,23 @@ async def run():
      await switch.click(trial=True)
      await p.evaluate('document.fonts.ready.then(()=>true)')
      await snap('map')
+     unified=await p.locator('.hn-unified-search').count()
+     if mobile and unified:
+      panel=p.locator('dialog.hn-discovery-dialog')
+      for action in ['search','filter']:
+       await p.locator('.hn-filterrow [data-action='+action+']').click()
+       await panel.wait_for(state='visible')
+       field=panel.locator('.hn-discovery-query')
+       if action=='search':
+        assert await field.evaluate('n=>document.activeElement===n'),'search focus'
+       region=await panel.locator('.hn-discovery-region').bounding_box()
+       keyword=await field.bounding_box()
+       done=panel.locator(':scope > button:last-child')
+       bottom=await done.bounding_box()
+       assert region['y']<keyword['y']<bottom['y'] and bottom['y']+bottom['height']<=p.viewport_size['height']+1,'condition order'
+       assert '조회' in await done.inner_text(),'missing submit'
+       await panel.locator('strong button').first.click()
+       await panel.wait_for(state='hidden')
      await switch.click()
      await p.wait_for_timeout(1600)
      if not care:
@@ -67,6 +84,9 @@ async def run():
       if key!='forest':assert await p.locator('.hn-care-stats [data-total]').count()==1,'missing shared summary'
       assert await p.locator('.hn-list').first.evaluate('n=>n.clientHeight>60'),'list collapsed'
      await snap('list')
+     if unified:
+      assert await p.locator('.hn-tools .hn-discovery-select:visible').count()==1,'missing result sort'
+      assert await p.locator('.hn-care-shortcuts button[aria-label^="정렬"]:visible').count()==0,'duplicate sort'
      assert await p.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'horizontal overflow'
      await check('mode','.care-mode-toggle' if care else '.hn-segment')
      if care:return
