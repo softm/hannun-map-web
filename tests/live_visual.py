@@ -122,7 +122,12 @@ async def run():
       resets=await p.locator('.hn-discovery-reset:visible,#reset:visible,.hn-reset-filters:visible,#resetFiltersButton:visible').count()
       assert resets<=1 and (mobile or resets==1),'condition reset'
      await check('views','.hn-views')
-     if mobile:await check('nav','.hn-bottomnav')
+     if mobile:
+      if key in ('ev','h2','forest'):
+       nav=p.locator('.hn-bottomnav button:visible')
+       assert await nav.count()==3,'expected find, favorites and comparison'
+       assert '비교함' in await nav.last.inner_text(),'missing comparison navigation'
+      await check('nav','.hn-bottomnav')
      assert not await p.locator('.hn-care-stats [data-total]:visible').count(),'duplicate count'
      if key=='h2':assert await p.locator('#reset:visible,.hn-reset-filters:visible').count()<=1,'duplicate reset'
      if key=='sale':
