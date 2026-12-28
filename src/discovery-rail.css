@@ -124,3 +124,6 @@ dialog.hn-discovery-dialog[open]:has(>.hn-discovery-region) .service-controls :i
   &:has(.hn-bottomnav button[aria-label="필터"]) .hn-filterrow [data-action=filter]{display:none!important}
  }
 }
+/* Location-denied guidance is anchored to the map. The map can retain
+   its layout box behind the list, so ResizeObserver alone is insufficient. */
+body:has(.hn-unified-search[data-mode=list]) > [data-hannun-region=notice]{display:none!important}
