@@ -92,3 +92,9 @@ dialog.hn-discovery-order button[aria-pressed=true]{color:white;background:#004a
    &:has(>.hn-compare-restore:not([hidden]))>:is(.hn-header,.hn-stage){margin-inline-start:34px;width:calc(100% - 34px)}
  }
 }
+@media(min-width:500px) and (max-width:1000px) and (orientation:landscape) and (max-height:420px){
+ [data-hannun-map].hn-unified-search[data-mode=map][data-workspace=search][data-sheet=focus]{
+   & .hn-float{bottom:3px;left:6px;transform:none;max-width:calc(100% - 162px);overflow-x:auto}
+   & .hn-research{bottom:6px;right:6px;transform:none;max-width:144px}
+ }
+}
