@@ -168,9 +168,9 @@
       "gitBlob": "af991753b38639972c935c435737364041910f70"
     },
     "src/discovery-tools.mjs": {
-      "bytes": 11716,
-      "sha256": "84570fbacefc50b2f09013eb579925f02df9eed59959cdc6b00c3abcb45304e9",
-      "gitBlob": "0410cdf7e31bf9e5d524aae824e20f22229748ea"
+      "bytes": 12432,
+      "sha256": "1ce61156c6bf3760be974a2e39e052d2ad8e9e1d3ca48e178e0e0eb9930c0a65",
+      "gitBlob": "ea361629e861b3086c0828cee20a103674496b06"
     },
     "src/discovery.css": {
       "bytes": 837,

@@ -55,7 +55,7 @@ function controls(doc){
   return {el,panel}
 }
 
-export function mountSearchTools(doc,{search,onPlace,onVoice}){
+export function mountSearchTools(doc,{search,onPlace,onVoice,searchForm}){
   const {el,panel}=controls(doc),win=doc.defaultView
   const dialog=panel('주소·음성 검색'),form=el('form'),field=el('input')
   field.type='search';field.placeholder='도로명 또는 지번 주소';field.maxLength=160
@@ -118,15 +118,28 @@ export function mountSearchTools(doc,{search,onPlace,onVoice}){
     }catch{active=null;voice.textContent='음성 검색';status.textContent='마이크를 사용할 수 없습니다.'}
   }
   dialog.onclose=clear
-  return {
+  // Optional service workspace entry. Keep the native submit button last.
+  let address
+  const api={
     open(value='',listen=false){
       clear();field.value=value;dialog.showModal()
       if(listen)voice.click()
       else{status.textContent='주소는 네이버 지도에서 조회합니다. 음성 검색은 브라우저의 음성 인식 기능을 사용합니다.';field.focus()}
     },
     close(){if(!dialog.open)return false;stop();dialog.close();return true},
-    destroy(){clear();dialog.remove()}
+    destroy(){clear();address?.remove();dialog.remove()}
   }
+  if(searchForm){
+    const input=searchForm.querySelector('input[type=search]')
+    const submit=searchForm.querySelector('button[type=submit]')||searchForm.querySelector('button:not([type])')
+    address=el('button','주소','hn-service-mic hn-address-search')
+    address.setAttribute('aria-label','주소 검색')
+    address.setAttribute('aria-haspopup','dialog')
+    address.onclick=()=>api.open(input?.value||'')
+    if(submit)searchForm.append(address,...searchForm.querySelectorAll('.hn-service-mic:not(.hn-address-search)'),submit)
+    else searchForm.append(address)
+  }
+  return api
 }
 
 export function mountPwaGuide(doc,{registration,notify=()=>{}}={}){
