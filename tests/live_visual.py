@@ -104,6 +104,8 @@ async def run():
       if key!='forest':assert await p.locator('.hn-care-stats [data-total]').count()==1,'missing shared summary'
       assert await p.locator('.hn-list').first.evaluate('n=>n.clientHeight>60'),'list collapsed'
      await snap('list')
+     if key in ('ev','h2'):
+      assert not await p.locator('body > [data-hannun-region=notice]:visible').count(),'map location fallback covers list'
      if unified:
       assert await p.locator('.hn-tools .hn-discovery-select:visible').count()==1,'missing result sort'
       assert await p.locator('.hn-care-shortcuts button[aria-label^="정렬"]:visible').count()==0,'duplicate sort'
@@ -168,6 +170,19 @@ async def run():
      await dock.wait_for()
      if mobile:assert (await dock.bounding_box())['x']>width/2,'map dock'
      await snap('restore')
+     if mobile and key in ('ev','h2'):
+      await p.set_viewport_size(dict(width=740,height=360))
+      root=p.locator('.hn-unified-search')
+      if await root.get_attribute('data-sheet')=='focus':
+       await p.locator('.hn-hud [data-action=surface]').click()
+      await p.locator('.hn-tools .hn-discovery-select').wait_for()
+      await p.wait_for_timeout(400)
+      await snap('landscape')
+      assert await p.locator('.hn-share [data-action=share]:visible,.hn-tools .hn-discovery-share:visible').count()==1,'split share'
+      assert await p.locator('.hn-bottomnav button[aria-label="필터"]:visible').count()==1,'split filter'
+      search=await p.locator('.hn-filterrow [data-action=search]').bounding_box()
+      panel=await p.locator('.hn-panel').bounding_box()
+      assert search and search['x']>=panel['x']+panel['width']-1,'map search overlaps list controls'
     except Exception as e:
      errors.append(ident+' '+str(e)[:350])
      try:await snap('error')
