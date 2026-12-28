@@ -1,0 +1,23 @@
+name: Hannun detail popup regression
+description: Check the caller's rendered detail before and after a data refresh
+inputs:
+  root:
+    description: Local site directory
+    default: dist
+  entry:
+    description: Module path suffix for test-only access to the service renderer
+    default: /js/app.js
+  query:
+    description: Initial URL query string
+    default: ''
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        SITE: ${{ inputs.root }}
+        ENTRY: ${{ inputs.entry }}
+        QUERY: ${{ inputs.query }}
+      run: |
+        python3 -m pip install playwright==1.56.0
+        python3 "$GITHUB_ACTION_PATH/check.py"
