@@ -158,3 +158,10 @@ dialog.service-filters.hn-search-only[open]>button:last-child{grid-area:3/1/4/-1
  }
  [data-hannun-map].hn-separate-filter[data-mode=map] .hn-filterrow .hn-mobile-filter svg{width:22px;height:22px}
 }
+/* In short landscape the location notice must not sit across the map controls. */
+@media(orientation:landscape) and (max-height:500px) and (max-width:1000px){
+ body:has(.hn-separate-filter[data-mode=map][data-sheet=focus])>[data-hannun-region=notice]{
+   top:auto!important;bottom:calc(54px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 132px)!important
+ }
+ body:has(.hn-separate-filter[data-mode=map][data-sheet=focus])>[data-hannun-region=notice] button{min-height:44px!important}
+}
