@@ -20,7 +20,7 @@ export function writeSearchArea(params,area) {
   else params.delete('area');
 }
 
-export function mountDiscoveryRail(ui,{region,district,sort,input,reset,share,total,submit,openPlace}) {
+export function mountDiscoveryRail(ui,{region,district,sort,input,reset,share,total,submit,openPlace,openFilters,filterCount,applySearch}) {
   const root=ui.root,doc=root.ownerDocument,win=doc.defaultView;
   const dialog=doc.querySelector('dialog.service-filters');
   const sidebar=root.querySelector('.hn-sidebar-controls'),form=root.querySelector('.hn-search');
@@ -35,17 +35,27 @@ export function mountDiscoveryRail(ui,{region,district,sort,input,reset,share,to
   const row=element('div','hn-discovery-region');
   const query=element('input','hn-discovery-query','검색어');
   query.type='search';query.placeholder=input.placeholder||'이름 또는 주소 검색';
+  const separate=typeof openFilters==='function';
   const mirrors=[];
+  const staged=new Map();
   const mirror=(source,label)=>{
     const select=element('select','hn-discovery-select',label);
     select.addEventListener('change',()=>{
+      if(applySearch&&source!==sort&&dialog.open){
+        dirty=true;
+        staged.set(source,select.value);
+        if(source===region&&district)staged.set(district,district.options[0]?.value??'');
+        sync();updateSubmit();
+        return;
+      }
       source.value=select.value;source.dispatchEvent(new win.Event('change',{bubbles:true}));
     },options);
     let previous;
     mirrors.push(()=>{
       const html=source.innerHTML;
       if(previous!==html){select.replaceChildren(...Array.from(source.options,o=>o.cloneNode(true)));previous=html}
-      select.value=source.value;select.disabled=source.disabled;
+      select.value=staged.get(source)??source.value;
+      select.disabled=source.disabled||(source===district&&staged.has(region)&&staged.get(region)!==region.value);
     });
     return select;
   };
@@ -90,7 +100,26 @@ export function mountDiscoveryRail(ui,{region,district,sort,input,reset,share,to
   const shortcuts=[...quick?.querySelectorAll('button')||[]];
   const quickSort=shortcuts.find(b=>b.textContent.trim()==='정렬'||b.getAttribute('aria-label')?.startsWith('정렬 '));
   if(quickSort){quickSort.classList.add('hn-rail-original');originals.push(quickSort)}
-  const triggers=[mapFilter,shortcuts[0]].filter(Boolean);
+  const dockFilter=root.querySelector('.service-bar button:nth-child(3)');
+  const triggers=[mapFilter,shortcuts[0],...(separate?[dockFilter]:[])].filter(Boolean);
+  if(separate){
+    root.classList.add('hn-separate-filter');
+    dialog.classList.add('hn-search-only');
+    dialog.setAttribute('aria-label','검색·지역');
+    const secondary=[...root.querySelectorAll('.hn-filterrow .hn-mobile-filter'),...shortcuts.slice(1)];
+    for(const button of secondary){
+      const label=button.getAttribute('aria-label')||button.textContent.trim();
+      if(!/^(지역|정렬)( |$)/.test(label))button.dataset.hnSecondaryFilter='true';
+    }
+    root.addEventListener('click',event=>{
+      const b=event.target.closest('button');
+      if(!b)return;
+      if(triggers.includes(b)||b.matches('.hn-bottomnav button[aria-label="필터"],[data-hn-secondary-filter]')){
+        event.preventDefault();event.stopImmediatePropagation();
+        openFilters(b);
+      }
+    },{...options,capture:true});
+  }
   const badges=triggers.map(button=>{
     const badge=element('span','hn-filter-count');button.prepend(badge);return badge;
   });
@@ -98,7 +127,13 @@ export function mountDiscoveryRail(ui,{region,district,sort,input,reset,share,to
   const done=dialog.querySelector(':scope > button:last-child');
   const clear=element('button','hn-discovery-reset','검색 조건 초기화');
   clear.type='button';clear.textContent='초기화';
-  clear.addEventListener('click',()=>{dirty=false;query.value='';input.value='';reset()},options);
+  clear.addEventListener('click',()=>{
+    if(dialog.open&&applySearch){
+      query.value='';dirty=true;
+      for(const field of [region,district].filter(Boolean))staged.set(field,field.options[0]?.value??'');
+      sync();updateSubmit();return;
+    }
+    dirty=false;query.value='';input.value='';reset()},options);
   row.append(clear);
   const media=win.matchMedia('(max-width:1000px)');
   const address=element('button','hn-discovery-place','주소·음성 검색');
@@ -111,7 +146,8 @@ export function mountDiscoveryRail(ui,{region,district,sort,input,reset,share,to
     mapSearch.addEventListener('click',event=>{
       if(!media.matches||root.dataset.mode!=='map')return;
       event.preventDefault();event.stopImmediatePropagation();
-      mapFilter.click();
+      if(separate)dialog.showModal();
+      else mapFilter.click();
       if(dialog.open){layout();query.focus({preventScroll:true})}
     },{...options,capture:true});
   }
@@ -119,7 +155,7 @@ export function mountDiscoveryRail(ui,{region,district,sort,input,reset,share,to
     const label=b.getAttribute('aria-label')||b.textContent.trim();
     if(label!=='지역'&&!label.startsWith('지역 '))continue;
     b.addEventListener('click',()=>{
-      if(media.matches&&dialog.open)row.querySelector('select')?.focus({preventScroll:true});
+      if(media.matches&&dialog.open){layout();row.querySelector('select')?.focus({preventScroll:true})}
     },options);
   }
   function updateSubmit(){
@@ -135,7 +171,7 @@ export function mountDiscoveryRail(ui,{region,district,sort,input,reset,share,to
     totalLabel.hidden=!(all>shown);
     totalLabel.textContent=all>shown?'전체 '+all.toLocaleString('ko-KR')+'건':'';
     for(const badge of badges){
-      const n=chips?.querySelectorAll('button:not(.hn-reset-filters)').length||0;
+      const n=filterCount?.()??(chips?.querySelectorAll('button:not(.hn-reset-filters)').length||0);
       badge.hidden=!n;badge.textContent=n?String(n):'';
       badge.parentNode.setAttribute('aria-label',n?'필터, 적용 조건 '+n+'개':'필터');
     }
@@ -149,10 +185,14 @@ export function mountDiscoveryRail(ui,{region,district,sort,input,reset,share,to
       if(row.parentNode!==sidebar)sidebar.prepend(row);
       query.remove();address.remove();
     }
-    if(!dialog.open){dirty=false;query.value=input.value}
+    if(!dialog.open){staged.clear();dirty=false;query.value=input.value}
     sync();updateSubmit();
   }
   function apply(){
+    if(dirty&&applySearch){
+      const choice={query:query.value,region:staged.get(region)??region.value,district:staged.get(district)??district?.value};
+      staged.clear();dirty=false;applySearch(choice);return;
+    }
     if(dirty&&query.value!==input.value){input.value=query.value;submit()}
     dirty=false;
   }
@@ -178,6 +218,12 @@ export function mountDiscoveryRail(ui,{region,district,sort,input,reset,share,to
     done.textContent=initialText;
     for(const button of triggers)button.setAttribute('aria-label','필터');
     for(const node of [order,row,query,address,shareButton,sortSelect,totalLabel,...badges])node.remove();
+    if(separate){
+      root.classList.remove('hn-separate-filter');
+      dialog.classList.remove('hn-search-only');
+      dialog.setAttribute('aria-label','검색 조건');
+      for(const b of root.querySelectorAll('[data-hn-secondary-filter]'))delete b.dataset.hnSecondaryFilter;
+    }
     dialog.classList.remove('hn-discovery-dialog');root.classList.remove('hn-discovery-enabled','hn-unified-search');
   }};
 }

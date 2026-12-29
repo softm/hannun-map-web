@@ -488,3 +488,9 @@ cityHall은 서울시청 기준점입니다. createRegionFallback({site,host,rea
 ### 검색 결과 도구 중복 방지
 
 공통 검색 영역이 활성화된 경우 결과 수와 지도 링크는 결과 도구에서 한 번만 제공한다. 지도와 결과 도구가 함께 보일 때 중복된 지도 공유를 숨긴다. PC 전체 지도와 모바일 지도 집중 모드에서는 지도 공유를 유지한다. 모바일 가로 분할 화면에서는 검색 아이콘을 지도 쪽에 두고 하단 필터를 유지한다. 조건 초기화는 지역 행이 있는 영역에서만 하나로 통합한다. 지역 행이 닫힌 모바일 목록은 기존 배지 초기화를 유지한다. 모바일 상단 필터가 있는 목록과 기본 지도에서는 하단 필터가 겹치지 않도록 한다. 표시된 목록의 텍스트 공유, 상세 공유와 비교표 공유는 별개 기능이다.
+
+### 0.4.59 · 검색 범위와 필터 분리, 상세 복귀
+
+- `mountDiscoveryRail`에 `openFilters(button)`을 전달하면 상단·하단·목록 필터는 서비스의 독립 조건 창을 연다. 검색과 지역은 같은 창에서 시작한다. `filterCount()`는 적용한 상세 조건 수를 반환한다. `applySearch({query,region,district})`는 조회 시 한 번 호출하며 취소 시 초안을 폐기한다. 상위 지역을 바꾼 경우 조회 후 새 하위 옵션을 사용할 수 있다. 인자를 생략한 기존 사용처는 이전 동작을 유지한다.
+- `bindFilterDraft(dialog,{read,write,values,defaults,apply,submit,reset})`는 서비스가 지정한 필드만 읽는다. 초기화는 초안에만 반영하고 조회 시 apply가 false를 반환하면 창을 유지한다. open과 destroy를 반환한다.
+- `createResultReturn({key})`의 capture(rows,id,port,node)는 연결된 행의 첫 순서와 상대 위치(CSS px)를 보관한다. 잘못된 ID나 중복 열기는 false다. order(rows)는 현재 결과만 유지하며 새 ID를 뒤에 둔다. restore(port,find)는 저장한 행을 찾아 복귀하며 기록이 없으면 false다. reset()은 명시적 조회·정렬·사용자 이동 시 지연 복구까지 취소한다. 실제 항목 데이터와 위치 권한은 저장하지 않는다.
