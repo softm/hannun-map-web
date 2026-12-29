@@ -85,6 +85,14 @@ async def run():
       panel=p.locator('dialog.hn-discovery-dialog')
       for action in ['search','filter']:
        await p.locator('.hn-filterrow [data-action='+action+']').click()
+       if action=='filter' and await p.locator('.hn-separate-filter').count():
+        sheet=p.locator('dialog[open][data-hn-domain-filter]')
+        await sheet.wait_for(state='visible')
+        assert not await panel.is_visible(),'search and filter are stacked'
+        assert not await sheet.locator('.hn-discovery-region:visible,.hn-discovery-query:visible,.hn-compare-tray:visible').count(),'mixed filter controls'
+        await sheet.locator('[data-hn-submit]:visible').click()
+        await sheet.wait_for(state='hidden')
+        continue
        await panel.wait_for(state='visible')
        field=panel.locator('.hn-discovery-query')
        if action=='search':
@@ -173,8 +181,17 @@ async def run():
      if mobile and key in ('ev','h2'):
       await p.set_viewport_size(dict(width=740,height=360))
       root=p.locator('.hn-unified-search')
+      # Older deployments position the region notice at 32% of the resized map.
+      # Test the dismiss button there before testing the controls it obstructs.
+      await p.wait_for_timeout(450)
+      notice=p.locator('body > [data-hannun-region=notice]:visible')
+      if await notice.count() and not await p.locator('.hn-separate-filter').count():
+       await notice.get_by_role('button',name='지역 안내 닫기').click()
+       await notice.wait_for(state='hidden')
       if await root.get_attribute('data-sheet')=='focus':
-       await p.locator('.hn-hud [data-action=surface]').click()
+       surface=p.locator('.hn-hud [data-action=surface]')
+       await surface.click()
+       assert await root.get_attribute('data-sheet')!='focus','surface button did not switch to split'
       await p.locator('.hn-tools .hn-discovery-select').wait_for()
       await p.wait_for_timeout(400)
       await snap('landscape')
@@ -184,7 +201,7 @@ async def run():
       panel=await p.locator('.hn-panel').bounding_box()
       assert search and search['x']>=panel['x']+panel['width']-1,'map search overlaps list controls'
     except Exception as e:
-     errors.append(ident+' '+str(e)[:350])
+     errors.append(ident+' '+str(e)[:1800])
      try:await snap('error')
      except Exception:pass
     finally:

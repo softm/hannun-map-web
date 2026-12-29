@@ -127,3 +127,41 @@ dialog.hn-discovery-dialog[open]:has(>.hn-discovery-region) .service-controls :i
 /* Location-denied guidance is anchored to the map. The map can retain
    its layout box behind the list, so ResizeObserver alone is insufficient. */
 body:has(.hn-unified-search[data-mode=list]) > [data-hannun-region=notice]{display:none!important}
+
+/* One public search scope, a separate domain filter and a wrapping result toolbar. */
+dialog.service-filters.hn-search-only[open]>.service-controls,
+[data-hannun-map].hn-separate-filter .hn-filterrow button[data-hn-secondary-filter]{display:none!important}
+dialog.service-filters.hn-search-only[open]{
+  display:grid;grid-template-columns:minmax(0,1fr) auto 44px;grid-template-rows:auto auto auto auto;
+  gap:8px;overflow:auto;max-height:94dvh
+}
+dialog.service-filters.hn-search-only[open]>.hn-discovery-region{grid-area:1/1/2/-1}
+dialog.service-filters.hn-search-only[open]>.hn-discovery-query{grid-area:2/1;margin:0;min-height:44px}
+dialog.service-filters.hn-search-only[open]>strong:first-child{grid-area:2/3;font-size:0}
+dialog.service-filters.hn-search-only[open]>strong:first-child button{font-size:20px;min-height:44px;min-width:44px}
+dialog.service-filters.hn-search-only[open]>button:last-child{grid-area:3/1/4/-1}
+[data-hannun-map].hn-separate-filter .hn-tools{flex-wrap:wrap;min-width:0;row-gap:4px}
+[data-hannun-map].hn-separate-filter .hn-tools .hn-discovery-select{flex:1 1 96px;min-width:0;max-width:12em;min-height:44px}
+[data-hannun-map].hn-separate-filter .hn-tools .hn-discovery-share{min-height:44px}
+[data-hannun-map].hn-separate-filter .hn-filterrow [data-action=search]{order:-2}
+[data-hannun-map].hn-separate-filter .hn-filterrow [data-action=filter]{order:0}
+[data-hannun-map].hn-separate-filter .hn-filterrow .hn-mobile-filter{min-height:44px}
+[data-hannun-map].hn-separate-filter .hn-filterrow .hn-mobile-filter:nth-of-type(3){order:-1}
+@media(max-width:480px){
+ [data-hannun-map].hn-separate-filter[data-mode=list] .hn-tools .hn-discovery-share{margin-right:20%}
+ [data-hannun-map].hn-separate-filter[data-mode=list] .hn-tools .hn-views{flex-shrink:0}
+}
+
+@media(max-width:480px){
+ [data-hannun-map].hn-separate-filter[data-mode=map] .hn-filterrow .hn-mobile-filter{
+   box-sizing:border-box;min-width:44px;width:44px;min-height:44px;padding:0!important;justify-content:center;gap:0;font-size:0!important
+ }
+ [data-hannun-map].hn-separate-filter[data-mode=map] .hn-filterrow .hn-mobile-filter svg{width:22px;height:22px}
+}
+/* In short landscape the location notice must not sit across the map controls. */
+@media(orientation:landscape) and (max-height:500px) and (max-width:1000px){
+ body:has(.hn-separate-filter[data-mode=map][data-sheet=focus])>[data-hannun-region=notice]{
+   top:auto!important;bottom:calc(54px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 132px)!important
+ }
+ body:has(.hn-separate-filter[data-mode=map][data-sheet=focus])>[data-hannun-region=notice] button{min-height:44px!important}
+}
