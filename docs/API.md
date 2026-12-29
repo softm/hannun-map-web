@@ -494,3 +494,13 @@ cityHall은 서울시청 기준점입니다. createRegionFallback({site,host,rea
 - `mountDiscoveryRail`에 `openFilters(button)`을 전달하면 상단·하단·목록 필터는 서비스의 독립 조건 창을 연다. 검색과 지역은 같은 창에서 시작한다. `filterCount()`는 적용한 상세 조건 수를 반환한다. `applySearch({query,region,district})`는 조회 시 한 번 호출하며 취소 시 초안을 폐기한다. 상위 지역을 바꾼 경우 조회 후 새 하위 옵션을 사용할 수 있다. 인자를 생략한 기존 사용처는 이전 동작을 유지한다.
 - `bindFilterDraft(dialog,{read,write,values,defaults,apply,submit,reset})`는 서비스가 지정한 필드만 읽는다. 초기화는 초안에만 반영하고 조회 시 apply가 false를 반환하면 창을 유지한다. open과 destroy를 반환한다.
 - `createResultReturn({key})`의 capture(rows,id,port,node)는 연결된 행의 첫 순서와 상대 위치(CSS px)를 보관한다. 잘못된 ID나 중복 열기는 false다. order(rows)는 현재 결과만 유지하며 새 ID를 뒤에 둔다. restore(port,find)는 저장한 행을 찾아 복귀하며 기록이 없으면 false다. reset()은 명시적 조회·정렬·사용자 이동 시 지연 복구까지 취소한다. 실제 항목 데이터와 위치 권한은 저장하지 않는다.
+
+### 0.4.60 · 현위치 상위 5개 마커
+
+선택형 `src/ranked-markers.css`를 manifest의 해시로 고정한다. 현위치 결과에서 서비스가 정한 순위를 고정 부모의 `data-hn-rank="1"`부터 `"5"`까지 표시한다. 순위 밖은 속성과 강조 요소를 제거한다. 순위와 상세 선택 상태는 독립적이다. 클릭 영역·위치 기준점·라벨은 고정하고, 직계 자식 `.hn-rank-face`(몸체) 또는 `.hn-rank-chip`(별도 순위 표시)에만 두 번 튀는 효과를 준다. OS 동작 줄이기에서는 강조 테두리만 남는다. 기존 UI와 JS API에는 영향이 없다.
+
+```html
+<button data-hn-rank="2" aria-pressed="false"><span class="hn-rank-face">2위</span></button>
+```
+
+검색 결과 교체나 필터 적용 후 새 순위로 아이콘 차분을 갱신한다. 5개 미만이면 실제 순위만 사용한다. 가격·상태·대표 좌표 등 서비스별 조건을 유지한다. 적용 취소 시 소비 서비스의 고정 파일과 마커 변경을 함께 되돌린다.

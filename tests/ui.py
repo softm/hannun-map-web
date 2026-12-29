@@ -172,6 +172,30 @@ def check(browser, width, height, url):
         }""")
         assert adapter_check[0]>=2 and adapter_check[1]==0, adapter_check
     assert not errors, errors
+    page.add_style_tag(url=url.split("/examples/")[0]+"/src/ranked-markers.css")
+    assert page.evaluate("""() => {
+        const host=document.body.appendChild(document.createElement('div'))
+        for (const rank of [1,2,3,4,5,6]) {
+          const button=host.appendChild(document.createElement('button'))
+          button.dataset.hnRank=rank
+          button.innerHTML='<span style="display:block" class="hn-rank-face">'+rank+'</span>'
+          const y=button.getBoundingClientRect().bottom
+          const [hop]=button.firstChild.getAnimations()
+          if(rank===6){if(hop)return false;continue}
+          if(!hop||hop.effect.getTiming().delay!==(rank-1)*110)return false
+          hop.pause()
+          const top=button.firstChild.getBoundingClientRect().top
+          hop.currentTime=(rank-1)*110+222
+          if(button.firstChild.getBoundingClientRect().top>top-8||button.getBoundingClientRect().bottom!==y)return false
+        }
+        host.id='rank-check'
+        return true
+    }""")
+    page.emulate_media(reduced_motion="reduce")
+    assert page.evaluate("""() => {
+        const face=document.querySelector('#rank-check .hn-rank-face')
+        return !face.getAnimations().length && getComputedStyle(face).boxShadow!=='none'
+    }""")
     print("UI passed", width, height, flush=True)
     page.close()
 
