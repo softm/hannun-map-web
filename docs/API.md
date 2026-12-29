@@ -504,3 +504,11 @@ cityHall은 서울시청 기준점입니다. createRegionFallback({site,host,rea
 ```
 
 검색 결과 교체나 필터 적용 후 새 순위로 아이콘 차분을 갱신한다. 5개 미만이면 실제 순위만 사용한다. 가격·상태·대표 좌표 등 서비스별 조건을 유지한다. 적용 취소 시 소비 서비스의 고정 파일과 마커 변경을 함께 되돌린다.
+
+### 0.4.61 · 겹친 순위 마커 선택
+
+- `overlappingMarkerKeys(pins,key)`는 같은 지도에서 측정한 뷰포트 CSS px 사각형 `{key,left,top,right,bottom}` 중 시작 키와 겹치는 연결 그룹의 키 배열을 반환한다. 변만 닿으면 제외한다. 시작 키가 없으면 빈 배열이다.
+- 지도별로 `createMarkerPicker(host,{keyOf,choices,select})`를 한 번 호출한다. 마커에서만 `if (picker.open(key)) return`으로 분기한다. 선택창이 없으면 false를 반환하므로 기존 클릭 처리를 계속한다. 지도 폐기 시 `picker.close()`를 호출한다. DOM과 SDK에는 호출 시에만 접근한다.
+- 고정 부모의 data-hn-rank 1~5와 keyOf(node)로 식별한다. 기본 키는 data-hn-key다. 최소 터치 크기 44px, 배지 왼쪽 10px와 위쪽 16px을 더해 충돌을 계산한다. 지도나 좌표를 변경하지 않는다.
+- choices(key,rank)는 현재 그룹의 {id,name,detail?,rank?} 배열을 반환한다. 순위 생략 시 부모 순위를 사용하며 null은 순위 밖의 동반 항목이다. 문자열 ID를 보존한다. 선택 시 키와 ID, 순위를 다시 검사하고 select(id,key)를 한 번 호출한다. 취소하거나 목록에서 빠졌으면 호출하지 않는다.
+- 선택형 독립 모듈이다. 기존 UI와 지도 어댑터의 일반 마커는 그대로 유지한다. 소비 서비스는 release/0.4.61.json의 src/marker-picker.mjs 해시로 고정하며 되돌릴 때 호출부와 파일을 함께 복구한다.

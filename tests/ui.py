@@ -200,10 +200,65 @@ def check(browser, width, height, url):
     page.close()
 
 
+def check_picker(browser, base, width, height):
+    page = browser.new_page(viewport={"width":width,"height":height}, has_touch=width<800)
+    page.goto(base + '/examples/ui.html')
+    page.evaluate("""async()=>{
+      const {createMarkerPicker}=await import('/src/marker-picker.mjs')
+      const host=document.createElement('div')
+      document.body.append(host)
+      const ids=['001','002','003','004','005','006']
+      window.picked=[]
+      const picker=createMarkerPicker(host,{
+        choices:(id,rank)=>[{id,name:'기관 <b>'+id+'</b>',detail:'상세 '+rank}],
+        select:id=>picked.push(id)
+      })
+      ids.forEach((id,i)=>{
+        const b=document.createElement('button')
+        b.dataset.hnKey=id
+        b.dataset.hnRank=i+1
+        b.style.cssText='position:fixed;top:60px;left:'+([0,0,34,67,100,0][i]+30)+'px;width:44px;height:44px;z-index:'+(99999-i)
+        b.textContent=id
+        b.onclick=()=>{if(!picker.open(id))picked.push(id)}
+        host.append(b)
+      })
+    }""")
+    pin=page.locator('[data-hn-key="001"]')
+    targets=page.locator('[data-hn-key]')
+    geometry="els=>els.map(e=>[e.dataset.hnRank,e.getBoundingClientRect().x,e.getBoundingClientRect().y])"
+    before=targets.evaluate_all(geometry)
+    panel=page.locator('dialog[data-hn-picker]')
+    options=panel.locator('section button')
+    for index in range(5):
+        (pin.tap if width<800 else pin.click)()
+        expect(options).to_have_count(5)
+        assert options.locator('b').all_text_contents()==[str(i)+'위' for i in range(1,6)]
+        assert options.locator('span b').count()==0
+        assert panel.evaluate("e=>e.scrollWidth<=e.clientWidth && e.getBoundingClientRect().bottom<=innerHeight")
+        item=options.nth(index)
+        (item.tap if width<800 else item.click)()
+        expect(panel).to_have_count(0)
+        assert targets.evaluate_all(geometry)==before
+    pin.click()
+    page.keyboard.press("Escape")
+    expect(panel).to_have_count(0)
+    pin.click()
+    targets.nth(1).evaluate('e=>e.remove()')
+    options.nth(1).click()
+    assert page.evaluate('picked')==['001','002','003','004','005']
+    targets.nth(0).evaluate('e=>e.style.left="220px"')
+    pin.click()
+    assert page.evaluate('picked.at(-1)')=='001'
+    expect(panel).to_have_count(0)
+    page.close()
+    print("Picker passed",width,height,flush=True)
+
 with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server:
     Thread(target=server.serve_forever, daemon=True).start()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=which("google-chrome") or which("chromium"))
+        for w,h in [(1360,820),(390,844),(320,568),(740,360)]:
+            check_picker(browser,f"http://127.0.0.1:{server.server_port}",w,h)
         for w,h in [(1440,900),(320,568),(360,640),(390,844),(667,375),(844,390),(768,1024),(1000,850),(1001,850),(1024,600),(1360,550)]:
             print("Checking UI",w,h,flush=True)
             check(browser,w,h,f"http://127.0.0.1:{server.server_port}/examples/ui.html")
