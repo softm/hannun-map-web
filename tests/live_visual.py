@@ -85,6 +85,14 @@ async def run():
       panel=p.locator('dialog.hn-discovery-dialog')
       for action in ['search','filter']:
        await p.locator('.hn-filterrow [data-action='+action+']').click()
+       if action=='filter' and await p.locator('.hn-separate-filter').count():
+        sheet=p.locator('dialog[open][data-hn-domain-filter]')
+        await sheet.wait_for(state='visible')
+        assert not await panel.is_visible(),'search and filter are stacked'
+        assert not await sheet.locator('.hn-discovery-region:visible,.hn-discovery-query:visible,.hn-compare-tray:visible').count(),'mixed filter controls'
+        await sheet.locator('[data-hn-submit]:visible').click()
+        await sheet.wait_for(state='hidden')
+        continue
        await panel.wait_for(state='visible')
        field=panel.locator('.hn-discovery-query')
        if action=='search':

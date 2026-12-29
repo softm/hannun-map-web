@@ -100,7 +100,7 @@ export function mountDiscoveryRail(ui,{region,district,sort,input,reset,share,to
   const shortcuts=[...quick?.querySelectorAll('button')||[]];
   const quickSort=shortcuts.find(b=>b.textContent.trim()==='정렬'||b.getAttribute('aria-label')?.startsWith('정렬 '));
   if(quickSort){quickSort.classList.add('hn-rail-original');originals.push(quickSort)}
-  const dockFilter=root.querySelector('.service-bar button:nth-child(3)');
+  const dockFilter=[...root.querySelectorAll('.service-bar button')].find(b=>b.textContent.trim()==='필터');
   const triggers=[mapFilter,shortcuts[0],...(separate?[dockFilter]:[])].filter(Boolean);
   if(separate){
     root.classList.add('hn-separate-filter');
@@ -109,7 +109,7 @@ export function mountDiscoveryRail(ui,{region,district,sort,input,reset,share,to
     const secondary=[...root.querySelectorAll('.hn-filterrow .hn-mobile-filter'),...shortcuts.slice(1)];
     for(const button of secondary){
       const label=button.getAttribute('aria-label')||button.textContent.trim();
-      if(!/^(지역|정렬)( |$)/.test(label))button.dataset.hnSecondaryFilter='true';
+      if(!/^(지역|정렬)( |$)/.test(label)&&!button.classList.contains('hn-rail-original'))button.dataset.hnSecondaryFilter='true';
     }
     root.addEventListener('click',event=>{
       const b=event.target.closest('button');
@@ -139,14 +139,13 @@ export function mountDiscoveryRail(ui,{region,district,sort,input,reset,share,to
   const address=element('button','hn-discovery-place','주소·음성 검색');
   address.type='button';address.textContent='주소·음성';
   address.addEventListener('click',()=>openPlace?.(query.value),options);
-  // Keep native option and input listeners in the service. All map entries
-  // open this dialog, changing only which control gets keyboard focus.
+  // Keep native option and input listeners. Only search and region share focus.
   if(mapSearch&&mapFilter){
     mapSearch.setAttribute('aria-haspopup','dialog');
     mapSearch.addEventListener('click',event=>{
       if(!media.matches||root.dataset.mode!=='map')return;
       event.preventDefault();event.stopImmediatePropagation();
-      if(separate)dialog.showModal();
+      if(separate){dialog.showModal();dialog.scrollTop=0;}
       else mapFilter.click();
       if(dialog.open){layout();query.focus({preventScroll:true})}
     },{...options,capture:true});
@@ -154,9 +153,11 @@ export function mountDiscoveryRail(ui,{region,district,sort,input,reset,share,to
   for(const b of [...root.querySelectorAll('.hn-filterrow .hn-mobile-filter'),...shortcuts]){
     const label=b.getAttribute('aria-label')||b.textContent.trim();
     if(label!=='지역'&&!label.startsWith('지역 '))continue;
-    b.addEventListener('click',()=>{
-      if(media.matches&&dialog.open){layout();row.querySelector('select')?.focus({preventScroll:true})}
-    },options);
+    b.addEventListener('click',event=>{
+      if(!media.matches)return;
+      if(separate){event.preventDefault();event.stopImmediatePropagation();dialog.showModal();dialog.scrollTop=0}
+      if(dialog.open){layout();row.querySelector('select')?.focus({preventScroll:true})}
+    },{...options,capture:separate});
   }
   function updateSubmit(){
     const label=dirty?'조회':done.textContent.replace(/결과 보기$/, '조회');
