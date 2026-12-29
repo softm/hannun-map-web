@@ -43,3 +43,4 @@ export {mountResultTools} from './result-tools.mjs';
 export {districtFilter,mountDiscoveryRail,readSearchArea,writeSearchArea} from './discovery-rail.mjs';
 export {createResultReturn,bindFilterDraft} from './result-return.mjs';
 export {createMarkerPicker,overlappingMarkerKeys} from './marker-picker.mjs';
+export {visibleMarkerRanks} from './marker-ranks.mjs';
