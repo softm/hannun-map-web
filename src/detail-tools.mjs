@@ -28,9 +28,10 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
    let viewer=null,start=null
    let album=null,opener=null,stage=null,filter=null,scope='',zoom=null
    const categories=['',...new Set(entries.map(p=>p.category))]
-   const indices=key=>entries.flatMap((p,i)=>!key||p.category===key?[i]:[])
+   const failed=new Set()
+   const indices=key=>entries.flatMap((p,i)=>!failed.has(i)&&(!key||p.category===key)?[i]:[])
    const categoryLabel=key=>(key||'전체')+' '+indices(key).length
-   if(photoGrid){
+   if(photoGrid&&entries.length>1){
      const all=el('button','사진 모아보기 '+entries.length)
      all.type='button';all.className='hn-photo-all';gallery.append(all)
      all.onclick=()=>{
@@ -55,12 +56,12 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
              seen=0
              const start=grid.children.length
              entries.forEach(({src,label,category:group},i)=>{
-               if(category&&category!==group)return
+               if(failed.has(i)||(category&&category!==group))return
                seen++
                if(seen<=start||seen>limit)return
                const tile=el('button'),thumb=el('img')
-               tile.type='button';thumb.loading='lazy';thumb.alt=''
-               thumb.referrerPolicy='no-referrer';thumb.onerror=()=>thumb.remove()
+               tile.dataset.photoIndex=String(i);tile.type='button';thumb.loading='lazy';thumb.alt=''
+               thumb.referrerPolicy='no-referrer';thumb.onerror=()=>{if(tile.isConnected)tile.remove()}
                thumb.src=src;tile.append(thumb,el('span',label||'사진 '+(i+1)))
                tile.onclick=()=>{opener=tile;scope=category;show(i);expand()}
                grid.append(tile)
@@ -118,7 +119,8 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
      zoom=photoZoom(stage,tools,()=>photo,move)
      root.append(dialog);dialog.append(heading,tools,gallery);viewer=dialog
      dialog.onclose=()=>{
-       if(all)all.hidden=false
+       if(!indices('').length){dialog.remove();viewer=null;return}
+       if(all)all.hidden=indices('').length<2
        stage.replaceWith(photo);stage=null;filter=null;zoom=null;scope=''
        photo.style.transform='';show(index)
        root.insertBefore(gallery,bar);dialog.remove();viewer=null;start=null
@@ -153,10 +155,21 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
      }
    }
    function show(i){
+     if(!entries[i]||failed.has(i))return
      const {src,label,source}=entries[i]
      index=i
-     const list=indices(scope),pos=list.indexOf(i),count=(pos+1)+' / '+list.length
+     const list=indices(scope),pos=list.indexOf(i),count=list.length>1?(pos+1)+' / '+list.length:''
      caption.textContent=[label,count].filter(Boolean).join(' · ')
+     prev.hidden=next.hidden=list.length<2
+     caption.hidden=!label&&!count
+     const all=gallery.querySelector('.hn-photo-all')
+     if(all){
+       all.hidden=!!viewer||indices('').length<2
+       all.textContent='사진 모아보기 '+indices('').length
+     }
+     for(const node of [...(filter?.options||[]),...root.querySelectorAll('.hn-photo-choices button')]){
+       node.textContent=categoryLabel(node.value);node.disabled=!indices(node.value).length
+     }
      prev.disabled=pos===0;next.disabled=pos===list.length-1
      credit.hidden=!source
      if(source)credit.href=source
@@ -173,16 +186,30 @@ export function mountDetailTools(host,{name='',address='',officialUrl='',photos=
      current.loading='lazy';current.referrerPolicy='no-referrer'
      current.onerror=()=>{
        if(photo!==current)return
-       current.hidden=true
-       caption.textContent=count+' · 사진을 불러올 수 없습니다.'
+       failed.add(i)
+       root.querySelector('[data-photo-index="'+i+'"]')?.remove()
+       const focused=doc.activeElement===current
+       if(!indices(scope).length){scope='';if(filter)filter.value=''}
+       const valid=indices(scope)
+       if(!valid.length){
+         // No failing placeholder, empty overlay or dead navigation controls.
+         if(viewer?.open)viewer.close()
+         if(album?.open)album.close()
+         gallery.remove();album?.remove()
+         if(focused)bar.querySelector('button,a')?.focus({preventScroll:true})
+         return
+       }
+       show(valid.find(k=>k>i)??valid.at(-1))
+       if(focused)photo.focus({preventScroll:true})
      }
      photo.replaceWith(current);photo=current;zoom?.reset();current.src=src
    }
    prev.onclick=()=>move(-1)
    next.onclick=()=>move(1)
    show(0)
- }else gallery.append(el('span','등록된 사진 없음'))
- root.append(gallery,bar);host.replaceChildren(root);return root
+   root.append(gallery)
+ }
+ root.append(bar);host.replaceChildren(root);return root
 }
 
 // One independent, lazy catalogue per detail. Remounting detaches pending results.
