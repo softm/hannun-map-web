@@ -9,22 +9,22 @@
 서비스에는 결과 네 파일만 함께 커밋한다. 새로운 릴리스로 전환할 때는 버전과 검증 대상을 함께 변경한다.
 
 ```sh
-git worktree add --detach ../map-067 88b9397cce0d980438726dbb5631d24aa1fe8282
-node adapters/build-entity.mjs ../service/scripts/entity ../map-067
+git worktree add --detach ../map-068 83d1e51bf400ca2eddca34f6bcfb98821323e847
+node adapters/build-entity.mjs ../service/scripts/entity ../map-068
 ```
 
-생성기는 0.4.67 배포 목록의 파일마다 SHA-256을 확인한다. 공통 어댑터의 커밋과
+생성기는 0.4.68 배포 목록의 파일마다 SHA-256을 확인한다. 공통 어댑터의 커밋과
 원본 릴리스 커밋은 별도로 기록한다. 런타임 외부 모듈 로드나 새 SDK 초기화가 없다.
-서비스 빌드가 기존 홈에 설정과 리소스 버전을 주입한 후 `buildEntityRoute(output, '#007966')`를
+서비스 빌드가 기존 홈에 설정과 리소스 버전을 주입한 후 `buildEntityRoute(output, '#007966', 'https://ev.softm.net/')`를
 호출하면 `new/index.html`과 해시가 붙은 두 자산을 쓴다. 기존 홈과 하위 경로의 기준 URL을 유지하며,
-문서 진입점만 noindex로 만든다. 기존 서비스 워커가 모든 문서를 홈 키에 저장한다면 새 경로는 제외한다.
+홈과 함께 생성된 현황·안내·지역 문서는 새 경로 안에서 이동하며 noindex로 표시한다. 지역 문서를 나중에 만들면 같은 함수를 다시 실행한다. 기존 서비스 워커가 모든 문서를 홈 키에 저장한다면 새 경로는 제외한다.
 
 ## 연결 계약
 
 - `mountEntityWorkspace`에 결과 목록 `list`, 실제 스크롤 요소 `port`, 기존 상세 `dialog`, 기존 열기 버튼 선택자 `primary`와 `close`를 전달한다.
 - `key(item)`은 선행 0을 보존한 문자열이다. 기본값은 문자열로 바꾼 id다.
 - `describe(item, full)`는 제목, 주소, 지표 세 개, 특성, 사진, 선택·즐겨찾기·비교 여부를 계산한다. 상세일 때만 섹션과 동작을 만든다. 값이 없는 행은 생략하고 0은 유지한다. 사진과 탭은 기존 엔티티 컴포넌트가 관리한다.
-- 원래 목록을 그린 뒤 `render(rows, nodes)`에 같은 순서의 항목과 행 요소를 전달한다. 광고와 더 보기 버튼은 제외한다. 선택된 항목의 상세 응답을 확인한 뒤 `show(item)`을 호출한다. 원래 폼과 주변 조회 기능은 `more`로 열 수 있다.
+- 원래 목록을 그린 뒤 `render(rows, nodes)`에 같은 순서의 항목과 행 요소를 전달한다. 광고와 더 보기 버튼은 제외한다. 선택된 항목의 상세 응답을 확인한 뒤 `show(item)`을 호출한다. 실제 폼과 주변 조회 영역인 `content`를 같은 상세의 탭에 넣고 닫을 때 원래 위치로 돌린다. `more`는 탭 이름, `shortcuts`는 해당 요소를 바로 여는 버튼, `rowActions`는 기존 행 동작을 지정한다.
 - `change(kind, item)`은 기존 저장 동작을 사용한다. kind는 favorite 또는 compared다. 비동기 결과 반영 후 `refresh()`로 카드를 갱신한다. 정렬과 데이터 버전 검증은 호스트가 담당한다.
 - 기존 지도는 상세 이력을 관리한다. 어댑터는 사진 확대에만 이력 한 개를 추가한다. 상세를 닫으면 행 ID와 스크롤 위치를 기준으로 초점을 복귀한다. 화면 해제 시 `destroy()`로 리스너를 정리한다.
 
