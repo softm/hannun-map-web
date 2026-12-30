@@ -1,0 +1,96 @@
+/* Only mounted on the alternate route. Preserve the actual native scroll port. */
+html[data-entity] [data-entity-row] {
+  position:relative!important;display:block!important;padding:0!important;margin:0!important;
+  width:100%!important;min-width:0!important;height:auto!important;max-height:none!important;
+  border:0!important;background:white!important;box-shadow:none!important;overflow:visible!important
+}
+html[data-entity] [data-entity-row] > :not(.he-card,.hn-order-handle) {display:none!important}
+html[data-entity] [data-entity-row]::before,html[data-entity] [data-entity-row]::after,
+html[data-entity] .he-card .he-open::before,html[data-entity] .he-card .he-open::after{display:none!important}
+html[data-entity] .he-card .he-open {
+  display:block!important;position:absolute!important;inset:0!important;z-index:1!important;
+  height:100%!important;max-height:none!important;width:100%!important;min-width:0!important;
+  background:transparent!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important
+}
+html[data-entity] .he-card .he-tools{z-index:2}
+html[data-entity] .he-card .he-compact{display:none}
+html[data-entity] .he-sub{line-height:1.4}
+html[data-entity] .he-card .he-head{gap:5px}
+html[data-entity] .he-card .he-title,html[data-entity] .he-identity .he-title{margin:0;color:#10203c;text-align:left}
+html[data-entity] .he-card .he-main {display:block}
+html[data-entity] .he-metrics .he-value{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+html[data-entity] .he-card .he-tools button{width:44px;height:44px;min-width:44px}
+html[data-entity] .he-card .he-value{font-size:15px}
+@container (max-width:370px) {
+  html[data-entity] .he-card .he-head{align-items:start}
+  html[data-entity] .he-card .he-tools {position:relative;bottom:auto;right:auto}
+  html[data-entity] .he-card .he-metrics{margin:8px 0 0}
+  html[data-entity] .he-card .he-value{font-size:14px}
+  html[data-entity] .he-card .he-thumb{width:61px;height:78px}
+}
+html[data-entity] dialog[data-entity-view=summary][open]{
+  display:flex!important;flex-direction:column!important;justify-content:flex-end;
+  min-width:0!important;padding:0!important;overflow:hidden!important;background:white!important;
+  max-height:calc(100dvh - 24px)!important;height:min(810px,calc(100dvh - 24px))!important;
+  width:min(464px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;
+  border:0!important;border-radius:18px!important
+}
+html[data-entity] dialog[data-entity-view=summary] > :not(.he-detail),
+html[data-entity] dialog[data-entity-view=full] > .he-detail{display:none!important}
+html[data-entity] dialog[data-entity-view] > .he-detail{width:100%;min-height:0;margin:0}
+html[data-entity] .he-detail .he-identity{background:white;border:none;box-shadow:none}
+html[data-entity] .he-detail .he-more,html[data-entity] dialog .he-return{
+  border:1px solid #cbd8e8;border-radius:12px;color:var(--entity-color);font-size:14px;
+  font-weight:700;padding:8px 14px;background:white;cursor:pointer;min-height:44px
+}
+html[data-entity] .he-detail .he-more{width:100%;margin-top:8px}
+html[data-entity] dialog .he-return{margin:6px auto 0 8px;z-index:5;flex:none}
+html[data-entity] dialog[data-entity-view=full][open]{grid-template-rows:auto auto minmax(0,1fr) auto auto}
+html[data-entity] .he-detail .he-actions{margin:0;flex-shrink:0}
+html[data-entity] .he-actions .he-primary{color:white}
+html[data-entity] .he-detail .he-compact{padding:0 8px}
+html[data-entity] .he-detail .he-data{word-break:keep-all;overflow-wrap:anywhere}
+html[data-entity] .he-heading{color:#10203c}
+html[data-entity] .he-detail .he-tab{min-width:42px;font-size:14px}
+@media(min-width:881px){
+  html[data-entity] dialog.hn-detail[data-entity-view=summary][open]{position:absolute!important;inset:70px 12px 10px auto!important;
+    height:calc(100% - 80px)!important;max-height:calc(100% - 80px)!important;margin:0!important;transform:none!important}
+}
+@media(max-width:880px){
+  html[data-entity] dialog[data-entity-view=summary][open]{
+    position:fixed!important;inset:auto 0 0!important;margin:0!important;transform:none!important;
+    max-height:98dvh!important;height:96dvh!important;max-width:100%!important;width:100%!important;
+    border-radius:20px 20px 0 0!important;z-index:10020!important
+  }
+  html[data-entity] dialog.hn-detail[data-entity-view=summary][open]{
+    position:absolute!important;max-height:100%!important;height:98%!important
+  }
+  html[data-entity] dialog[data-entity-view=summary]:has(.he-small)[open]{height:68dvh!important}
+  html[data-entity] .he-detail.he-small{height:100%}
+  html[data-entity] .he-detail .he-actions button{font-size:12px;word-break:keep-all}
+  html[data-entity] .he-identity .he-value{font-size:15px}
+}
+html[data-entity] .he-stage:not(.he-empty),html[data-entity] .he-thumb{background-color:#edf3f8}
+@media(max-height:450px) {
+  html[data-entity] dialog.hn-detail[data-entity-view=summary][open]{height:100%!important}
+  html[data-entity] .he-detail .he-actions{padding-block:3px}
+}
+/* Landscape phones need space for a whole row even with the search bar open. */
+@media(min-width:600px) and (max-width:880px) and (max-height:450px){
+  html[data-entity] [data-hannun-map][data-mode=list][data-workspace=search] .hn-stage .hn-panel{
+    display:grid!important;grid-template-columns:42% minmax(0,1fr)!important;
+    grid-template-rows:auto minmax(0,1fr)!important;align-items:stretch!important
+  }
+  html[data-entity] [data-mode=list][data-workspace=search] .hn-panel>.hn-tools{grid-area:1/1/2/-1!important}
+  html[data-entity] [data-mode=list][data-workspace=search] .hn-panel>.hn-sidebar-controls{
+    grid-area:2/1!important;min-height:0!important;max-height:100%!important;overflow:auto!important
+  }
+  html[data-entity] [data-mode=list][data-workspace=search] .hn-panel>.hn-list{
+    grid-area:2/2!important;min-height:0!important;overflow:auto!important
+  }
+  html[data-entity] [data-mode=list][data-workspace=search] .hn-panel>.hn-list:has(>.hn-row-wrap){
+    grid-column:1/-1!important
+  }
+  html[data-entity] [data-mode=list][data-workspace=search] .hn-panel>:is(.hn-care-summary,.sidebar-footer){display:none!important}
+}
+html[data-entity] [data-metric=price] .he-value {white-space:pre-line}
