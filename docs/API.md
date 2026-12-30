@@ -534,3 +534,26 @@ cityHall은 서울시청 기준점입니다. createRegionFallback({site,host,rea
 - attachFilterShell({panel,triggers,header,footer,submit,active})은 자체 초안과 조회 동작이 있는 화면의 공통 외형과 접근성을 담당한다. 같은 창을 다른 용도로도 쓰면 active로 범위를 지정한다. 필수 요소가 누락되면 TypeError가 발생한다. 반환 함수로 관찰을 중단한다.
 - 서비스는 소스와 커밋을 고정하고 PC·모바일에서 진입, 취소, 초기화, 조회, 재열기, 초점 복귀를 검사한다. 롤백 시 연결 코드와 고정 파일을 함께 되돌린다.
 - 0.4.64부터 hannun 프로필의 mountDiscoveryRail은 openFilters가 없으면 초기화 전에 TypeError를 반환한다. 이전 고정본의 통합 창은 자동 이전되지 않는다. 업그레이드 전에 독립 필터를 연결한다.
+
+### 0.4.65 · 지도 옆 검색 목록
+
+`mountDiscoveryRail`을 연결한 다음 `src/map-list-header.css`와 `mountMapListHeader(ui, options)`를 함께 사용한다. `MAP_LIST_HEADER`는 고정된 공통 배치 계약이다.
+
+| 선언 | 동작 |
+|---|---|
+| `profile: 'care'` | 돌봄한눈 기준이다. 1000 CSS px 초과, 검색 작업 공간의 분할 지도에서만 세 영역을 배치한다. |
+| `rows: ['search','results','switches']` | 첫 영역은 지역 선택과 검색어·조회·필터, 다음은 전체 결과 수와 정렬, 마지막은 주요 조건 스위치다. 지역과 검색어는 두 줄로 배치할 수 있다. |
+| `viewSelector: 'list-only'` | 지도와 지도 위 부분 목록에서 카드형·목록형·간단형 선택을 숨긴다. 독립 목록의 선택값과 지도·목록 전환은 보존한다. |
+
+```js
+const header = mountMapListHeader(ui, {
+  total: resultCount, filterButton: railFilterButton,
+  switches: [firstToggle, secondToggle], unit: '곳', infoLabel: '검색 정보'
+})
+```
+
+- `total`은 숫자만 표시하는 전체 결과 요소다. 0을 포함하고 부분 렌더링 수와 구분한다. `unit` 기본값은 ‘곳’이다.
+- `filterButton`은 전용 팝업을 이미 여는 button 요소다. `switches`는 서로 다른 aria-pressed 버튼 한 개 이상의 배열이다. 기존 이벤트와 초안 상태를 그대로 사용한다. 누락·중복 또는 이중 마운트는 TypeError를 발생시킨다.
+- `infoLabel`을 제공하면 건수 옆 정보 버튼이 사이드바의 `data-hn-info`를 토글한다. 서비스는 해당 속성으로 보조 정보를 펼친다. 경고 안내와 적용 조건 해제는 항상 접근 가능하게 둔다.
+- 반환값의 `showInfo()`는 정보 영역을 펼치며 `destroy()`는 원래 노드 위치와 라벨을 복원하고 감시를 해제한다. 워크스페이스를 파기하기 전에 호출한다.
+- 기존 소비자는 함수를 호출하지 않으면 변경되지 않는다. 고정 버전 적용 시 두 파일을 함께 검증한다. 되돌릴 때는 마운트와 두 파일 참조를 함께 제거한다.

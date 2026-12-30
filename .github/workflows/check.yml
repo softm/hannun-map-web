@@ -20,7 +20,7 @@ jobs:
       - run: npm test
       - run: npm run bench
       - run: npm run check:release
-      - run: node scripts/verify-vendor.mjs release/0.4.64.json .
+      - run: node scripts/verify-vendor.mjs release/0.4.65.json .
   demo:
     strategy:
       fail-fast: false
@@ -37,6 +37,8 @@ jobs:
       - run: python3 tests/${{ matrix.suite }}.py
       - if: matrix.suite == 'ui'
         run: python3 tests/detail-popup/selftest.py
+      - if: matrix.suite == 'required-filter'
+        run: python3 tests/map-list-header.py
       - uses: actions/upload-artifact@v4
         if: always() && matrix.suite != 'demo' && matrix.suite != 'required-filter'
         with:
