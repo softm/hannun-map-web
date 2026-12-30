@@ -60,7 +60,7 @@
 .he-stage.he-empty .he-close,.he-stage.he-empty .he-back{top:2px}
 .he-detail :is(.he-back,.he-prev) svg{transform:rotate(90deg)}
 .he-next svg{transform:rotate(-90deg)}
-.he-stage :is(.he-prev,.he-next){top:calc(50% - 22px);background:#101d3699;color:white}
+.he-stage :is(.he-prev,.he-next){top:max(60px,calc(50% - 22px));background:#101d3699;color:white}
 .he-prev{left:5px}
 .he-next{right:5px}
 .he-counter{position:absolute;bottom:9px;right:10px;border-radius:18px;font-size:12px;padding:3px 10px;background:#101d36bd;color:white}
@@ -125,4 +125,25 @@
 @media(max-height:450px){
  .he-detail.he-small{height:100%}
  .he-strip .he-slide,.he-strip .he-slide:first-child{height:112px}
+}
+
+/* Optional secondary actions don't compete with the pinned footer. */
+.he-shortcuts,.he-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:6px}
+.he-shortcuts{margin:8px 15px 0}
+.he-links{margin-top:10px}
+.he-detail .he-tool{color:var(--he-accent);font-size:13px;font-weight:650;min-width:0;border:1px solid var(--he-rule);border-radius:11px;padding:5px;background:white}
+.he-detail .he-tool:hover{background:var(--he-wash)}
+.he-detail .he-tool:disabled{opacity:.42;cursor:default}
+.he-tool svg{max-width:18px;max-height:18px}
+.he-shortcuts:has(>:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:560px){
+ .he-shortcuts{margin-inline:10px;gap:4px}
+ .he-shortcuts .he-tool{flex-direction:column;gap:2px;font-size:12px;padding:4px 1px}
+}
+@media(max-height:460px){
+ .he-stage .he-counter{right:50%;transform:translateX(50%)}
+ .he-detail .he-grip{display:none}
+ .he-detail .he-compact{top:0}
+ .he-actions{padding-block:4px calc(4px + env(safe-area-inset-bottom,0px))}
+ .he-small.he-detail{height:100%;margin-top:0}
 }

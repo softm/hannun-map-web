@@ -158,7 +158,32 @@ export function mountEntityDetail(host,initial,{onClose,onToggle,failed=new Set(
   tabs.setAttribute('aria-label','상세 항목')
   compact.append(up,top,exit)
   stage.append(strip,caption,back,x,counter,prev,next)
+  const shortcuts=el('div','shortcuts')
+  shortcuts.setAttribute('role','group')
+  shortcuts.setAttribute('aria-label','상세 도구')
   port.append(stage,summary.element,tabs,body)
+  const usable=a=>a?.id&&a.label&&a.visible!==false&&typeof a.run==='function'
+  function toolbar(bar,items){
+    const existing=new Map(Array.from(bar.children,b=>[b.dataset.tool,b]))
+    const children=[]
+    for(const action of items||[]){
+      if(!usable(action))continue
+      const b=existing.get(String(action.id))||btn('tool',action.label)
+      b.dataset.tool=action.id
+      b.setAttribute('aria-label',action.ariaLabel||action.label)
+      b.disabled=!!action.disabled
+      b.onclick=()=>action.run(model)
+      if(b.dataset.icon!==action.icon||b.textContent!==action.label){
+        b.replaceChildren(...(action.icon?[mapIcon(doc,action.icon)]:[]),action.label)
+        if(action.icon)b.dataset.icon=action.icon
+        else delete b.dataset.icon
+      }
+      children.push(b)
+    }
+    sync(bar,children)
+    if(!children.length)bar.remove()
+    return children.length
+  }
   root.append(grip,port,compact,footer)
   host.append(root)
   let model,photos=[],signature,viewer,active,disposed=false
@@ -199,7 +224,13 @@ export function mountEntityDetail(host,initial,{onClose,onToggle,failed=new Set(
     compact.hidden=!pinned
     active='home'
     for(const {block,single,id} of sections.values())if(!single&&position(block)<=offset()+2)active=id
-    for(const {tab,id} of sections.values())tab.setAttribute('aria-current',String(active===id))
+    for(const {tab,id} of sections.values()){
+      if(active===id&&tab.getAttribute('aria-current')!=='true'&&tabs.scrollWidth>tabs.clientWidth){
+        const r=tab.getBoundingClientRect(),wrap=tabs.getBoundingClientRect()
+        tabs.scrollLeft+=r.left<wrap.left?r.left-wrap.left:Math.max(0,r.right-wrap.right)
+      }
+      tab.setAttribute('aria-current',String(active===id))
+    }
   }
   port.onscroll=track
   function section(s,changed){
@@ -211,7 +242,7 @@ export function mountEntityDetail(host,initial,{onClose,onToggle,failed=new Set(
       const block=el('section','section'),title=el('h3','heading'),content=el('div','rows')
       block.dataset.block=id
       block.append(title,content)
-      entry={id,tab,block,title,content}
+      entry={id,tab,block,title,content,links:el('div','links')}
     }
     const {tab,title,content}=entry
     tab.textContent=s.label
@@ -237,6 +268,7 @@ export function mountEntityDetail(host,initial,{onClose,onToggle,failed=new Set(
         if(s.note)content.append(el('p','note',s.note))
       }
     }
+    if(toolbar(entry.links,s.actions)&&!entry.links.parentNode)entry.block.append(entry.links)
     return entry
   }
   function update(nextModel){
@@ -245,6 +277,7 @@ export function mountEntityDetail(host,initial,{onClose,onToggle,failed=new Set(
     const focused=doc.activeElement,wasTab=tabs.contains(focused)
     model=check(nextModel)
     summary.update(model)
+    if(toolbar(shortcuts,model.tools)&&!shortcuts.parentNode)tabs.before(shortcuts)
     root.setAttribute('aria-label',model.title)
     top.textContent=model.title
     caption.textContent=model.category||''
@@ -264,7 +297,7 @@ export function mountEntityDetail(host,initial,{onClose,onToggle,failed=new Set(
     }
     const input=(model.sections||[]).filter(s=>s.visible!==false)
     const parts=[input.find(s=>s.id==='home')||{id:'home',label:'홈',title:'기본 정보',rows:[{label:'주소',value:model.address}]}]
-    for(const s of input)if(!['home','photos','location'].includes(s.id)&&(s.note||s.rows?.length))parts.push(s)
+    for(const s of input)if(!['home','photos','location'].includes(s.id)&&(s.note||s.rows?.length||s.actions?.some(usable)))parts.push(s)
     if(photos.length)parts.push({id:'photos',label:'사진',title:'등록 사진'})
     if(model.address||model.point)parts.push(input.find(s=>s.id==='location')||{id:'location',label:'위치',rows:[{label:'소재지',value:model.address||[model.point.lat,model.point.lng].join(', ')}]})
     const fallback=[...sections.keys()].slice(0,[...sections.keys()].indexOf(active)+1).reverse()

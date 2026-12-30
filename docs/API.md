@@ -575,3 +575,11 @@ const header = mountMapListHeader(ui, {
 - loadDetail(model, signal, commit)은 패치를 반환하거나 여러 번 commit(patch)할 수 있다. contextKey는 동일 조건에서 고정하며 revision은 같은 단위의 단조 증가 수를 쓴다. 종료된 요청, 다른 조건, 더 오래된 revision, 미등록 키는 적용하지 않고 false를 반환한다. 실패 시 onError(message)와 이전 표시값을 유지한다. 갱신 주기와 서버 동작은 서비스가 결정한다.
 - favorite와 compared는 별개의 Set이다. limit은 비교 개수 상한(포함, 기본 무제한)이다. persist(kind, ids)는 동기 저장 함수로 실패 시 예외를 던진다. 한도 또는 저장 실패 시 원래 값을 보존하고 false를 반환한다. onChange(model)는 표시값과 선택 변경을 전달한다. 서버 저장이 필요한 서비스는 별도로 인증·권한·재시도를 관리한다.
 - 이전 고정 버전으로 되돌릴 때 신규 화면의 모듈과 CSS 연결을 먼저 해제한다. 0.4.66 manifest와 기존 서비스의 저장 키를 변경하지 않는다.
+
+## 0.4.68 상세 보조 도구와 복수 선택
+
+- `mountEntityResults`와 `mountEntityDetail`은 선택 사항인 `model.tools`를 핵심 지표 아래에, `sections[].actions`를 해당 섹션 아래에 배치한다. 고정 하단의 `model.actions`는 기존과 동일하다. 정보 행이 없어도 실행할 도구가 있는 섹션은 탭에 표시한다.
+- 각 도구에는 그룹 내에서 고유한 문자열 `id`, `label`, `run(currentModel)`을 지정한다. `ariaLabel`, `icon`, `disabled`, `visible`은 생략할 수 있다. 숨기거나 실행 함수를 주지 않은 도구는 제외한다. 새 데이터가 오면 동일 ID의 버튼과 포커스를 유지하고 실행 시 최신 모델을 넘긴다. 업무 동작과 오류 안내는 호출자가 맡는다.
+- `mountHannunFilter`의 필드에 `multiple:true`와 `options`를 지정하면 체크박스 그룹으로 표시한다. 선택값과 초기값은 문자열 배열이다. 조회할 때만 반영하고 미선택은 빈 배열로 전달한다. 뱃지는 적용한 필드 수를 센다. 기존 단일 필드는 문자열을 유지한다. `--hn-filter-accent`로 강조색을 지정할 수 있다.
+- 좁은 상세 탭에서는 현재 탭을 스크롤해 노출하고 낮은 가로 화면에서는 사진 이동과 닫기 버튼을 분리한다. `mountVisitPlanner`는 도로 경로 제공자가 없을 때 직선거리 기준을 명시한다.
+- 새 필드가 필요한 서비스만 해당 커밋과 CSS를 함께 고정한다. 기존 서비스의 호출과 고정 자산은 그대로 둔다. 되돌릴 때는 신규 필드 사용을 제거하고 0.4.67 고정본과 CSS를 함께 복원한다. `tests/entities.py`에서 6개 예시, 상세 갱신, 보조 도구와 복수 선택을 검사한다.
