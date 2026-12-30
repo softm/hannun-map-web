@@ -563,3 +563,15 @@ const header = mountMapListHeader(ui, {
 `MAP_LIST_HEADER.resetPlacement`는 `before-chips`이다. 분할 지도에서 `mountFilterSummary`가 적용 조건을 표시하면 기존 **↻ 조건 초기화**를 조건 목록 맨 앞에 한 번만 표시한다. 요약이 비었거나 연결되지 않았으면 지역 선택 옆 초기화를 유지한다. 모바일 검색 창과 독립 목록에는 영향을 주지 않는다.
 
 서비스가 실제 지도 범위로 결과를 제한하는 경우 `{label: '지도 영역', remove: clearMapArea}`를 요약의 첫 항목으로 전달한다. 개별 해제는 다른 검색 조건을 보존한다. 요약의 전체 초기화와 필터 팝업 내부의 초안 초기화는 각자 기존 콜백을 사용한다.
+
+### 0.4.67 · 목록 카드와 상세 패널
+
+선택 적용이다. src/entity.css를 함께 연결하고, 호스트에서 목록 스크롤 영역과 높이가 정해진 상세 영역을 넘긴다. 기존 mountMapUI, mountServiceWorkspace 및 ui.css의 기본값은 바뀌지 않는다. examples/entities.html은 6개 프로필의 예시 자료이며 운영 데이터가 아니다.
+
+- renderEntitySummary(document, model, {detail, onOpen, onToggle})는 element, update(model), focus()를 제공한다. detail 기본값은 false다. 목록과 상세에서 하나의 지표 배열을 사용한다. onToggle(kind, model)의 kind는 favorite 또는 compared다.
+- mountEntityDetail(host, model, {onClose, onToggle})는 element, update(model), jump(sectionId), viewer, destroy()를 반환한다. 같은 항목의 갱신에만 update를 쓴다. 가로 880 CSS px 이하는 높이 손잡이와 스와이프, 그 이상은 사진 두 칸과 우측 닫기를 사용한다. 사진 0장은 탭도 숨기고 1장은 확대하며 2장부터 전체 구역을 만든다. 전달 전 호스트에서 사진 출처와 권한을 검증해야 한다.
+- mountEntityResults({list, detail, loadDetail, favorite, compared, limit, persist, onChange, onSelection, onError, history})가 두 컴포넌트를 함께 관리한다. list와 detail은 빈 컨테이너다. setItems(models, {reset:true})는 조건 변경과 정렬에 쓰고 일반 갱신은 reset을 생략해 기존 순서를 보존한다. open(key), close(), refresh(), get(key), selected, update(key,patch), toggle(kind,key), destroy()를 제공한다. history는 기본 false다. 호스트가 직접 뒤로가기를 처리하면 켜지 않는다. onSelection(model|null)으로 마커와 패널을 연결한다.
+- 모델의 entityKey는 선행 0을 보존한 고유 문자열이다. title과 metrics 3개가 필수이며 잘못된 입력과 중복 키는 TypeError다. 각 지표는 id, label, 단위가 포함된 display, 선택적 basis를 갖는다. 0은 유지하고 빈 값은 미확인이다. badges는 id, label, kind(warning/award/positive), priority(작을수록 우선), icon이다. 사진은 url(HTTPS), alt, category, source를 받는다. sections는 고유 id, label, title, rows의 label·value·icon, note를 받는다. home과 location을 재정의할 수 있으며 photos는 자동 생성한다. actions의 id, label, icon, primary, run(model)은 서비스가 정한다. 비교 버튼은 자동으로 붙는다.
+- loadDetail(model, signal, commit)은 패치를 반환하거나 여러 번 commit(patch)할 수 있다. contextKey는 동일 조건에서 고정하며 revision은 같은 단위의 단조 증가 수를 쓴다. 종료된 요청, 다른 조건, 더 오래된 revision, 미등록 키는 적용하지 않고 false를 반환한다. 실패 시 onError(message)와 이전 표시값을 유지한다. 갱신 주기와 서버 동작은 서비스가 결정한다.
+- favorite와 compared는 별개의 Set이다. limit은 비교 개수 상한(포함, 기본 무제한)이다. persist(kind, ids)는 동기 저장 함수로 실패 시 예외를 던진다. 한도 또는 저장 실패 시 원래 값을 보존하고 false를 반환한다. onChange(model)는 표시값과 선택 변경을 전달한다. 서버 저장이 필요한 서비스는 별도로 인증·권한·재시도를 관리한다.
+- 이전 고정 버전으로 되돌릴 때 신규 화면의 모듈과 CSS 연결을 먼저 해제한다. 0.4.66 manifest와 기존 서비스의 저장 키를 변경하지 않는다.

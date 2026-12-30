@@ -1,0 +1,14 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>한눈 목록과 상세 · 예시 자료</title>
+<link rel="stylesheet" href="../src/entity.css">
+<style>
+body{margin:0;font:14px system-ui;background:#f2f6fc}
+header.demo{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:6px 10px}
+select{font:inherit;padding:6px}main{display:grid;grid-template-columns:40% 60%;max-width:1080px;margin:auto;height:calc(100dvh - 80px)}
+#list{overflow:auto;background:white;padding:8px}
+#detail{min-height:0;border-left:1px solid #e4e9f1}
+@media(max-width:880px){main{display:block}#list{height:100%;box-sizing:border-box}#detail:not([hidden]){position:fixed;display:flex;flex-direction:column;inset:4% 0 0;z-index:10;background:#101d3655}}
+</style>
+<header class="demo"><select id="service" aria-label="서비스"></select><span>예시 자료</span><output></output></header>
+<main><div id="list"></div><div id="detail" hidden></div></main>
+<script type="module" src="entities.mjs"></script></html>
