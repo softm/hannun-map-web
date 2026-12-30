@@ -2,7 +2,8 @@
 export const MAP_LIST_HEADER = Object.freeze({
   profile: 'care',
   rows: Object.freeze(['search', 'results', 'switches']),
-  viewSelector: 'list-only'
+  viewSelector: 'list-only',
+  resetPlacement: 'before-chips',
 })
 
 export function mountMapListHeader(ui, {total, filterButton, switches, infoLabel, unit = '곳'} = {}) {
