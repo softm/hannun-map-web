@@ -61,3 +61,16 @@
 [data-hn-map-list][data-hn-split-header] .hn-panel .hn-sidebar-controls :is(input,button,select):focus-visible{
  outline:2px solid #087568;outline-offset:-2px
 }
+
+/* The summary owns reset while applied conditions exist. Keep the region
+   fallback for empty summaries and hosts without mountFilterSummary. */
+[data-hn-map-list=care][data-hn-split-header] .hn-sidebar-controls:has(.hn-active-filters:not([hidden]) > .hn-reset-filters:not([hidden])) > .hn-discovery-region {
+ grid-template-columns:repeat(2,minmax(0,1fr))
+}
+[data-hn-map-list=care][data-hn-split-header] .hn-sidebar-controls:has(.hn-active-filters:not([hidden]) > .hn-reset-filters:not([hidden])) > .hn-discovery-region .hn-discovery-reset {
+ display:none!important
+}
+[data-hn-map-list=care][data-hn-split-header][data-workspace=search] .hn-sidebar-controls .service-controls .hn-active-filters:not([hidden]) > button:is(.hn-reset-filters,#resetFiltersButton,#reset):not([hidden]) {
+ display:inline-flex!important;align-items:center;order:-1;min-height:36px;
+ white-space:nowrap;background:transparent;color:#516460;font-size:14px;font-weight:700;padding-inline:4px
+}

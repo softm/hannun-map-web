@@ -76,8 +76,17 @@ async def run():
      if care:
       assert not await p.locator('.stitch-saved-shortcut:visible').count(),'duplicate map saved button'
      if key in ('ev','h2','sale') and not mobile:
-      assert await p.locator('.hn-tools .hn-discovery-share:visible').count()==1,'missing map share'
-      assert not await p.locator('.hn-share [data-action=share]:visible,.hn-map-info .hn-service-status:visible').count(),'duplicate share or count'
+      rail='.hn-tools .hn-discovery-share:visible'
+      on_map='.hn-share [data-action=share]:visible'
+      split=await p.locator('[data-hn-split-header]').count()
+      if key=='ev':assert split==1,'missing split header'
+      assert await p.locator(on_map if split else rail).count()==1,'missing map share'
+      assert not await p.locator(rail if split else on_map).count(),'duplicate share'
+      assert not await p.locator('.hn-map-info .hn-service-status:visible').count(),'duplicate count'
+      if split:
+       assert await p.locator('[data-hn-list-row=results] select:visible').count()==1,'missing map sort'
+       assert not await p.locator('.hn-tools .hn-discovery-select:visible,.hn-views:visible').count(),'duplicate sort or map view selector'
+       assert await p.locator('.hn-discovery-reset:visible,.hn-reset-filters:visible').count()==1,'map condition reset'
      if mobile and key in ('ev','h2','forest','sale'):
       assert await p.locator('.hn-filterrow [data-action=filter]:visible,.hn-bottomnav button[aria-label="필터"]:visible').count()==1,'map filter'
      unified=await p.locator('.hn-unified-search').count()

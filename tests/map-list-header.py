@@ -13,11 +13,13 @@ with ThreadingHTTPServer(('127.0.0.1', 0), SimpleHTTPRequestHandler) as server, 
     page.evaluate("""async()=>{
       const api=await import('/src/index.mjs')
       document.body.innerHTML=`
-        <main data-mode="map" data-workspace="search">
+        <main class="hn-unified-search" data-mode="map" data-workspace="search">
           <header><button type="button" id="popup">필터</button></header>
           <div class="hn-panel">
             <div class="hn-sidebar-controls">
+              <div class="hn-discovery-region"><button class="hn-discovery-reset">초기화</button></div>
               <form class="hn-search"><input><button type="submit">검색</button></form>
+              <div class="service-controls"></div>
               <div id="home"><button type="button" aria-pressed="false" id="switch">조건</button><span id="total">213</span></div>
             </div>
             <div class="hn-tools"><strong>60건</strong><select class="hn-discovery-select"><option>거리</option><option>이름</option></select><div class="hn-views">카드형</div></div>
@@ -33,8 +35,23 @@ with ThreadingHTTPServer(('127.0.0.1', 0), SimpleHTTPRequestHandler) as server, 
         if(!invalid)throw Error('invalid bindings accepted')
       }
       window.header=api.mountMapListHeader(ui,opts)
+      const {mountFilterSummary}=await import('/src/filter-popup.mjs')
+      const summary=mountFilterSummary(q('.service-controls'),{reset:()=>summary.update()})
+      window.setArea=()=>summary.update([{label:'지도 영역',remove:()=>summary.update()}])
     }""")
     page.add_style_tag(url='/src/map-list-header.css')
+    page.add_style_tag(url='/src/discovery-rail.css')
+    fallback=page.locator('.hn-discovery-reset')
+    expect(fallback).to_be_visible()
+    page.evaluate('setArea()')
+    reset=page.locator('.hn-active-filters > .hn-reset-filters:first-child')
+    expect(reset).to_be_visible()
+    expect(reset).to_have_text('↻ 조건 초기화')
+    expect(fallback).to_be_hidden()
+    expect(page.get_by_role('button',name='지도 영역 조건 해제')).to_be_visible()
+    reset.click()
+    expect(fallback).to_be_visible()
+    expect(reset).to_have_count(0)
     rows=page.locator('[data-hn-list-row]')
     views=page.locator('.hn-views')
     expect(rows).to_have_count(3)
