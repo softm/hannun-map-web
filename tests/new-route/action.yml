@@ -1,0 +1,39 @@
+name: Hannun /new/ regression
+description: Check local Pages output, PC and touch interactions, and a real worker upgrade
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Check out the service's pinned SEO generator
+      if: contains(fromJSON('["evchargingstation","juyuhannun","bunyanghannun","huyanghannun"]'), github.event.repository.name)
+      uses: actions/checkout@v4
+      with:
+        repository: softm/hannun-seo-geo
+        ref: ${{ github.event.repository.name == 'evchargingstation' && '7217473ea4364439f6f74f6201df2f8af2d89438' || '6b5299c6a51e825acd0cfc103ba07c3ff0dc574a' }}
+        path: .seo-geo
+        persist-credentials: false
+    - name: Check out the production forest map lock
+      if: github.event.repository.name == 'huyanghannun'
+      uses: actions/checkout@v4
+      with:
+        repository: softm/hannun-map-web
+        ref: 08d1a7fa495dfc07ab0c85ad0f1e2e8287bf4970
+        path: .map-web
+        persist-credentials: false
+    - name: Prepare local browser
+      shell: bash
+      run: |
+        python -m pip install playwright==1.56.0
+        if command -v google-chrome >/dev/null; then
+          echo "CHROMIUM_BIN=$(command -v google-chrome)" >> "$GITHUB_ENV"
+        else
+          python -m playwright install chromium
+        fi
+    - name: Build and check /new/ using the PR checkout
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/check.sh" "${GITHUB_REPOSITORY##*/}"
