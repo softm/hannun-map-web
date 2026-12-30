@@ -8,13 +8,13 @@ import assert from 'node:assert/strict'
 
 const root=new URL('../',import.meta.url),out=resolve(process.argv[2])
 const base=pathToFileURL(resolve(process.argv[3])+'/')
-const commit='88b9397cce0d980438726dbb5631d24aa1fe8282'
+const commit='83d1e51bf400ca2eddca34f6bcfb98821323e847'
 const head=cwd=>execFileSync('git',['rev-parse','HEAD'],{cwd,encoding:'utf8'}).trim()
-assert.equal(head(base),commit,'Please use a detached checkout of the 0.4.67 release')
+assert.equal(head(base),commit,'Please use a detached checkout of the 0.4.68 release')
 const read=name=>readFileSync(new URL(name,root))
 const pinned=name=>readFileSync(new URL(name,base))
 const sha=b=>createHash('sha256').update(b).digest('hex')
-const manifest=read('release/0.4.67.json')
+const manifest=read('release/0.4.68.json')
 const adapter=head(root)
 assert.match(adapter,/^[a-f0-9]{40}$/)
 for(const [name,entry] of Object.entries(JSON.parse(manifest).files))assert.equal(sha(pinned(name)),entry.sha256,name)
@@ -26,6 +26,6 @@ put('entity.mjs',execFileSync('esbuild',['--bundle','--format=esm','--target=es2
 put('entity.css',Buffer.concat([pinned('src/entity.css'),read('adapters/entity-workspace.css')]))
 put('route.mjs',read('adapters/route.mjs'))
 writeFileSync(resolve(out,'map.lock.json'),JSON.stringify({
-  repo:'softm/hannun-map-web',version:'0.4.67',commit,
+  repo:'softm/hannun-map-web',version:'0.4.68',commit,
   manifestHash:sha(manifest),adapter,outputs
 },null,2)+'\n')
