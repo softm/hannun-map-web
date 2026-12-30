@@ -22,6 +22,8 @@ export function writeSearchArea(params,area) {
 
 export function mountDiscoveryRail(ui,{region,district,sort,input,reset,share,total,submit,openPlace,openFilters,filterCount,applySearch}) {
   const root=ui.root,doc=root.ownerDocument,win=doc.defaultView;
+  if(root.dataset?.profile==='hannun' && typeof openFilters!=='function')
+    throw new TypeError('한눈 지도는 독립 필터 창을 여는 openFilters가 필요합니다.')
   const dialog=doc.querySelector('dialog.service-filters');
   const sidebar=root.querySelector('.hn-sidebar-controls'),form=root.querySelector('.hn-search');
   const tools=root.querySelector('.hn-tools'),count=tools?.querySelector('.hn-count');

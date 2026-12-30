@@ -44,3 +44,4 @@ export {districtFilter,mountDiscoveryRail,readSearchArea,writeSearchArea} from '
 export {createResultReturn,bindFilterDraft} from './result-return.mjs';
 export {createMarkerPicker,overlappingMarkerKeys} from './marker-picker.mjs';
 export {visibleMarkerRanks} from './marker-ranks.mjs';
+export {mountHannunFilter,attachFilterShell} from './required-filter.mjs';
