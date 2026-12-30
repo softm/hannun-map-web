@@ -136,11 +136,11 @@ export function mountVisitPlanner(doc,{items=()=>[],getOrigin=()=>null,onDraw,pr
  function open(input=items()){
    dialog?.close();dialog?.remove();const d=el('dialog');dialog=d;d.className='hn-visit-dialog';d.setAttribute('aria-label','선택 시설 방문 경로')
    const heading=el('header'),h=el('h2','방문 경로'),close=el('button','닫기');close.type='button';close.onclick=()=>d.close();heading.append(h,close)
-   const note=el('p','시설 2~'+limit+'곳을 선택하세요. 직선 최단 순서와 직접 정한 순서 등 최대 3개 경로의 도로 예상시간을 비교합니다. 실패 시 직선거리만 표시합니다.')
+   const note=el('p','시설 2~'+limit+'곳을 선택하세요. '+(provider?'직선 최단 순서와 직접 정한 순서 등 최대 3개 경로의 도로 예상시간을 비교합니다. 실패 시 직선거리만 표시합니다.':'직선거리로 방문 순서를 계산합니다. 실제 이동 거리는 길찾기에서 확인하세요.'))
    const options=el('div');options.className='hn-visit-options';const selectOrigin=el('select')
    for(const [v,txt] of [['first','첫 시설부터'],['location','확인한 현재 위치부터']]){const opt=el('option',txt);opt.value=v;selectOrigin.append(opt)}
    selectOrigin.options[1].disabled=!valid(getOrigin());selectOrigin.setAttribute('aria-label','출발지')
-   const optLabel=el('label'),opt=el('input');opt.type='checkbox';opt.checked=true;optLabel.append(opt,doc.createTextNode(' 도로 예상시간 기준 추천 순서'));options.append(selectOrigin,optLabel)
+   const optLabel=el('label'),opt=el('input');opt.type='checkbox';opt.checked=true;optLabel.append(opt,doc.createTextNode(provider?' 도로 예상시간 기준 추천 순서':' 직선거리 기준 추천 순서'));options.append(selectOrigin,optLabel)
    const chosen=new Set(input.slice(0,limit).map(x=>x.id)),order=[...input]
    const list=el('ol');list.className='hn-visit-list'
    const status=el('p');status.setAttribute('role','status')
@@ -172,7 +172,7 @@ export function mountVisitPlanner(doc,{items=()=>[],getOrigin=()=>null,onDraw,pr
          status.textContent='도로 예상시간 비교 중…'
        }
        const next=await resolveVisitRoute(base,{provider,signal,candidates});if(token!==sequence||!d.open)return;plan=next;result.replaceChildren()
-       result.append(el('strong',visitRouteSummary(next)),el('p',orderSummary(next)),el('small','복귀 구간 제외 · 도로 거리와 시간은 선택한 순서 전체 기준'))
+       result.append(el('strong',visitRouteSummary(next)),el('p',orderSummary(next)),el('small',next.kind==='road'?'복귀 구간 제외 · 도로 거리와 시간은 선택한 순서 전체 기준':'복귀 구간 제외 · 직선거리 기준'))
        const ol=el('ol');next.stops.forEach((r,i)=>{const li=el('li'),leg=next.legs[i];li.append(el('strong',r.name),el('small',r.address),el('small',leg.hasLeg?'직선 '+leg.km.toFixed(1)+'km':'첫 방문지 · 출발'));const a=el('a','네이버 지도 길찾기');a.target='_blank';a.rel='noopener noreferrer';a.href=leg.hasLeg?visitLegNavigation(leg.from,r):navigationLinks(r).web;li.append(a);ol.append(li)});result.append(ol);draw.disabled=report.disabled=false;status.textContent=next.roadUnavailable?'도로 정보 확인 실패 · 직선거리 순서 표시':'방문 순서를 확인하세요.'
      }catch(e){if(token===sequence)status.textContent=e.message||'방문 순서를 계산할 수 없습니다.'}
      finally{if(token===sequence)compute.disabled=false}

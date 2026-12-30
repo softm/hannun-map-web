@@ -28,7 +28,15 @@ dialog[data-hn-filter-shell]::backdrop{background:#10293780}
  font:600 15px system-ui;min-height:46px!important;background:#f0f5f5!important;color:#24514e!important;
  border-radius:12px!important;cursor:pointer;border:0!important;padding:8px 14px!important;flex:1
 }
-[data-hn-filter-shell] [data-hn-filter-foot] button:last-child{background:#00695e!important;color:white!important;flex:2}
+[data-hn-filter-shell] [data-hn-filter-foot] button:last-child{background:var(--hn-filter-accent,#00695e)!important;color:white!important;flex:2}
+.hn-required-fields fieldset{border:0;padding:0;margin:0;min-inline-size:0;display:flex;gap:6px;flex-wrap:wrap}
+.hn-required-fields legend{font:600 14px system-ui;padding:0 0 8px}
+.hn-required-fields label.hn-choice{display:flex;align-items:center;cursor:pointer;position:relative}
+.hn-required-fields .hn-choice input{opacity:0;position:absolute;inset:0;height:100%;margin:0;cursor:pointer}
+.hn-required-fields .hn-choice span{display:flex;align-items:center;min-height:44px;border-radius:10px;border:1px solid #c9d6df;padding:5px 12px;color:#33465c}
+.hn-required-fields .hn-choice input:checked+span{background:#eaf1ff;border-color:var(--hn-filter-accent,#235cd6);color:var(--hn-filter-accent,#164aaa)}
+.hn-required-fields .hn-choice input:checked+span::before{content:"✓ ";margin-right:4px}
+.hn-required-fields .hn-choice input:focus-visible+span{outline:2px solid #235cd6}
 .hn-required-fields{padding:16px 0;display:grid;gap:16px}
 .hn-required-fields label{display:grid;gap:6px;font:600 14px system-ui}
 .hn-required-fields :is(select,input){width:100%;min-width:0;box-sizing:border-box;min-height:44px;
@@ -101,13 +109,27 @@ export function mountHannunFilter({host,title='필터',fields,read,apply,trigger
   const detach=attachFilterShell({panel,header,footer,submit,triggers:[entry]})
   const refresh=()=>{
     const values=read()
-    const count=fields.filter(f=>String(values[f.key]??'')!==String(f.initial??'')).length
+    const count=fields.filter(f=>f.multiple?values[f.key]?.length:String(values[f.key]??'')!==String(f.initial??'')).length
     badge.hidden=!count;badge.textContent=count?String(count):''
     entry.setAttribute('aria-label',count?'필터 '+count+'개 적용됨':'필터')
   }
   function fill(values){
     content.replaceChildren()
     for(const f of fields){
+      if(f.multiple){
+        const group=el('fieldset')
+        group.append(el('legend',f.label))
+        const selected=new Set(values[f.key]??f.initial??[])
+        const choices=typeof f.options==='function'?f.options():f.options
+        for(const [value,text] of choices){
+          const label=el('label'),box=el('input')
+          label.className='hn-choice'
+          box.type='checkbox';box.name=f.key;box.value=value;box.checked=selected.has(value)
+          label.append(box,el('span',text));group.append(label)
+        }
+        if(choices.length)content.append(group)
+        continue
+      }
       const label=el('label',f.label)
       const control=el(f.options?'select':'input')
       control.name=f.key
@@ -135,7 +157,9 @@ export function mountHannunFilter({host,title='필터',fields,read,apply,trigger
   reset.onclick=()=>fill({})
   body.onsubmit=e=>{
     e.preventDefault()
-    if(apply(Object.fromEntries(new doc.defaultView.FormData(body)))===false)return
+    const data=new doc.defaultView.FormData(body),draft=Object.fromEntries(data)
+    for(const f of fields)if(f.multiple)draft[f.key]=data.getAll(f.key)
+    if(apply(draft)===false)return
     panel.close();refresh()
   }
   refresh()

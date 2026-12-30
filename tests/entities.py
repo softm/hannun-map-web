@@ -52,6 +52,29 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server, sy
             expect(page.locator('.he-tile')).to_have_count(2)
             page.click('.he-top')
             if not i:page.screenshot(path=f'.screenshots/entities-{width}.png')
+            if not i:
+                page.evaluate("""()=>{
+                  window.ran=[]
+                  const option={id:'next',label:'다음',icon:'chevron',run:m=>ran.push(m.title)}
+                  api.update(api.selected,{tools:[option,{...option,id:'back',disabled:true},
+                      {...option,id:'hide',visible:false}],sections:[...api.get(api.selected).sections,
+                      {id:'commands',label:'도구',actions:[option]}]})
+                }""")
+                expect(page.locator('.he-shortcuts button')).to_have_count(2)
+                expect(page.locator('[data-tool=back]')).to_be_disabled()
+                page.click('.he-shortcuts [data-tool=next]')
+                page.evaluate("()=>api.update(api.selected,{title:'변경된 제목'})")
+                expect(page.locator('.he-shortcuts [data-tool=next]')).to_be_focused()
+                page.click('[data-section=commands]')
+                page.click('.he-links [data-tool=next]')
+                assert page.evaluate("ran.length===2 && ran[1]==='변경된 제목'")
+                page.evaluate("""()=>api.update(api.selected,{tools:[],sections:api.get(api.selected).sections.slice(0,-1)})""")
+                expect(page.locator('.he-shortcuts,[data-section=commands]')).to_have_count(0)
+                if width==740:
+                    page.set_viewport_size({'width':740,'height':360})
+                    page.click('.he-top')
+                    assert page.evaluate("document.querySelector('.he-close').getBoundingClientRect().bottom<=document.querySelector('.he-next').getBoundingClientRect().top")
+                    page.set_viewport_size({'width':740,'height':790})
             page.go_back()
             expect(page.locator('#detail')).to_be_hidden()
             expect(card.locator('.he-open')).to_be_focused()
@@ -72,6 +95,22 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server, sy
           app.setItems([b])
           if(app.selected||!document.activeElement.matches('.he-open'))throw Error('removed item focus')
           app.destroy()
+        }""")
+        page.evaluate("""async()=>{
+          const {mountHannunFilter}=await import('../src/required-filter.mjs')
+          let state={types:[],text:'ok'}
+          const f=mountHannunFilter({host:document.body,read:()=>state,apply:v=>{state=v},
+            fields:[{key:'types',label:'유형',multiple:true,options:[['01','선택 1'],['02','선택 2']]},
+                    {key:'text',label:'검색어'}]})
+          const boxes=()=>[...f.panel.querySelectorAll('[type=checkbox]')]
+          f.open();boxes()[0].click();f.panel.close();f.open()
+          if(boxes().some(b=>b.checked))throw Error('cancelled draft')
+          boxes().forEach(b=>b.click());f.panel.querySelector('[data-hn-submit]').click()
+          if(String(state.types)!=='01,02'||state.text!=='ok')throw Error('multi values')
+          f.open();f.panel.querySelector('[data-hn-filter-foot] button').click()
+          f.panel.querySelector('[data-hn-submit]').click()
+          if(state.types.length||state.text!=='')throw Error('reset')
+          f.destroy()
         }""")
         print(width,'six profiles OK')
         page.close()
