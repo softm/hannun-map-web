@@ -525,3 +525,12 @@ cityHall은 서울시청 기준점입니다. createRegionFallback({site,host,rea
 - 기본은 1회 복귀다. `retain: true`이면 `retained`가 참이 되고 `order`가 기존 순서대로 최신 자료를 정렬한다. `reapply(port, find)`는 연결된 행의 상대 위치(CSS px)를 다시 맞추면 true, 보관 값이나 대상이 없으면 false다. 직접 스크롤, 검색, 지역 및 정렬 변경 시 `reset()`을 호출한다.
 - `mountServiceWorkspace`의 선택적 `onListReady(scroller)`는 최신 목록이 붙은 뒤 상세가 닫힌 상태에서만 호출한다. 교체 중 중첩 요청은 임시로 비어 있는 스크롤 값을 읽지 않는다.
 - `mountDetailTools`는 유효 사진 0장에서는 갤러리를 생략하고 1장에서는 순번과 넘김을 숨긴다. 실패한 사진은 건너뛰고 지연된 이전 오류는 무시한다.
+
+### 0.4.64 · 필수 필터 버튼과 전용 창
+
+한눈 검색 화면은 mountHannunFilter 또는 attachFilterShell을 반드시 연결한다. 검색어·지역 창에 세부 조건을 섞지 않는다. PC는 가운데 팝업, 1000 CSS px 이하는 하단 시트를 쓴다. 기존 저수준 지도 API의 호환성은 유지한다.
+
+- mountHannunFilter({host,title,fields,read,apply,trigger})는 host에 버튼을 만들거나 기존 trigger를 사용한다. fields 항목은 key, label, initial, options(값과 이름 쌍 배열 또는 반환 함수), type, min, placeholder를 받는다. 값은 문자열이다. read는 적용값을 반환한다. 초기화는 초안만 바꾼다. 조회 시 동기 apply가 false를 반환하면 닫지 않는다. 외부 변경 시 refresh, 해제 시 destroy를 호출한다.
+- attachFilterShell({panel,triggers,header,footer,submit,active})은 자체 초안과 조회 동작이 있는 화면의 공통 외형과 접근성을 담당한다. 같은 창을 다른 용도로도 쓰면 active로 범위를 지정한다. 필수 요소가 누락되면 TypeError가 발생한다. 반환 함수로 관찰을 중단한다.
+- 서비스는 소스와 커밋을 고정하고 PC·모바일에서 진입, 취소, 초기화, 조회, 재열기, 초점 복귀를 검사한다. 롤백 시 연결 코드와 고정 파일을 함께 되돌린다.
+- 0.4.64부터 hannun 프로필의 mountDiscoveryRail은 openFilters가 없으면 초기화 전에 TypeError를 반환한다. 이전 고정본의 통합 창은 자동 이전되지 않는다. 업그레이드 전에 독립 필터를 연결한다.
